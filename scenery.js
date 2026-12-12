@@ -222,6 +222,21 @@ function makeAnimal(name) {
       0.31,
     );
   for (let s of [-1, 1]) {
+    round(s * 0.148, head + 0.057, 0.952, 0.009, 0.009, 0.008, ivory, 6);
+    round(s * 0.135, head + 0.094, 0.9, 0.064, 0.027, 0.049, c, 8);
+    round(s * 0.177, h + 0.025, -0.43, 0.152, 0.27, 0.25, c, 9);
+    if (stag)
+      for (let j = 0; j < 6; j++)
+        round(
+          s * 0.261,
+          h + 0.085 + 0.038 * sin(j * 4),
+          -0.32 + j * 0.108,
+          0.018,
+          0.024,
+          0.021,
+          0xecc393,
+          5,
+        );
     round(s * 0.146, head + 0.046, 0.927, 0.031, 0.034, 0.031, dark, 5);
     ring(
       s * 0.128,
@@ -324,6 +339,9 @@ function animatedMaterial(name) {
       motion.replace("beat*4.8", "beat*4.8+modelMatrix[3].x*.24") +
       "float cycle=beat*4.8+modelMatrix[3].x*.24; transformed.y+=.087*max(0.,cos(cycle)*sign(position.x*position.z))*(1.-smoothstep(.0,.47,position.y))+.013*sin(2.*cycle)+.026*sin(beat*2.)*smoothstep(.4,.91,position.z);";
   }
+  if (name === "Wayfarer")
+    motion =
+      "float gait=beat*6.8+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.014*sin(gait*2.);";
   m.customProgramCacheKey = () => motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;

@@ -1,0 +1,57 @@
+#stratosphere,
+#constellation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#stratosphere {
+  background: linear-gradient(#6399d9, #e6faff);
+  opacity: 0;
+  z-index: 4;
+}
+#constellation span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #c1e7ff;
+  font: 500 13px system-ui;
+  text-shadow: 0 1px 5px #000;
+  background: #071829ac;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+#constellation .selected {
+  color: #ffdc91;
+}
+#satchel {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 480px);
+  padding: clamp(8px, 2vh, 22px);
+  background: #091e27f7;
+  border: 1px solid #dcb87599;
+  border-radius: 12px;
+  box-shadow: 0 16px 70px #00131c70;
+  font: 500 clamp(10px, 2vh, 15px)/1.45 system-ui;
+  text-align: left;
+  color: #f8eed8;
+}
+#satchel div {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  padding: 0.4vh 8px;
+}
+#satchel header,
+#satchel p {
+  color: #ffdb90;
+  padding: 0.7vh 0;
+}
+#satchel .focus {
+  background: #ffdf99;
+  color: #162a31;
+  border-radius: 4px;
+}

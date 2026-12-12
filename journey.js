@@ -16,6 +16,9 @@ function outfit(style, player = false) {
   round(0, 1.599, -0.02, 0.148, 0.198, 0.157, skin, 12);
   round(0, 1.685, 0.018, 0.167, 0.147, 0.175, hair, 12);
   for (let s of [-1, 1]) {
+    round(0.055 * s, 1.6, -0.161, 0.031, 0.015, 0.013, 0xffeee0, 8);
+    round(0.058 * s, 1.603, -0.176, 0.006, 0.006, 0.004, 0xfff5dc, 5);
+    round(0.078 * s, 1.553, -0.129, 0.042, 0.026, 0.018, skin, 8);
     round(0.151 * s, 1.583, 0, 0.025, 0.048, 0.03, skin);
     round(0.056 * s, 1.601, -0.165, 0.019, 0.012, 0.011, 0x251d1b, 6);
     box(0.056 * s, 1.632, -0.16, 0.053, 0.012, 0.012, hair);
@@ -51,6 +54,11 @@ function outfit(style, player = false) {
       round(s * 0.114, 0.078, -0.041, 0.079, 0.077, 0.139, hide);
       ring(s * 0.302, 0.848, 0, 0.066, 0.466, 0.086, wool, 8, 1, -0.031 * s, 0);
       round(s * 0.301, 0.813, 0, 0.069, 0.095, 0.073, skin);
+    }
+    for (let s of [-1, 1]) {
+      ring(0.294 * s, 0.879, 0, 0.077, 0.113, 0.091, hide, 8);
+      ring(0.114 * s, 0.052, 0, 0.086, 0.284, 0.096, hide, 8);
+      round(0.256 * s, 1.294, 0, 0.102, 0.094, 0.123, wool);
     }
     return;
   }
@@ -152,7 +160,12 @@ let bank = 0,
   vertical = 0;
 function steer(dt) {
   let turns = +!!keys.KeyA - !!keys.KeyD;
-  bank = mix(bank, turns * 0.51, dt * 5);
+  if (keys.ShiftLeft && turns) {
+    rollAngle += turns * dt * 4.6;
+    turns = 0;
+  } else
+    rollAngle = Math.atan2(sin(rollAngle), cos(rollAngle)) * Math.exp(-dt * 5);
+  bank = mix(bank, turns * 0.68, dt * 5);
   yaw += turns * dt * 2.26;
   let up = keys.Space,
     down = keys.KeyC || keys.ControlLeft;
@@ -160,6 +173,7 @@ function steer(dt) {
   flight = max(0, flight - dt);
   let rate = down ? -17 : up ? 15 : flight > 0 ? 10 : sin(pitch) * 14;
   vertical = mix(vertical, rate, min(1, dt * 6));
+  speed *= cos(pitch);
   x -= sin(yaw) * speed * dt;
   z -= cos(yaw) * speed * dt;
   y = min(360, y + vertical * dt);
@@ -167,6 +181,7 @@ function steer(dt) {
   if (y <= floorY) {
     if (flight > 0 && !down) y = floorY + 0.03;
     else {
+      pitch = Math.asin(sin(pitch));
       glide = false;
       y = floorY;
       vertical = 0;

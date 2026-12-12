@@ -22,10 +22,12 @@
   check(!mounted, "dismount");
   glide = true;
   y = 150;
-  manoeuvre("KeyT");
-  for (let i = 0; i < 21; i++) manoeuvreFrame(0.05);
+  keys.KeyA = true;
+  for (let i = 0; i < 21; i++) steer(PI / 2.26 / 21);
+  keys = {};
   check(abs(yaw - PI) < 0.001, "turn");
-  leaveEarth();
+  beginAscent();
+  for (let j = 0; j < 140 && ascend; j++) ascentFrame(0.05);
   check(realm === "space", "launch");
   for (let id of [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]) {
     selectWorld(id);
@@ -38,6 +40,7 @@
       orbitAgain();
     } else if (id !== 8) check(realm === "space", "orbital");
   }
+  for (let i = 0; i < 100 && ascend < 0; i++) ascentFrame(0.05);
   check(realm === "home" && glide, "return");
   return "PASS orbit";
 };

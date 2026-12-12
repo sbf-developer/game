@@ -1,19 +1,31 @@
-// Fixed J2000 snapshot. JPL approximate elements, table 1.
+// Initial conditions at J2000. JPL approximate elements, table 1.
 // Columns: semimajor axis (AU), eccentricity, inclination, mean longitude,
 // longitude of perihelion and ascending node (degrees).
 const AU = 149597870.7,
   deg = PI / 180,
   Vec = T.Vector3;
+const initialVelocity = new Map();
 function heliocentric(a, e, i, l, p, n) {
   let mean = (l - p) * deg,
     E = mean;
   for (let j = 0; j < 7; j++) E -= (E - e * sin(E) - mean) / (1 - e * cos(E));
   let v = new Vec(a * (cos(E) - e), 0, a * Math.sqrt(1 - e * e) * sin(E));
-  return v
-    .applyAxisAngle(new Vec(0, 1, 0), (n - p) * deg)
-    .applyAxisAngle(new Vec(1, 0, 0), -i * deg)
-    .applyAxisAngle(new Vec(0, 1, 0), -n * deg)
-    .multiplyScalar(AU);
+  const rotate = (vector) =>
+    vector
+      .applyAxisAngle(new Vec(0, 1, 0), (n - p) * deg)
+      .applyAxisAngle(new Vec(1, 0, 0), -i * deg)
+      .applyAxisAngle(new Vec(0, 1, 0), -n * deg)
+      .multiplyScalar(AU);
+  const position = rotate(v);
+  // Differentiate the ellipse using Kepler’s equation dE/dt = n/(1-e cos E).
+  const rate = Math.sqrt(132712440018 / (a * AU) ** 3) / (1 - e * cos(E));
+  initialVelocity.set(
+    position,
+    rotate(
+      new Vec(-a * sin(E), 0, a * Math.sqrt(1 - e * e) * cos(E)),
+    ).multiplyScalar(rate),
+  );
+  return position;
 }
 const earthPos = heliocentric(
   1.00000261,
@@ -87,13 +99,10 @@ let realm = "home",
   destination = 0,
   cruise = false,
   spaceView = true,
-  landing = -1,
-  spaceYaw = 0,
-  spacePitch = 0;
+  landing = -1;
 const cosmos = new T.Scene(),
   lens = new T.PerspectiveCamera(64, 1, 0.05, 16000);
 const pilot = new Vec(),
-  pilotLook = new Vec(),
   groundPilot = new Vec(),
   homeLook = {};
 const astro = new T.Group(),
@@ -271,7 +280,7 @@ for (let b of bodies) {
 }
 const localSky = new T.Scene();
 function selectWorld(i) {
-  destination = (i + 10) % 10;
+  destination = i;
   cruise = false;
   faceCourse();
 }
@@ -290,10 +299,10 @@ function leaveEarth() {
   keys = {};
   guide.hidden = book.hidden = true;
   supply.hidden = true;
-  stunt = null;
+  tether = 8;
   rollAngle = 0;
   selectWorld(8);
-  say("Jetpack online · Choose a destination with [ ]");
+  say("Look around · Aim at a name and hold Shift + W");
 }
 function returnEarth() {
   beacon.hidden = true;
@@ -311,22 +320,28 @@ function returnEarth() {
 }
 function spaceKey(k) {
   if (k === "Escape") return pause();
+  if (k === "KeyZ") return eat();
   if (k === "KeyV") spaceView = !spaceView;
+  if (/^Digit[1-9]$/.test(k) && owned[Number(k.slice(-1)) - 1]) {
+    tool = Number(k.slice(-1)) - 1;
+    say(tools[tool]);
+    return;
+  }
   if (realm !== "space") {
     if (k === "KeyO") orbitAgain();
     if (k === "KeyE" && realm === "city") cityTalk();
-    if (k === "Digit4" && realm === "city") cityAxe();
+    if (k === "KeyE" && realm === "syntax") editLab();
     return;
   }
-  if (k === "BracketLeft" || k === "BracketRight")
-    selectWorld(destination + (k === "BracketLeft" ? -1 : 1));
-  if (/^Digit[0-9]$/.test(k)) selectWorld((+k.slice(-1) + 9) % 10);
-  if (k === "KeyF") {
+
+  if (k === "KeyF" && (cruise || aimCourse() > 0.994)) {
     cruise = !cruise;
     if (cruise) faceCourse();
   }
-  if (k === "KeyE") attemptLanding();
-  if (k === "KeyH") selectWorld(8);
+  if (k === "KeyE") {
+    if (aimCourse() > 0.88) attemptLanding();
+    else say("Face the destination to enter");
+  }
 }
 function approachRadius(b) {
   return b.r * (b.id === 9 ? 4 : 3.26);
@@ -334,13 +349,18 @@ function approachRadius(b) {
 function attemptLanding() {
   let b = bodies[destination];
   if (pilot.distanceTo(b.at) > approachRadius(b) * 1.32)
-    return say("Press F to cruise into range");
-  if (b.id === 8) return returnEarth();
+    return say("Aim and hold Shift + W to approach");
+  cruise = false;
+  tether = b.id;
+  if (b.id === 8) return beginDescent();
   if (b.id >= 4 && b.id <= 7) return say("Giant planet · Orbit only");
   if (b.id === 9) return enterCity();
+  if (b.type === "portal") return enterSyntax();
+  if (b.type) return boardCraft(b);
   visitSurface(b);
 }
 function orbitAgain() {
+  if (realm === "syntax") spaceView = homeLook.beforeLab;
   realm = "space";
   cosmos.add(astro);
   cruise = false;
@@ -357,19 +377,34 @@ function advanceSpace(dt) {
   let closest = Infinity;
   for (let body of bodies)
     closest = min(closest, pilot.distanceTo(body.at) - body.r);
+  if (cruise) tether = b.id;
+  else if (Object.values(keys).some(Boolean) && !ascend)
+    tether = pilot.distanceTo(b.at) < approachRadius(b) * 2 ? b.id : 8;
   if (cruise) {
     faceCourse();
     // Logarithmic acceleration, then slow the final approach to orbital scale.
-    let speed = min(180000000, max(1100, gap * 1.27)),
+    let speed = min(
+        180000000,
+        max(b.type && b.type !== "portal" ? 1 : 1100, gap * 1.27),
+      ),
       step = min(max(0, gap), dt * speed);
     pilot.addScaledVector(delta.normalize(), step);
     velocityKM = speed;
-    if (gap - step < 1) {
+    if (gap - step < min(1, b.r * 0.1)) {
       cruise = false;
       velocityKM = 0;
       say(b.name + " · Arrival");
     }
   } else {
+    if (
+      keys.ShiftLeft &&
+      keys.KeyW &&
+      dist < approachRadius(b) * 1.02 &&
+      aimCourse() > 0.998
+    ) {
+      velocityKM = 0;
+      return;
+    }
     let d = new Vec(
       +!!keys.KeyD - !!keys.KeyA,
       0,
@@ -390,6 +425,8 @@ function advanceSpace(dt) {
 }
 function astronaut(dt, flying) {
   astro.visible = spaceView;
+  for (let m of gear) if (m?.parent === astro) m.visible = false;
+  awayEquipment();
   const moving = flying || keys.KeyW || keys.KeyS || keys.KeyD || keys.KeyA;
   astro.children[1].rotation.x = flying ? 0.27 : moving ? 0.44 * sin(t * 9) : 0;
   astro.children[2].rotation.x = flying ? 0.12 : -astro.children[1].rotation.x;
@@ -434,7 +471,19 @@ function spaceFrame(dt) {
   if (t > until) msg.textContent = "";
   beacon.hidden = true;
   if (realm !== "space") return destinationFrame(dt);
-  advanceSpace(dt);
+  const alignment = ascend ? 1 : aimCourse();
+  if (keys.KeyS || keys.KeyA || keys.KeyD) cruise = false;
+  if (
+    !ascend &&
+    alignment > 0.998 &&
+    keys.KeyW &&
+    keys.ShiftLeft &&
+    pilot.distanceTo(bodies[destination].at) >
+      approachRadius(bodies[destination]) * 1.02
+  )
+    cruise = true;
+  if (!ascend) advanceSpace(dt);
+  coast(dt);
   lens.position.set(0, 0, 0);
   lens.rotation.set(pitch, yaw, 0, "YXZ");
   astro.position.set(-1.32, -1.66, -4.4).applyQuaternion(lens.quaternion);
@@ -449,7 +498,7 @@ function spaceFrame(dt) {
     b.m.position.copy(direction.normalize()).multiplyScalar(range);
     b.m.scale.setScalar((range * b.r) / distance);
     b.m.visible = distance / b.r < 4500;
-    if (b.id === 9) {
+    if (b.id === 9 || b.type === "portal") {
       b.m.lookAt(lens.position);
       b.m.rotateZ(t * 0.34);
     } else b.m.rotation.y = t * 0.012;
@@ -465,19 +514,23 @@ function spaceFrame(dt) {
     "   ·   " +
     fmtKM(velocityKM) +
     "/s";
-  hint.textContent = cruise
-    ? "Cruising to " + b.name + " · F Cancel"
-    : ready
-      ? destination >= 4 && destination <= 7
-        ? "Orbital view · Giant planet"
-        : destination === 9
-          ? "E Enter Lumen Gate"
-          : "E Land on " + b.name
-      : "F Cruise to " + b.name + " · WASD Jetpack · Shift Boost";
-  nav.textContent =
-    "1 Moon   2 Mars   3 Mercury   4 Venus   5 Jupiter   6 Saturn   7 Uranus   8 Neptune   9 Earth   0 Gate";
+  hint.textContent = ascend
+    ? "Breaking through the atmosphere"
+    : cruise
+      ? "Cruising · S Brake"
+      : ready
+        ? destination >= 4 && destination <= 7
+          ? "Orbital view"
+          : (b.type || destination === 9 ? "E Enter " : "E Land on ") + b.name
+        : alignment > 0.998
+          ? "Shift + W · Cruise to " + b.name
+          : "Turn toward a marker · Shift + W to cruise";
+  nav.textContent = cruise
+    ? "S Brake   ·   Mouse Steer   ·   V View"
+    : bearings();
   showCruise();
   lens.updateMatrixWorld();
+  drawNames();
   const target = b.m.position.clone().project(lens);
   beacon.hidden =
     ready ||

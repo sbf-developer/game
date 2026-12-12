@@ -121,7 +121,7 @@ const glass = new T.ShaderMaterial({
  c+=vec3(.58,.42,.18)*step(.935,light)*.75;
  if(f.x<.037||f.y<.041)c*=.46;
  if(f.y>.94)c=mix(c,vec3(.6,.81,.82),.43);
- gl_FragColor=vec4(mix(c,vec3(.79,.91,.94),smoothstep(66.,220.,distance(p,cameraPosition))),1.);
+ gl_FragColor=vec4(mix(c,vec3(.79,.91,.94),smoothstep(60.,118.,distance(p,cameraPosition))),1.);
  }`,
 });
 function worldPiece(target, material = mat) {
@@ -206,7 +206,7 @@ function greenTower(u, v, r, h, id) {
 function makeCity() {
   cityReady = true;
   eden.background = new T.Color(0xc5e7ee);
-  eden.fog = new T.Fog(0xc5e7ee, 68, 198);
+  eden.fog = new T.Fog(0xc5e7ee, 60, 115);
   const key = new T.DirectionalLight(0xffefd1, 2.35);
   key.position.set(-40, 62, -17);
   eden.add(key, new T.HemisphereLight(0xedfeff, 0xa1adba, 1.73));
@@ -217,6 +217,7 @@ function makeCity() {
   dome.material.uniforms.lightness.value = 1;
   dome.material.uniforms.solar.value.set(-0.42, 0.51, -1);
   eden.add(dome);
+  eden.userData.dome = dome;
   for (let i = -5; i <= 5; i++)
     for (let j = -5; j <= 5; j++) {
       if (!i || !j || i * i + j * j > 33) continue;
@@ -283,6 +284,9 @@ function makeCity() {
   gate.position.set(0, 3, -47);
   gate.scale.setScalar(3);
   eden.add(gate);
+  eden.userData.center = eden.children.filter(
+    (m) => m.isMesh && m !== dome && !cars.includes(m) && !citizens.includes(m),
+  );
 }
 function enterCity() {
   if (!cityReady) makeCity();
@@ -294,6 +298,7 @@ function enterCity() {
   yaw = 0;
   pitch = 0.1;
   groundPilot.set(0, 0, 14);
+  streamDistricts(true);
   say("Lumen · Sky gardens district");
 }
 function cityTalk() {
@@ -321,23 +326,34 @@ function cityAxe() {
   say("Garden timber · +3");
 }
 function urbanMotion() {
+  eden.userData.dome.position.copy(groundPilot);
+  for (let m of eden.userData.center)
+    m.visible = hypot(groundPilot.x, groundPilot.z) < 270;
+  let cx = Math.round(groundPilot.x / 24) * 24,
+    cz = Math.round(groundPilot.z / 24) * 24;
+
+  const ward = 4 + zone(groundPilot.x, groundPilot.z);
+  const blockade = conflict(ward);
   cars.forEach((m, i) => {
+    m.visible = !blockade || i % 3 === 0;
     let s = i % 2 ? 1 : -1;
     m.position.set(
-      s * (((i * 41 + t * (13 + (i % 6))) % 204) - 102),
+      cx + s * (((i * 41 + t * (13 + (i % 6))) % 204) - 102),
       7 + (i % 4) * 2 + sin(t + i) * 0.37,
-      12 * ((i % 9) - 4),
+      cz + 12 + 24 * ((i % 5) - 2),
     );
     m.rotation.y = s > 0 ? 0 : PI;
   });
   citizens.forEach((m, i) => {
     let s = i % 2 ? 1 : -1;
     m.position.set(
-      s * (1.9 + 1.6 * sin(i * 3.1 + t * 0.13)),
+      (abs(cx) < 12 && abs(cz) < 100 ? 0 : cx + 12) +
+        s * (1.9 + 1.6 * sin(i * 3.1 + t * 0.13)),
       0.04,
-      s * (((i * 13 + t * (0.81 + (i % 3) * 0.26)) % 95) - 47),
+      cz + s * (((i * 13 + t * (0.81 + (i % 3) * 0.26)) % 95) - 47),
     );
     m.rotation.y = s > 0 ? PI : 0;
+    m.position.y += 0.028 * abs(sin(t * 6.8 + i));
   });
 }
 function destinationFrame(dt) {
@@ -348,23 +364,27 @@ function destinationFrame(dt) {
     s = +!!keys.KeyD - !!keys.KeyA;
   let u = p.x + speed * (s * cos(yaw) - f * sin(yaw)),
     v = p.z - speed * (f * cos(yaw) + s * sin(yaw));
-  if (
-    !city ||
-    (hypot(u, v) < 123 &&
-      !skyline.some(
-        (o) => hypot(u - o.u, v - o.v) < o.r + 0.38 && p.y < o.h - 0.01,
-      ))
-  ) {
+  const labWorld = realm === "syntax",
+    deck = realm === "cabin",
+    flat = city || labWorld || deck;
+  if (city || labWorld) streamDistricts();
+  if (deck) {
+    u = max(-3.9, min(3.9, u));
+    v = max(-7, min(10, v));
+  }
+  if (!city || p.y >= (towerAt(u, v)?.h || 0) - 0.01) {
     p.x = u;
     p.z = v;
   }
   if (city) urbanMotion();
-  else surfaceTiles();
+  else if (!flat) surfaceTiles();
   let base = city
-    ? skyline.find((o) => hypot(p.x - o.u, p.z - o.v) < o.r + 0.38)?.h || 0
-    : relief(p.x, p.z, landing);
+    ? towerAt(p.x, p.z)?.h || 0
+    : flat
+      ? 0
+      : relief(p.x, p.z, landing);
   let rise = keys.Space ? 10 : keys.KeyC ? -14 : -2.3;
-  p.y = max(base, min(city ? 135 : 80, p.y + dt * rise));
+  p.y = max(base, min(deck ? 2.45 : city ? 135 : 80, p.y + dt * rise));
   astro.position.copy(p);
   astro.rotation.set(0, yaw, 0);
   astronaut(dt, p.y > base + 0.25);
@@ -375,17 +395,29 @@ function destinationFrame(dt) {
     lens.translateZ(4.85);
     lens.position.y = max(
       lens.position.y + 0.27,
-      city
+      flat
         ? base + 0.35
         : relief(lens.position.x, lens.position.z, landing) + 1.2,
     );
   }
   north.textContent = city
-    ? "LUMEN   ◇   SKY GARDENS"
-    : bodies[landing].name + "   ◇   Surface expedition";
+    ? administration(4 + zone(p.x, p.z)).name +
+      "   ◇   " +
+      ["Sky Gardens", "Amber Quays", "Violet Heights", "Fern District"][
+        zone(p.x, p.z)
+      ]
+    : labWorld
+      ? "SYNTAX   ◇   " + lessons[closestLab()?.k ?? 0](0)[0]
+      : deck
+        ? bodies[landing].name
+        : bodies[landing].name + "   ◇   Surface expedition";
   nav.textContent = city
-    ? "E Speak   ·   4 Prune tree   ·   O Return to orbit"
-    : "O Return to orbit";
+    ? "E Speak · I Trade · 4 + click Prune · O Orbit"
+    : labWorld
+      ? "E Change value · Walk north to the next program · O Orbit"
+      : deck
+        ? "I Trading post · O Undock"
+        : "O Return to orbit";
   hint.textContent = "WASD Move · Space Jetpack · C Descend · V View";
   renderer.render(localPlace, lens);
 }

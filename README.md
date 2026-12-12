@@ -10,17 +10,31 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 Face the white horse near the starting meadow and press **E** to ride. Use WASD to move, Shift to gallop and E to dismount. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
 
-Launch with **G**. Steer with the mouse, bank with A/D and use **T** for a half turn, **Y** for a full turn or **R** for a roll. Hold Space to climb, C to dive. At 145 metres or higher press **O** for the spacesuit and jetpack.
+Launch with **G**. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. Above 145 metres, press **O** to ascend through the atmosphere. Re-entry returns you to the same part of Evermere.
 
-![Saturn seen from orbit](docs/saturn.jpg)
+![Celestial markers and directional guidance](docs/navigation.jpg)
 
-Choose **1** Moon, **2** Mars, **3** Mercury, **4** Venus, **5** Jupiter, **6** Saturn, **7** Uranus, **8** Neptune, **9** Earth or **0** Lumen Gate. The bracket keys cycle destinations. Press **F** to start or cancel accelerated cruise. For manual travel use WASD, Space/C and Shift. Press **E** in range to land or cross the gate. The four giant planets allow orbital exploration only.
+Look around for a destination. The strip below the view suggests which way to turn. Centre a marker and hold **Shift + W** until cruise engages. Release the keys to coast toward your destination. S brakes. Fly manually with WASD, Space/C and Shift, or use F to toggle cruise on a centred destination. Press **E** on arrival. The Moon, Mercury, Venus and Mars have procedural landing areas. The four giant planets allow orbital exploration only.
 
-On the surface, Space lifts you and C brings you down. Press **V** to change perspective. In Lumen, approach residents and press E to talk, or stand beside a garden tree and press 4 three times for timber. Press **O** to return to orbit, then **9**, **F** and **E** on arrival to resume your glide over Evermere.
+Board Meridian Station, Aurora or Relay 07 to explore their shared observation deck design. Press **O** to undock or leave a surface. To return home, face Earth, cruise into range and press E.
 
-![Flying through the gardens in Lumen](docs/lumen.jpg)
+The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html). Each follows a two-body gravity model while away from Evermere. The Moon starts at [its mean distance](https://science.nasa.gov/moon/by-the-numbers/) in a fictional direction. Travel uses kilometres with accelerated cruise, simplified circular parking orbits, assisted docking and separate scenes for landings. The Earth globe is illustrative. The game does not model full spacecraft dynamics or live planetary positions.
 
-The simulation uses a fixed J2000 snapshot from [JPL approximate planetary elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) with the Earth–Moon barycentre standing in for Earth. The Moon uses [its mean distance](https://science.nasa.gov/moon/by-the-numbers/) in a fictional direction. Travel uses kilometres, accelerated speeds and separate procedural landing zones. Earth’s appearance is illustrative. Lumen is a bounded district. Planet positions remain fixed and gravity is not simulated.
+## Through the gates
+
+**Lumen Gate** leads to glass towers, gardens and air traffic. Fly beyond the central boulevard to discover new districts. Approach pedestrians to talk with E or trade with I. Select the axe with 4 and click three times near a garden tree to gather timber.
+
+![Fern District beyond the original city](docs/fern.jpg)
+
+**Syntax Gate** leads to a walkable programming landscape. Press E beside a display to change a value and see its effect. Head east from the first array to explore Python instances, SQL filtering, HTML lists and CSS grids. The five interactive models repeat across generated blocks. The game illustrates the examples without running arbitrary code.
+
+![A C array visualized in Syntax](docs/syntax.jpg)
+
+## Exchange and diplomacy
+
+Press **I** to see your pack. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
+
+Four fantasy kingdoms and four Lumen states simulate production, alliances, conflict, occupation and independence. Every 15 seconds of play, neighbouring states exchange supplies or resolve disputes. Watch for changing banners and patrols at fantasy markets, lower air traffic in contested city districts, and differences in local stock and prices. Battles resolve at the state level.
 
 ## Your first expedition
 
@@ -61,6 +75,8 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | F in a grotto | Inspect the crystal pedestal |
 | E | Interact, enter, exit, gather flowers, climb or recover equipment |
 | W/S and A/D while climbing | Climb and circle the trunk. Space jumps off, G launches |
+| I | Inventory or local trade |
+| 7–9 | Additional purchased equipment |
 | 1–6 | Select journal, spade, seeds, axe, sword or bow |
 | Click or F / X | Use or drop selected equipment |
 | L | Ignite a selected tree, toggle a nearby pit or build a firepit for one timber |
@@ -84,6 +100,6 @@ Prepare soil with the spade, then use seeds in the same spot. Gather berries or 
 
 ## Development
 
-Horses and stunts are in riding.js, spaceflight in cosmos.js and landing zones in beyond.js. World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
+The systems folder separates orbital navigation, streamed districts, state simulation, trade and visual effects. Horses are in riding.js, spaceflight in cosmos.js and landing zones in beyond.js. World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
 
-For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.
+For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js, tests/systems.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.

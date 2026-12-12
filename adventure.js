@@ -123,27 +123,40 @@ function nearbyDrop() {
   );
 }
 function recover(o) {
+  if (equipmentCount() >= capacity) return say("Pack full");
   owned[o.k] = true;
   tool = o.k;
   drops.splice(drops.indexOf(o), 1);
   say("Equipped " + tools[tool]);
 }
-function cameraView(local) {
+let strideClock = 0,
+  pace = 0;
+function cameraView(local, dt = 0.016) {
   let moving = !sailing && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
-  let stride = moving && !glide ? sin(t * (keys.ShiftLeft ? 13 : 8)) * 0.57 : 0;
+  pace = mix(
+    pace,
+    moving && !glide && !mounted ? 1 : 0,
+    1 - Math.exp(-dt * 13),
+  );
+  strideClock += dt * (keys.ShiftLeft ? 12.4 : 8.7);
+  let stride = sin(strideClock) * (keys.ShiftLeft ? 0.72 : 0.51) * pace;
+  hero.children[0].rotation.y = -stride * 0.18;
+
   hero.visible = third && !shelter;
   let lift = mounted ? 0.95 + abs(sin(gait)) * 0.045 : 0;
   hero.position.set(x, y + (swim ? 1.19 : abs(stride) * 0.054), z);
   hero.position.y += lift;
   hero.rotation.set(
-    swim ? -1.38 : glide ? -0.09 : 0,
+    swim ? -1.38 : glide ? pitch - 0.09 : 0,
     climb ? orbit : sailing ? boatHeading : yaw,
     glide ? bank + rollAngle : 0,
     "YXZ",
   );
   wing.visible = glide;
   hero.children[0].rotation.z = sin(t * 3) * 0.008 + stride * 0.038;
-  hero.children[0].rotation.x = glide ? -0.12 : 0;
+  hero.children[0].rotation.x = glide
+    ? -0.12
+    : -0.12 * pace + 0.012 * sin(t * 2.7);
 
   limbs.forEach((m, i) => {
     let phase = i < 2 ? stride : -stride;
@@ -154,8 +167,7 @@ function cameraView(local) {
           ? -0.36
           : moving
             ? -0.08 -
-              0.69 *
-                max(0, (i === 0 ? 1 : -1) * cos(t * (keys.ShiftLeft ? 13 : 8)))
+              0.69 * max(0, (i === 0 ? 1 : -1) * pace * cos(strideClock))
             : 0;
     m.rotation.x =
       i % 2 ? (climb ? 2.45 + phase : swim ? 1.56 + phase : -phase) : phase;
@@ -215,7 +227,7 @@ function cameraView(local) {
   for (let k = 1; k < gear.length; k++) {
     let m = gear[k];
     if (!owned[k]) {
-      m.visible = true;
+      m.visible = drops.some((o) => o.k === k);
       continue;
     }
     m.visible = !sailing && tool === k && !glide && !swim && !climb;
@@ -241,6 +253,7 @@ const deep = new T.Color(0x064253);
 function launch() {
   if (swim) return;
   glide = !glide;
+  if (!glide) pitch = Math.asin(sin(pitch));
   bank = 0;
   if (glide) {
     climb = null;
@@ -274,7 +287,7 @@ function action() {
       let dx = o.x - x,
         dz = o.z - z,
         d = hypot(dx, dz);
-      if (tool === 5) {
+      if (tool >= 5) {
         let p = o.body.position.clone();
         if (!["Gull", "Reef fish"].includes(o.name))
           p.y += o.name === "Stag" ? 1 : 0.71;
@@ -300,7 +313,7 @@ function action() {
       }
     }
   }
-  if (tool === 5) {
+  if (tool >= 5) {
     let origin = new T.Vector3(x, y + 1.43, z),
       dir = point.clone().sub(origin).normalize();
     let m = new T.Mesh(
@@ -310,7 +323,13 @@ function action() {
     m.position.copy(origin);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
     scene.add(m);
-    bolts.push({ m, dir, hit, left: origin.distanceTo(point) });
+    bolts.push({
+      m,
+      dir,
+      hit,
+      damage: tool === 5 ? 2 : 3,
+      left: origin.distanceTo(point),
+    });
     return;
   }
   if (!hit)
@@ -335,7 +354,7 @@ function animateItems(dt) {
         !b.hit.gone &&
         (b.hit.name === "Gull" || hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.85)
       )
-        wound(b.hit, 2);
+        wound(b.hit, b.damage);
       remove(b.m);
       b.m.material.dispose();
       bolts.splice(bolts.indexOf(b), 1);

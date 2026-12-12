@@ -20,6 +20,7 @@ const tools = ["Journal", "Spade", "Seeds", "Axe", "Sword", "Bow"],
   holes = [];
 const levels = ["Economy", "Balanced", "High"];
 bag.Stone = 0;
+initOutfitters();
 let resolutionFactor = 1,
   elapsed = 0,
   samples = 0,
@@ -139,7 +140,7 @@ function interact() {
   }
   if (o.door) return enter(o);
   if (o.name === "Berry bush") return gather(o, "Provisions", 2);
-  if (o.name === "Market") return talk(o);
+  if (o.name === "Market") return packKey("KeyI");
   if (o.h) {
     let d = hypot(x - o.x, z - o.z) || 1;
     x = o.x + ((x - o.x) * 0.68) / d;
@@ -236,7 +237,8 @@ document.onpointerlockchange = () => {
 };
 onblur = pause;
 canvas.onmousedown = (e) => {
-  if (document.pointerLockElement) use();
+  if (!satchel.hidden) return;
+  if (document.pointerLockElement) realm === "home" ? use() : awayAction();
   else lock();
 };
 onmousemove = (e) => {
@@ -245,8 +247,14 @@ onmousemove = (e) => {
     performance.now() > mouseReady &&
     (document.pointerLockElement || e.buttons)
   ) {
+    if (ascend || !satchel.hidden) return;
+    if (realm === "space" && cruise && abs(e.movementX) + abs(e.movementY) > 12)
+      cruise = false;
     yaw -= e.movementX * 0.0023;
-    pitch = max(-1.48, min(1.48, pitch - e.movementY * 0.0023));
+    pitch =
+      glide && realm === "home"
+        ? pitch - e.movementY * 0.003
+        : max(-1.565, min(1.565, pitch - e.movementY * 0.0023));
   }
 };
 canvas.onwheel = (e) => {
@@ -258,7 +266,8 @@ onkeydown = (e) => {
   let k = e.code;
   if (e.repeat) return;
   if (k === "KeyQ") quality.onclick();
-  if (!active) return;
+  if (!active || ascend) return;
+  if (packKey(k)) return;
   if (realm !== "home") {
     keys[k] = true;
     return spaceKey(k);
@@ -295,8 +304,8 @@ onkeydown = (e) => {
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
-  if (k === "KeyO") return leaveEarth();
-  if (glide && ["KeyR", "KeyT", "KeyY"].includes(k)) return manoeuvre(k);
+  if (k === "KeyO") return beginAscent();
+
   if (
     mounted &&
     !["KeyV", "KeyJ", "KeyE", "Space", "Escape", "KeyZ"].includes(k)
@@ -347,7 +356,7 @@ onkeydown = (e) => {
     launch();
   }
   if (k === "KeyX") drop();
-  if (/^Digit[1-6]$/.test(k)) {
+  if (/^Digit[1-9]$/.test(k)) {
     let n = +k.slice(-1) - 1;
     if (owned[n]) tool = n;
     else say("Recover your " + tools[n] + " with E");
@@ -365,6 +374,7 @@ function move(dt, local) {
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
   if (sailing) return sail(dt);
+  if (ascend) return;
   if (glide) return steer(dt);
   if (climb) {
     orbit += s * dt * 1.95;
@@ -566,8 +576,17 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  if (!satchel.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
   redraw = false;
   t += dt;
+  if (ascend) ascentFrame(dt);
+  if (realm !== "home") updateOrbits(dt);
+  constellation.hidden = realm !== "space";
+  societyFrame(dt);
+
   if (realm !== "home") {
     time.value = t;
     spaceFrame(dt);
@@ -617,11 +636,16 @@ function frame(now) {
   if (active) metabolism(dt);
   traffic(dt);
   burn(dt);
-  for (let p of plants) p.m.scale.setScalar(min(1, 0.05 + (t - p.born) * 0.18));
+  for (let p of plants) {
+    let scale = min(1, 0.05 + (t - p.born) * 0.18);
+    p.m.scale.setScalar(scale);
+    p.h = 4 * scale;
+  }
   animateItems(dt);
-  manoeuvreFrame(dt);
+  if (!glide) rollAngle = 0;
   rideFrame(dt);
-  cameraView(local);
+  cameraView(local, dt);
+  contacts(local);
   cycle(active ? dt : 0);
   cloudsNear();
   cascade();
@@ -702,11 +726,13 @@ function frame(now) {
         (shelter.name === "Star archive" ? " · E Read chart" : "");
     if (swim || climb || glide) design = false;
     updateCraft();
+    if (["Market", "Wayfarer"].includes(near?.name))
+      hint.textContent += " · I Trade";
     if (near?.name === "Horse" && !glide && !swim)
       hint.textContent = "E Mount horse";
     if (mounted) hint.textContent = "Shift Gallop · E Dismount";
     if (glide && y >= 145)
-      hint.textContent = "O Enter orbit · R Roll · T Reverse · Y Spin";
+      hint.textContent = "O Ascend to orbit · Shift + A/D Roll";
     else if (glide) hint.textContent += " · O Orbit at 145 m";
     if (t > until) msg.textContent = "";
     north.textContent =
@@ -731,7 +757,7 @@ function frame(now) {
       Math.round(-z);
     north.textContent +=
       "  ·  " +
-      realms[province(x, z)][0] +
+      administration(province(x, z)).name +
       "  ·  " +
       seasons[day % 4] +
       "  " +
@@ -743,18 +769,19 @@ function frame(now) {
       belt.dataset.state = state;
       belt.innerHTML =
         tools
-          .map(
-            (label, i) =>
-              '<span class="' +
-              (i === tool ? "chosen" : "") +
-              '">' +
-              (i + 1) +
-              " " +
-              (owned[i] ? label : "—") +
-              "</span>",
+          .map((label, i) =>
+            i > 5 && !owned[i]
+              ? ""
+              : '<span class="' +
+                (i === tool ? "chosen" : "") +
+                '">' +
+                (i + 1) +
+                " " +
+                (owned[i] ? label : "—") +
+                "</span>",
           )
           .join("") +
-        "<span>J " +
+        "<span>I Pack</span><span>J " +
         found.size +
         "/12</span><span>V View</span><span>G Glide</span>";
     }

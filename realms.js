@@ -248,7 +248,7 @@ function chart() {
   c.fillStyle = "#f9dfac";
   c.font = "26px Georgia";
   c.fillText(
-    realms[province(x, z)][0] + "   /   " + realms[province(x, z)][1],
+    administration(province(x, z)).name + "   /   " + realms[province(x, z)][1],
     24,
     43,
   );

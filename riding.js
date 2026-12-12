@@ -2,7 +2,6 @@ let mounted = null,
   parked = null,
   priorView = false,
   gait = 0,
-  stunt = null,
   rollAngle = 0;
 const horseParts = new Map();
 function horse(coat) {
@@ -168,28 +167,4 @@ function rideFrame(dt) {
   mounted.body.rotation.y = yaw + PI;
   mounted.body.position.set(x, y, z);
   canter(mounted.body, gait, moving ? (fast ? 1 : 0.76) : 0);
-}
-function manoeuvre(key) {
-  if (stunt) return;
-  stunt = { key, progress: 0, start: yaw };
-}
-function manoeuvreFrame(dt) {
-  if (!glide) {
-    stunt = null;
-    rollAngle = 0;
-    return;
-  }
-  if (!stunt) return;
-  const prev = stunt.progress;
-  let p = (stunt.progress = min(
-    1,
-    prev + dt / (stunt.key === "KeyT" ? 0.64 : 1.04),
-  ));
-  let delta = smooth(p) - smooth(prev);
-  if (stunt.key === "KeyR") rollAngle = smooth(p) * tau;
-  else yaw += delta * (stunt.key === "KeyT" ? PI : tau);
-  if (p >= 1) {
-    stunt = null;
-    rollAngle = 0;
-  }
 }
