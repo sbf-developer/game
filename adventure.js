@@ -9,6 +9,14 @@ let third = false,
   flight = 0,
   orbit = 0;
 function erase(o) {
+  if (o.planted) {
+    if (o.gone) return;
+    o.gone = true;
+    plants.splice(plants.indexOf(o), 1);
+    remove(o.m);
+    renderer.shadowMap.needsUpdate = true;
+    return;
+  }
   o.gone = true;
   if (o.body) {
     o.body.visible = false;
@@ -45,7 +53,11 @@ outfit(0, true);
 part(hero, 0, 0, 0);
 for (let side of [-1, 1]) {
   rangerLimb(side, false);
-  limbs.push(part(hero, side * 0.112, 0.832, 0));
+  let thigh = part(hero, side * 0.112, 0.832, 0);
+  limbs.push(thigh);
+  boot();
+  let shin = part(thigh, 0, -0.38, 0);
+  shin.geometry.translate(0, 0.38, 0);
   rangerLimb(side, true);
   limbs.push(part(hero, side * 0.281, 1.304, 0));
 }
@@ -120,11 +132,13 @@ function cameraView(local) {
   let moving = !sailing && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
   let stride = moving && !glide ? sin(t * (keys.ShiftLeft ? 13 : 8)) * 0.57 : 0;
   hero.visible = third && !shelter;
+  let lift = mounted ? 0.95 + abs(sin(gait)) * 0.045 : 0;
   hero.position.set(x, y + (swim ? 1.19 : abs(stride) * 0.054), z);
+  hero.position.y += lift;
   hero.rotation.set(
     swim ? -1.38 : glide ? -0.09 : 0,
     climb ? orbit : sailing ? boatHeading : yaw,
-    glide ? bank : 0,
+    glide ? bank + rollAngle : 0,
     "YXZ",
   );
   wing.visible = glide;
@@ -133,25 +147,51 @@ function cameraView(local) {
 
   limbs.forEach((m, i) => {
     let phase = i < 2 ? stride : -stride;
+    if (i % 2 === 0)
+      m.children[0].rotation.x = mounted
+        ? -0.81
+        : glide
+          ? -0.36
+          : moving
+            ? -0.08 -
+              0.69 *
+                max(0, (i === 0 ? 1 : -1) * cos(t * (keys.ShiftLeft ? 13 : 8)))
+            : 0;
     m.rotation.x =
       i % 2 ? (climb ? 2.45 + phase : swim ? 1.56 + phase : -phase) : phase;
     m.rotation.z = glide && i % 2 ? (i === 1 ? -2.25 : 2.25) : 0;
   });
+  if (mounted) {
+    limbs.forEach((limb, i) => {
+      limb.rotation.x = i % 2 ? 0.94 : 0.63;
+      limb.rotation.z = i % 2 ? 0 : i === 0 ? -0.51 : 0.51;
+    });
+  }
   if (carried) limbs[3].rotation.x = 1.27;
   if (tool && !climb && !glide && !swim) limbs[3].rotation.x = 1.02 + swing;
-  cam.rotation.set(pitch, yaw, 0, "YXZ");
+  cam.rotation.set(
+    pitch,
+    yaw,
+    glide ? (third ? 0 : rollAngle) + bank * 0.26 : 0,
+    "YXZ",
+  );
   if (climb) treeFade.value.set(climb.x, climb.z);
   else treeFade.value.set(1e8, 1e8);
   let below = y + 1.66 < 0;
-  cam.position.set(x, y + 1.66, z);
+  cam.position.set(x, y + 1.66 + lift, z);
   if (third && !shelter) {
     let dir = cam.getWorldDirection(new T.Vector3());
-    for (let i = 0.2; i <= zoom + (sailing ? 3 : glide ? 2 : 0); i += 0.2) {
+    for (
+      let i = 0.2;
+      i <= zoom + (sailing ? 3 : mounted ? 1.8 : glide ? 2 : 0);
+      i += 0.2
+    ) {
       let u = x - dir.x * i,
         v = z - dir.z * i,
         w =
           y +
-          1.66 -
+          1.66 +
+          lift -
           dir.y * i +
           (sailing ? 0.43 : glide ? 0.12 : swim ? 0.11 : 0.056) * i;
       if (
@@ -223,7 +263,10 @@ function action() {
     cam.getWorldDirection(new T.Vector3()),
   );
   let point = ray.at(46, new T.Vector3());
-  for (let c of chunks.values()) {
+  for (let c of [
+    ...chunks.values(),
+    { a: floor(x / 32), b: floor(z / 32), objects: plants, actors: [] },
+  ]) {
     if (hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z) > 72) continue;
     for (let o of tool === 3 ? c.objects : c.actors) {
       if (o.down || o.gone || (tool === 3 ? !o.h : !targets.includes(o.name)))

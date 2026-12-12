@@ -6,6 +6,22 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 [Download the ZIP](https://github.com/sbf-developer/game/archive/refs/heads/main.zip), extract the whole folder and open **index.html** in a desktop browser with WebGL enabled. Keep the JavaScript files alongside it. No server, npm or account required.
 
+## From the meadow to orbit
+
+Face the white horse near the starting meadow and press **E** to ride. Use WASD to move, Shift to gallop and E to dismount. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
+
+Launch with **G**. Steer with the mouse, bank with A/D and use **T** for a half turn, **Y** for a full turn or **R** for a roll. Hold Space to climb, C to dive. At 145 metres or higher press **O** for the spacesuit and jetpack.
+
+![Saturn seen from orbit](docs/saturn.jpg)
+
+Choose **1** Moon, **2** Mars, **3** Mercury, **4** Venus, **5** Jupiter, **6** Saturn, **7** Uranus, **8** Neptune, **9** Earth or **0** Lumen Gate. The bracket keys cycle destinations. Press **F** to start or cancel accelerated cruise. For manual travel use WASD, Space/C and Shift. Press **E** in range to land or cross the gate. The four giant planets allow orbital exploration only.
+
+On the surface, Space lifts you and C brings you down. Press **V** to change perspective. In Lumen, approach residents and press E to talk, or stand beside a garden tree and press 4 three times for timber. Press **O** to return to orbit, then **9**, **F** and **E** on arrival to resume your glide over Evermere.
+
+![Flying through the gardens in Lumen](docs/lumen.jpg)
+
+The simulation uses a fixed J2000 snapshot from [JPL approximate planetary elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html) with the Earth–Moon barycentre standing in for Earth. The Moon uses [its mean distance](https://science.nasa.gov/moon/by-the-numbers/) in a fictional direction. Travel uses kilometres, accelerated speeds and separate procedural landing zones. Earth’s appearance is illustrative. Lumen is a bounded district. Planet positions remain fixed and gravity is not simulated.
+
 ## Your first expedition
 
 1. Press **M** to see your position. North is up. Walk northeast to the market. Gather flowers with E and speak with a traveller. Press E again to accept a trade.
@@ -68,6 +84,6 @@ Prepare soil with the spade, then use seeds in the same spot. Gather berries or 
 
 ## Development
 
-World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
+Horses and stunts are in riding.js, spaceflight in cosmos.js and landing zones in beyond.js. World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
 
-For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.
+For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.

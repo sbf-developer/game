@@ -307,7 +307,7 @@ function makeAnimal(name) {
 }
 function animatedMaterial(name) {
   let m = mat.clone();
-  const motion =
+  let motion =
     name === "Gull" || name === "Butterfly"
       ? "transformed.y+=abs(position.x)*sin(beat*" +
         (name === "Gull" ? "5." : "21.") +
@@ -319,6 +319,11 @@ function animatedMaterial(name) {
           : "transformed.z+=sin(beat*4.8)*sign(position.x)*sign(position.z+.01)*max(0.," +
             (name === "Stag" ? ".71" : ".49") +
             "-position.y)*.27;";
+  if (["Stag", "Wolf", "Tiger"].includes(name)) {
+    motion =
+      motion.replace("beat*4.8", "beat*4.8+modelMatrix[3].x*.24") +
+      "float cycle=beat*4.8+modelMatrix[3].x*.24; transformed.y+=.087*max(0.,cos(cycle)*sign(position.x*position.z))*(1.-smoothstep(.0,.47,position.y))+.013*sin(2.*cycle)+.026*sin(beat*2.)*smoothstep(.4,.91,position.z);";
+  }
   m.customProgramCacheKey = () => motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;

@@ -75,7 +75,8 @@ function stream(initial) {
     if (hypot(a - c.a, b - c.b) > r + 0.8) {
       scene.remove(c.land);
       c.land.geometry.dispose();
-      for (let o of c.actors) scene.remove(o.body);
+      for (let o of c.actors)
+        if (o !== mounted && o !== parked) scene.remove(o.body);
       chunks.delete(key);
     }
   }
@@ -104,8 +105,10 @@ function journal() {
     [...found].join("<br>") +
     (found.size >= 12 ? "<br>✦ Atlas complete" : "");
 }
-let shelter = null;
+let plantID = 0,
+  shelter = null;
 function interact() {
+  if (mounted) return dismount();
   if (inside) return leave();
   if (sailing) return board();
   if (climb) {
@@ -123,6 +126,7 @@ function interact() {
   let o = near;
   found.add(o.name);
   journal();
+  if (o.name === "Horse") return saddle(o);
   if (o.down) {
     if (hypot(o.x - x, o.z - z) > 3) return say("Move closer to gather");
     remains.delete(o.id);
@@ -156,6 +160,7 @@ function interact() {
   else say(o.name + "　 ·　 Recorded");
 }
 function use() {
+  if (realm !== "home" || mounted) return;
   if (!atlas.hidden || sailing) return;
   if (design) return buildPart();
   if (carried) return processLog();
@@ -184,7 +189,19 @@ function use() {
     let m = mesh();
     m.position.set(o.u, ground(o.u, o.v), o.v);
     scene.add(m);
-    plants.push({ m, born: t });
+    plants.push({
+      m,
+      born: t,
+      id: "planted" + ++plantID,
+      name: "Rosewood",
+      x: o.u,
+      z: o.v,
+      y: m.position.y,
+      h: 4,
+      r: 0.28,
+      planted: true,
+    });
+    m.castShadow = true;
     if (plants.length > 40) remove(plants.shift().m);
     found.add("Rosewood");
     journal();
@@ -233,7 +250,7 @@ onmousemove = (e) => {
   }
 };
 canvas.onwheel = (e) => {
-  if (active && third)
+  if (active && third && realm === "home")
     zoom = max(2.6, min(10, zoom + Math.sign(e.deltaY) * 0.65));
 };
 onkeyup = (e) => (keys[e.code] = false);
@@ -242,6 +259,10 @@ onkeydown = (e) => {
   if (e.repeat) return;
   if (k === "KeyQ") quality.onclick();
   if (!active) return;
+  if (realm !== "home") {
+    keys[k] = true;
+    return spaceKey(k);
+  }
   if (k === "KeyM" && !inside) {
     atlas.hidden = !atlas.hidden;
     keys = {};
@@ -274,6 +295,13 @@ onkeydown = (e) => {
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
+  if (k === "KeyO") return leaveEarth();
+  if (glide && ["KeyR", "KeyT", "KeyY"].includes(k)) return manoeuvre(k);
+  if (
+    mounted &&
+    !["KeyV", "KeyJ", "KeyE", "Space", "Escape", "KeyZ"].includes(k)
+  )
+    return;
   if (k === "KeyZ") return eat();
   if (k === "KeyT" && shelter) return rest();
   if (k === "KeyE" && shelter?.name === "Star archive") {
@@ -351,7 +379,17 @@ function move(dt, local) {
     return;
   }
   let speed =
-    ((swim ? 3.9 : carried ? 3.5 : keys.ShiftLeft && energy >= 12 ? 9 : 5) *
+    ((mounted
+      ? keys.ShiftLeft && energy >= 12
+        ? 17
+        : 8
+      : swim
+        ? 3.9
+        : carried
+          ? 3.5
+          : keys.ShiftLeft && energy >= 12
+            ? 9
+            : 5) *
       dt) /
     max(1, hypot(f, s));
   let u = x + speed * (s * cos(yaw) - f * sin(yaw)),
@@ -359,6 +397,16 @@ function move(dt, local) {
   for (let c of local)
     for (let o of c.objects) {
       if (o.gone || !o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
+      if (
+        mounted &&
+        o.door &&
+        abs(u - o.x) < (o.keep ? 5.8 : 2.72) &&
+        abs(v - o.z) < (o.keep ? 5.8 : 2.72)
+      ) {
+        u = x;
+        v = z;
+        continue;
+      }
       if (o.open) {
         if (blocked(u, z, o)) u = x;
         if (blocked(x, v, o)) v = z;
@@ -381,6 +429,10 @@ function move(dt, local) {
         v = o.z + ((v - o.z) * r) / d;
       }
     }
+  if (mounted && ground(u, v) < 0.12) {
+    u = x;
+    v = z;
+  }
   if (solidPiece(u, z)) u = x;
   if (solidPiece(x, v)) v = z;
   let nextFloor = walkSurface(u, v, local);
@@ -407,6 +459,16 @@ function move(dt, local) {
 }
 function wildlife(c, dt) {
   for (let o of c.actors) {
+    if (o.name === "Horse") {
+      if (o === mounted || o === parked) continue;
+      if (o.id === mounted?.id || o.id === parked?.id) {
+        o.body.visible = false;
+        continue;
+      }
+      o.body.visible = true;
+      graze(o, dt);
+      continue;
+    }
     if (o.gone || harvested.has(o.id)) {
       o.gone = true;
       o.body.visible = false;
@@ -506,6 +568,13 @@ function frame(now) {
   }
   redraw = false;
   t += dt;
+  if (realm !== "home") {
+    time.value = t;
+    spaceFrame(dt);
+    requestAnimationFrame(frame);
+    return;
+  }
+  nav.textContent = "";
   belt.hidden = !!inside || sailing;
   if (inside) {
     roomFrame(dt);
@@ -526,7 +595,10 @@ function frame(now) {
     if (d < [58, 78, 100][qualityIndex]) wildlife(c, dt);
     else for (let o of c.actors) o.body.visible = false;
   }
-  local.push({ objects: builds, actors: [] });
+  local.push({
+    objects: builds.concat(plants),
+    actors: parked ? [parked] : [],
+  });
   if (active) {
     let n = Math.ceil(dt * 90);
     for (let i = 0; i < n; i++) move(dt / n, local);
@@ -547,6 +619,8 @@ function frame(now) {
   burn(dt);
   for (let p of plants) p.m.scale.setScalar(min(1, 0.05 + (t - p.born) * 0.18));
   animateItems(dt);
+  manoeuvreFrame(dt);
+  rideFrame(dt);
   cameraView(local);
   cycle(active ? dt : 0);
   cloudsNear();
@@ -564,15 +638,17 @@ function frame(now) {
           d = hypot(dx, dz),
           dot = -(dx * sin(yaw) + dz * cos(yaw)) / (d || 1);
         let score =
-          (o.down && d < 3
-            ? -6
-            : o.name === "Wayfarer" && d < 3
-              ? -3
-              : o.door
-                ? -2
-                : o.h
-                  ? -1.35
-                  : 0) +
+          (o.name === "Horse" && d < 4
+            ? -5
+            : o.down && d < 3
+              ? -6
+              : o.name === "Wayfarer" && d < 3
+                ? -3
+                : o.door
+                  ? -2
+                  : o.h
+                    ? -1.35
+                    : 0) +
           d * (1.3 - dot) +
           (o.h || o.body || o.r > 2 ? 0 : 1);
         if (
@@ -626,6 +702,12 @@ function frame(now) {
         (shelter.name === "Star archive" ? " · E Read chart" : "");
     if (swim || climb || glide) design = false;
     updateCraft();
+    if (near?.name === "Horse" && !glide && !swim)
+      hint.textContent = "E Mount horse";
+    if (mounted) hint.textContent = "Shift Gallop · E Dismount";
+    if (glide && y >= 145)
+      hint.textContent = "O Enter orbit · R Roll · T Reverse · Y Spin";
+    else if (glide) hint.textContent += " · O Orbit at 145 m";
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][

@@ -134,6 +134,12 @@ function drawHouse(u, w, v, name, k) {
   for (let j = 0; j < 4; j++)
     place(j === 0 ? 3 : j === 2 ? 1 : 2, (j * PI) / 2);
   segment(0, k);
+  for (let side of [-1, 1]) {
+    box(side * 0.84, 1.91, 1.67, 0.055, 0.32, 0.13, wood);
+    box(side * 0.84, 1.89, 1.78, 0.142, 0.215, 0.142, 0xffcf74);
+    ring(side * 0.84, 2, 1.78, 0.146, 0.11, 0.036, wood, 6);
+    box(side * 0.84, 1.76, 1.78, 0.18, 0.05, 0.18, wood);
+  }
   if (name === "Star archive") observatory(k);
   else if (k === 2) snowLodge();
   else if (k === 3) {

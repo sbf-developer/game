@@ -401,9 +401,15 @@ function chunk(a, b) {
   let actors = [];
   function spawn(name, x, z) {
     let body =
-      name === "Wayfarer"
-        ? villager(1 + floor(hash(floor(x * 2), floor(z)) * 4))
-        : creature(name);
+      name === "Horse"
+        ? horse(
+            a === -1 && b === 0
+              ? 0xf3e7d0
+              : [0x935237, 0x523731, 0xe8ddc8][floor(hash(a, b) * 3)],
+          )
+        : name === "Wayfarer"
+          ? villager(1 + floor(hash(floor(x * 2), floor(z)) * 4))
+          : creature(name);
     scene.add(body);
     actors.push({
       id: a + "," + b + ":animal" + actors.length,
@@ -456,6 +462,13 @@ function chunk(a, b) {
     spawn("Sea turtle", X + 3, Z + 4);
     spawn("Sunfin shoal", X + 9, Z + 3);
   }
+  if (a === -1 && b === 0) spawn("Horse", -13, 6.8);
+  else if (
+    hash(a - 77, b) < 0.31 &&
+    ground(X + 11, Z + 19) > 1.4 &&
+    !objects.some((o) => o.r && hypot(o.x - X - 11, o.z - Z - 19) < o.r + 2)
+  )
+    spawn("Horse", X + 11, Z + 19);
   chunks.set(a + "," + b, { a, b, land, objects, actors, detailStart });
 }
 const models = {};

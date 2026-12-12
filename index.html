@@ -115,7 +115,7 @@
     line-height: 2;
   }
   [hidden] {
-    display: none;
+    display: none !important;
   }
   #belt,
   #hint,
@@ -222,6 +222,29 @@
   #msg {
     bottom: max(132px, 23%);
   }
+  #nav {
+    position: absolute;
+    bottom: 4%;
+    left: 5%;
+    width: 90%;
+    font: 600 clamp(11px, 1vw, 15px) system-ui;
+    word-spacing: 0.3em;
+    white-space: pre-wrap;
+    padding: 10px;
+    border-radius: 8px;
+    background: #081829bb;
+  }
+  #beacon {
+    position: absolute;
+    transform: translate(-50%, -50%) rotate(45deg);
+    width: 19px;
+    height: 19px;
+    border: 1px solid #ffdc94;
+    box-shadow: 0 0 9px #f4ac484a;
+  }
+  #nav:empty {
+    display: none;
+  }
 </style>
 <body>
   <section id="menu">
@@ -244,21 +267,25 @@
       Energy<progress id="stamina" max="100" value="100"></progress
       ><span id="ration"></span>
     </div>
+    <div id="beacon" hidden></div>
+    <div id="nav"></div>
     <small id="north"></small><i></i>
     <div id="msg"></div>
     <div id="hint"></div>
     <small id="belt"></small>
     <article id="book" hidden></article>
     <div id="guide" hidden>
-      <b>Traveller’s guide · H</b><br />E　 Enter, exit or speak<br />M　
-      Explore map · + / − zoom<br />B　 Launch boat while swimming<br />W S　
-      Sail · A D　 Turn<br />L　 Light tree or build firepit (1 timber)<br />L　
-      Toggle a nearby firepit<br />N　 Build lodge (3 timber)<br />2 then R　
-      Open mine<br />R　 Excavate inside mine<br />T　 Sleep indoors<br />J　
-      Supplies & journal<br />Space / C　 Rise / dive in flight<br />A D　 Bank
-      · W S　 Speed<br />Z　 Eat · E　 Gather or lift log<br />P　 Process · X　
-      Set down<br />K　 Free build · [ ]　 Select part<br />R　 Rotate · Click　
-      Place · U　 Undo
+      <b>Traveller’s guide · H</b><br />E　 Mount or dismount · Shift Gallop<br />G
+      Fly · Space Rise · C Dive<br />T Reverse · R Roll · Y Spin<br />O　 Orbit
+      above 145 m<br />1–9 Planets · 0 Gate · F Cruise · E Land<br /><br />E　
+      Enter, exit or speak<br />M　 Explore map · + / − zoom<br />B　 Launch
+      boat while swimming<br />W S　 Sail · A D　 Turn<br />L　 Light tree or
+      build firepit (1 timber)<br />L　 Toggle a nearby firepit<br />N　 Build
+      lodge (3 timber)<br />2 then R　 Open mine<br />R　 Excavate inside
+      mine<br />T　 Sleep indoors<br />J　 Supplies & journal<br />Space / C　
+      Rise / dive in flight<br />A D　 Bank · W S　 Speed<br />Z　 Eat · E　
+      Gather or lift log<br />P　 Process · X　 Set down<br />K　 Free build · [
+      ]　 Select part<br />R　 Rotate · Click　 Place · U　 Undo
     </div>
     <canvas id="atlas" hidden width="780" height="560"></canvas>
   </aside>
@@ -270,5 +297,8 @@
   <script src="craft.js"></script>
   <script src="adventure.js"></script>
   <script src="realms.js"></script>
+  <script src="riding.js"></script>
+  <script src="cosmos.js"></script>
+  <script src="beyond.js"></script>
   <script src="game.js"></script>
 </body>

@@ -126,13 +126,18 @@ function rangerLimb(side, arm) {
     }
     round(0, 0.035, 0, 0.107, 0.081, 0.108, 0x785038);
   } else {
-    ring(0, -0.738, 0, 0.068, 0.736, 0.098, 0x302937, 9);
-    ring(0, -0.772, 0, 0.071, 0.386, 0.088, hide, 10);
-    for (let y of [-0.704, -0.449])
-      ring(0, y, 0, 0.094, 0.035, 0.092, 0x855333, 9);
-    round(0, -0.763, -0.036, 0.084, 0.072, 0.149, hide);
-    box(0, -0.833, -0.045, 0.154, 0.034, 0.227, 0x2d2325);
+    ring(0, -0.41, 0, 0.082, 0.41, 0.098, 0x302937, 9);
+    round(0, -0.38, 0, 0.084, 0.093, 0.083, 0x302937);
   }
+}
+function boot() {
+  const hide = 0x523025;
+  ring(0, -0.738, 0, 0.068, 0.36, 0.081, 0x302937, 9);
+  ring(0, -0.772, 0, 0.071, 0.386, 0.088, hide, 10);
+  for (let y of [-0.704, -0.449])
+    ring(0, y, 0, 0.094, 0.035, 0.092, 0x855333, 9);
+  round(0, -0.763, -0.036, 0.084, 0.072, 0.149, hide);
+  box(0, -0.833, -0.045, 0.154, 0.034, 0.227, 0x2d2325);
 }
 const people = [];
 function villager(style) {
@@ -148,7 +153,7 @@ let bank = 0,
 function steer(dt) {
   let turns = +!!keys.KeyA - !!keys.KeyD;
   bank = mix(bank, turns * 0.51, dt * 5);
-  yaw += turns * dt * 1.52;
+  yaw += turns * dt * 2.26;
   let up = keys.Space,
     down = keys.KeyC || keys.ControlLeft;
   let speed = keys.KeyS ? 5 : keys.ShiftLeft ? 24 : keys.KeyW ? 18 : 12;
@@ -157,7 +162,7 @@ function steer(dt) {
   vertical = mix(vertical, rate, min(1, dt * 6));
   x -= sin(yaw) * speed * dt;
   z -= cos(yaw) * speed * dt;
-  y = min(125, y + vertical * dt);
+  y = min(360, y + vertical * dt);
   let floorY = max(-1, ground(x, z));
   if (y <= floorY) {
     if (flight > 0 && !down) y = floorY + 0.03;
