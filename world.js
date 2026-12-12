@@ -136,6 +136,7 @@ function mesh(material = mat) {
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
+  if (headPatch) material = dress(g, material);
   pos = [];
   colors = [];
   return new T.Mesh(g, material);
@@ -375,6 +376,20 @@ function chunk(a, b) {
         j % 2 ? 0x789641 : 0xb4bd5b,
       );
     }
+    if (i % 3 === 0 && k !== 2 && k !== 3) {
+      for (let j = 0; j < 7; j++) {
+        const a = i + j * 2.4,
+          u = x + 0.46 * sin(a),
+          v = z + 0.46 * cos(a);
+        const base = ground(u, v) - 0.04;
+        tri(
+          [u - 0.024, base, v],
+          [u + 0.084, base + h * 0.74, v + 0.125],
+          [u + 0.026, base, v + 0.034],
+          j % 2 ? 0x758f38 : 0xa7b457,
+        );
+      }
+    }
     if (i % 8 === 0) {
       let k = floor(rand() * 3),
         begin = pos.length;
@@ -433,7 +448,7 @@ function chunk(a, b) {
       spawn("Wayfarer", o.x + 1, o.z + o.r + 1.6);
       let npc = actors.at(-1);
       npc.region = k;
-      npc.body.scale.setScalar(0.91 + 0.14 * hash(o.x, o.z));
+      npc.body.scale.multiplyScalar(0.91 + 0.14 * hash(o.x, o.z));
       npc.body.material = regionalCloth(k, npc.body.material);
     }
   if (a === -1 && b === 0) spawn("Stag", -9, 3);

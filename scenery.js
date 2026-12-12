@@ -66,9 +66,29 @@ function windWeights(m, trees) {
           255 * smooth(min(1, max(0, (position.getY(i) - o.y) / o.h)));
   m.geometry.setAttribute("flex", new T.BufferAttribute(weight, 1, true));
 }
+const doorFinish = mat.clone();
+doorFinish.onBeforeCompile = (s) => {
+  s.uniforms.surfaces = { value: surfaces };
+  s.vertexShader =
+    "varying vec2 board;\n" +
+    s.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\n board=position.xy;",
+    );
+  s.fragmentShader =
+    "varying vec2 board;uniform sampler2D surfaces;\n" +
+    s.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+ if(diffuseColor.r>1.8*diffuseColor.g&&diffuseColor.r<.48)
+ diffuseColor.rgb*=.22+texture2D(surfaces,.51+.48*board/vec2(2.1,3.2)).rgb*1.87;
+ `,
+    );
+};
 const landscape = mat.clone();
 landscape.onBeforeCompile = (s) => {
   s.uniforms.grain = { value: grain };
+  s.uniforms.surfaces = { value: surfaces };
   s.uniforms.clock = time;
   s.uniforms.trunk = treeFade;
   s.uniforms.gust = gust;
@@ -93,6 +113,14 @@ landscape.onBeforeCompile = (s) => {
   );
   s.fragmentShader =
     field +
+    `uniform sampler2D surfaces;
+    // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
+    float reliefMap(vec2 uv,vec2 cell){
+      vec2 p=abs(fract(.5*uv)*2.-1.);
+      vec3 rgb=texture2D(surfaces,.5*(cell+.012+.976*p)).rgb;
+      return dot(rgb,vec3(.27,.58,.15));
+    }
+    ` +
     "uniform float season;uniform float clock; uniform vec2 trunk; varying vec2 kind; varying vec3 slope; varying vec3 loc;\n" +
     s.fragmentShader.replace(
       "#include <color_fragment>",
@@ -101,22 +129,37 @@ landscape.onBeforeCompile = (s) => {
  vec2 q=loc.xz+loc.y*vec2(.62,.95);
  float pat=fb(q*2.);
  if(kind.y>.5 && slope.y<.96){
- vec2 tile=vec2(slope.x>slope.z?loc.z:loc.x,loc.y)*vec2(1.48,3.8);
- tile.x+=.5*mod(floor(tile.y),2.);
- vec2 edge=abs(fract(tile)-.5);
- float joint=max(edge.x,edge.y*.53+.235);
- float mortar=smoothstep(.467,.496,joint);
- float fade=1.-smoothstep(12.,44.,length(cameraPosition-loc));
- float block=.83+.36*n(floor(tile)+.5)-.38*mortar+.13*smoothstep(.38,.47,joint);
- if(diffuseColor.r>diffuseColor.g*1.85)block=.82+.38*n(tile*vec2(17.,.46));
- diffuseColor.rgb*=mix(1.,block,fade);
+ vec2 wall=vec2(slope.x>slope.z?loc.z:loc.x,loc.y);
+ bool beam=diffuseColor.r>diffuseColor.g*1.76;
+ bool roof=slope.y>.22;
+ float value=reliefMap(wall/(beam?2.45:3.72),vec2(beam?1.:0.,1.));
+ float contrast=clamp(.97+2.25*(value-.447),.24,1.62);
+ if(roof){
+   vec2 shingle=wall*vec2(2.86,5.);
+   shingle.x+=.5*mod(floor(shingle.y),2.);
+   contrast=(.67+.34*fract(shingle.y)+.24*n(floor(shingle)))*(.77+.3*contrast);
+ }
+ if(diffuseColor.r<.92)diffuseColor.rgb*=mix(1.,contrast,1.-smoothstep(24.,73.,length(cameraPosition-loc)));
  }else if(kind.x>.08){
  float leaf=n(q*6.2)+.55*n(q*13.);
  diffuseColor.rgb*=mix(vec3(.48,.62,.75),vec3(1.55,1.35,.96),smoothstep(.36,1.16,leaf+.19*kind.x));
- }else if(loc.y>12.&&kind.y<.5){
- float crag=smoothstep(.24,.56,1.-slope.y+.28*(pat-.4));
- float strata=fb(vec2(q.x*.68,loc.y*2.7+pat*1.4));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.213,.228)*(.3+1.25*strata),crag);
+ }else if(kind.y<.5 && loc.y>.38){
+ float crag=smoothstep(.15,.56,1.-slope.y+.31*(pat-.4));
+ bool meadow=diffuseColor.g>diffuseColor.b*1.5 && diffuseColor.g>.8*diffuseColor.r;
+ if(meadow&&crag<.45){
+   float grass=reliefMap((loc.xz+.38*pat)/2.95,vec2(0.));
+   diffuseColor.rgb*=mix(vec3(.64,.74,.62),vec3(1.13,1.11,.96),fb(loc.xz*.19+.35*pat))*(.21+1.93*grass);
+ }else{
+
+ vec2 fault=vec2(loc.x+.37*loc.z,loc.y+.32*loc.z-.22*loc.x);
+ fault+=vec2(fb(fault*.24),fb(fault*.31+17.))*1.41;
+ float granite=reliefMap(fault/7.8,vec2(1.,0.));
+ granite=mix(granite,.46,.66*smoothstep(29.,95.,length(cameraPosition-loc)));
+ vec3 stone=vec3(.29,.262,.245)*clamp(2.6*granite-.34,.17,1.7);
+ float snow=diffuseColor.b>.58?1.:0.;
+ float rock=max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65);
+ diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.42*granite),stone,rock);
+ }
  }
  if(diffuseColor.g>diffuseColor.b*1.6&&diffuseColor.g>diffuseColor.r*.9&&loc.y>1.){
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.22,.038),smoothstep(.2,.8,season)*.76);
@@ -183,6 +226,24 @@ function pine(x, y, z, h, c) {
         ],
         peak = [x, w + h * 0.237, z];
       let color = c + j * 0x050804 + (i % 3) * 0x040502;
+      // Drooping branch sprays stagger the outline of each tier.
+      if (j < 6) {
+        const mid = (a + b) * 0.5;
+        const reach = 1.19 + 0.28 * hash(i + floor(x), j + floor(z));
+        const bough = (angle, dist, level) => [
+          x + cos(angle) * r * dist,
+          w + h * level,
+          z + sin(angle) * r * dist,
+        ];
+        for (let side of [-1, 1]) {
+          tri(
+            bough(mid, 0.54, 0.092),
+            bough(mid + side * 0.31, 0.91, 0.023),
+            bough(mid + side * 0.12, reach, -0.043 - 0.035 * hash(i, j + side)),
+            color + 0x071108,
+          );
+        }
+      }
       tri([x + r * cos(a), w, z + r * sin(a)], peak, tip, color);
       if (j < 5 && i % 2 === 0)
         tri(
@@ -420,7 +481,14 @@ function animatedMaterial(name) {
   }
   if (name === "Wayfarer")
     motion =
-      "float gait=beat*6.8+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.014*sin(gait*2.);";
+      "float gait=beat*5.45+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.014*sin(gait*2.);";
+  if (name === "Resting")
+    motion = `
+  float breath=sin(beat*2.35+modelMatrix[3].x);
+  transformed.y+=.006*breath*smoothstep(.82,1.31,position.y);
+  transformed.x+=.008*sin(beat*1.5+modelMatrix[3].z)*smoothstep(.42,1.66,position.y);
+  transformed.z+=.012*breath*smoothstep(.21,.32,abs(position.x));
+  `;
   m.customProgramCacheKey = () => motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;

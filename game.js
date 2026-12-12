@@ -287,7 +287,7 @@ onmousemove = (e) => {
 };
 canvas.onwheel = (e) => {
   if (active && third && realm === "home")
-    zoom = max(2.6, min(10, zoom + Math.sign(e.deltaY) * 0.65));
+    zoom = max(0.65, min(10, zoom + Math.sign(e.deltaY) * 0.65));
 };
 onkeyup = (e) => (keys[e.code] = false);
 onkeydown = (e) => {
@@ -540,8 +540,10 @@ function wildlife(c, dt) {
       continue;
     }
     if (o.name === "Wayfarer") {
-      if (o.wait > t) {
-        o.body.rotation.y = PI + Math.atan2(x - o.x, z - o.z);
+      o.body.material = restingCloth(o.region);
+      if (o.wait > t || (!glide && hypot(x - o.x, y - o.y, z - o.z) < 2.95)) {
+        faceTraveller(o, x - o.x, z - o.z, dt);
+        o.body.position.set(o.x, o.y, o.z);
         continue;
       }
       if (!o.next || t >= o.next) {
@@ -561,8 +563,9 @@ function wildlife(c, dt) {
         ) {
           o.x = u;
           o.z = v;
+          o.body.material = cloth[o.region];
         }
-        o.body.rotation.y = PI + Math.atan2(dx, dz);
+        faceTraveller(o, dx, dz, dt);
       }
       o.y = ground(o.x, o.z);
       o.body.position.set(o.x, o.y, o.z);

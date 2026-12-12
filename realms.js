@@ -306,7 +306,21 @@ function chart() {
     40,
   );
 }
-const cloth = [];
+const cloth = [],
+  idleCloth = [];
+function restingCloth(k) {
+  if (!idleCloth[k]) {
+    const m = characterMaterial(animatedMaterial("Resting"));
+    m.color.copy(cloth[k].color);
+    idleCloth[k] = m;
+  }
+  return idleCloth[k];
+}
+function faceTraveller(o, dx, dz, dt) {
+  const turn = PI + Math.atan2(dx, dz) - o.body.rotation.y;
+  o.body.rotation.y +=
+    Math.atan2(sin(turn), cos(turn)) * (1 - Math.exp(-dt * 8));
+}
 function regionalCloth(k, base) {
   if (!cloth[k]) {
     let m = base.clone();

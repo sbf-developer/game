@@ -132,7 +132,7 @@ function worldPiece(target, material = mat) {
 }
 function futureCitizen(i) {
   let uniform = [0xebeff1, 0x3a5164, 0x294351, 0xdee5c1][i % 4],
-    skin = [0xac6646, 0xe2a271, 0x774632][i % 3];
+    skin = complexions[i % 5];
   for (let s of [-1, 1]) {
     ring(s * 0.114, 0.048, 0, 0.066, 0.79, 0.101, 0x273342);
     round(s * 0.114, 0.067, -0.047, 0.082, 0.068, 0.142, 0xfcf7ed);

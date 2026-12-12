@@ -26,128 +26,216 @@ function soften(m) {
   vertices.forEach((v, i) => n.setXYZ(i, v.x, v.y, v.z));
   return m;
 }
+// The face surface shares the body draw call. Store projection coordinates only
+// on the sculpt, so hair, ears and clothing cannot pick up the portrait.
+const complexions = [0xba7856, 0x71412e, 0xd39876, 0xa26548, 0xb97752];
+let headPatch = null;
 function portrait(style, skin, hair) {
-  // Oval skull with a narrower jaw, cheekbones, brow and recessed temples.
-  const profile = [
-    [1.426, 0.036, 0.053, -0.059],
-    [1.458, 0.082, 0.092, -0.041],
-    [1.52, 0.118, 0.123, -0.012],
-    [1.566, 0.131, 0.142, 0],
-    [1.61, 0.126, 0.14, 0.006],
-    [1.653, 0.129, 0.146, 0.008],
-    [1.717, 0.108, 0.122, 0.01],
-    [1.761, 0.036, 0.036, 0.01],
+  const tile = [0, 2, 1, 3, 0][style],
+    feminine = tile % 2;
+  const start = pos.length;
+  const rows = [
+    [1.435, 0.022, 0.034, -0.047],
+    [1.447, 0.05, 0.058, -0.043],
+    [1.46, 0.079, 0.081, -0.027],
+    [1.48, 0.096, 0.101, -0.008],
+    [1.492, 0.102, 0.107, 0],
+    [1.504, 0.106, 0.112, 0.006],
+    [1.515, 0.109, 0.116, 0.01],
+    [1.524, 0.111, 0.118, 0.01],
+    [1.536, 0.113, 0.121, 0.011],
+    [1.55, 0.115, 0.122, 0.012],
+    [1.566, 0.113, 0.121, 0.012],
+    [1.58, 0.114, 0.124, 0.012],
+    [1.592, 0.115, 0.126, 0.012],
+    [1.612, 0.114, 0.124, 0.013],
+    [1.64, 0.11, 0.122, 0.015],
+    [1.668, 0.093, 0.106, 0.015],
+    [1.69, 0.062, 0.083, 0.012],
+    [1.704, 0, 0, 0.012],
   ];
-  // Vary jaw, cheeks and brow independently between townsfolk.
-  const jaw = [0.96, 1.11, 0.84, 0.91, 1.06][style] || 1;
-  profile[1][1] *= jaw;
-  profile[2][1] *= jaw;
-  profile[3][1] *= 1 + (jaw - 1) * 0.39;
-  for (let j = 1; j < profile.length; j++) {
-    const [y, r, d, z] = profile[j - 1],
-      [top, r2, d2, z2] = profile[j];
-    const point = (a, y, r, d, z) => [r * sin(a), y, z - d * cos(a)];
-    for (let i = 0; i < 18; i++) {
-      let a = (i * tau) / 18,
-        b = ((i + 1) * tau) / 18;
-      const A = point(a, y, r, d, z),
-        B = point(b, y, r, d, z),
-        C = point(a, top, r2, d2, z2),
-        D = point(b, top, r2, d2, z2);
-      tri(A, C, B, skin);
-      tri(B, C, D, skin);
+  const profile = rows.map(([y, w, d, z], j) =>
+    Array.from({ length: 41 }, (_, i) => {
+      const a = ((i - 20) * PI) / 20;
+      const x = sin(a) * w * (feminine && j < 5 ? 0.89 : 1);
+      const b = (cx, cy, rx, ry) =>
+        Math.exp(-(((abs(x) - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
+      const relief =
+        0.024 * b(0, 1.539, 0.014, 0.042) +
+        0.021 * b(0, 1.521, 0.021, 0.014) +
+        0.011 * b(0.044, 1.542, 0.033, 0.019) -
+        0.007 * b(0.035, 1.565, 0.021, 0.012) +
+        0.009 * b(0.039, 1.585, 0.04, 0.012) +
+        0.011 * b(0, 1.481, 0.036, 0.012);
+      return [x, y, z - d * cos(a) - max(0, cos(a)) * relief];
+    }),
+  );
+  for (let j = 1; j < profile.length; j++)
+    for (let i = 0; i < 40; i++) {
+      const a = profile[j - 1],
+        b = profile[j];
+      tri(a[i], b[i], a[i + 1], skin);
+      tri(a[i + 1], b[i], b[i + 1], skin);
     }
-  }
+  headPatch = { start, end: pos.length, tile };
   for (let s of [-1, 1]) {
-    round(s * 0.127, 1.553, 0.006, 0.02, 0.041, 0.025, skin);
-    round(s * 0.051, 1.57, -0.131, 0.026, 0.011, 0.01, 0xffe6d2);
-    round(s * 0.05, 1.57, -0.14, 0.011, 0.011, 0.005, 0x29302c);
-    oval(s * 0.047, 1.574, -0.145, 0.003, 0.003, 0.002, 0xf6faf9);
-    ring(
-      s * 0.02,
-      1.597,
-      -0.143,
-      0.007,
-      0.006,
-      0.004,
-      hair,
-      7,
-      1,
-      0.065 * s,
-      0.024,
-    );
-    round(s * 0.121, 1.61, 0.033, 0.021, 0.081, 0.065, hair);
-    ring(
-      s * 0.001,
-      1.488,
-      -0.142,
-      0.006,
-      0.004,
-      0.003,
-      0x783932,
-      7,
-      0.84,
-      0.034 * s,
-      0.006,
-    );
+    round(s * 0.111, 1.537, 0.006, 0.017, 0.032, 0.02, skin, 10);
+    round(s * 0.119, 1.535, -0.006, 0.009, 0.018, 0.009, skin - 0x251810, 8);
+    if (feminine) ring(s * 0.113, 1.486, 0.001, 0.005, 0.028, 0.004, 0xe3aa50);
   }
-  ring(0, 1.519, -0.152, 0.018, 0.078, 0.008, skin, 9, 0.96, 0, 0.022);
-  round(0, 1.519, -0.151, 0.019, 0.012, 0.017, skin);
-  round(0, 1.684, 0.025, 0.146, 0.114, 0.166, hair, 14);
-  round(0, 1.478, -0.138, 0.027, 0.006, 0.007, 0x9e5948, 9);
-  for (let s of [-1, 1]) {
-    round(s * 0.048, 1.582, -0.133, 0.033, 0.004, 0.007, hair, 8);
-    round(s * 0.016, 1.514, -0.149, 0.009, 0.006, 0.011, skin);
-    round(s * 0.089, 1.639, -0.091, 0.033, 0.064, 0.043, hair, 9);
+  // Swept locks taper down from the crown to an asymmetric hairline.
+  const locks = 32;
+  for (let i = 0; i < locks; i++) {
+    const angle = (tau * i) / locks;
+    const strand = (r, side) => {
+      const a = angle + side * 0.135 + (0.49 + style * 0.12) * (1 - r);
+      const front = cos(a);
+      const length =
+        0.133 -
+        0.067 * front +
+        (feminine ? 0.119 : 0) * max(0, -front) +
+        0.016 * hash(i, style);
+      const radius = (1 - 0.09 * abs(side)) * sin(min(1, r * 1.52) * 1.57);
+      return [
+        sin(a) * 0.133 * radius + 0.016 * (1 - r),
+        1.714 - length * r + 0.016 * sin(r * PI) - 0.01 * abs(side),
+        0.019 - 0.148 * radius * front + 0.028 * r * max(0, -front),
+      ];
+    };
+    const c = hair + (i % 4) * 0x050302;
+    for (let j = 0; j < 6; j++)
+      for (let k = -1; k < 1; k++) {
+        const a = strand(j / 6, k),
+          b = strand((j + 1) / 6, k),
+          d = strand(j / 6, k + 1),
+          e = strand((j + 1) / 6, k + 1);
+        tri(a, d, b, c);
+        tri(d, e, b, c);
+      }
   }
-  for (let j = 0; j < 10; j++) {
-    const a = j * 0.69;
-    round(
-      0.106 * sin(a),
-      1.705 + 0.015 * cos(j * 2),
-      0.018 + 0.115 * cos(a),
-      0.047,
-      0.063,
-      0.049,
-      hair + (j % 3) * 0x040302,
-      8,
-    );
+  round(0, 1.627, 0.019, 0.119, 0.095, 0.135, hair, 14);
+  if (feminine) {
+    for (let i = -5; i <= 5; i++) {
+      const u = i * 0.021,
+        w = 0.061 + 0.022 * cos(i);
+      ring(
+        u,
+        1.29 + w,
+        0.142,
+        0.006,
+        0.29 - w,
+        0.056,
+        hair + abs(i) * 0x040202,
+        8,
+        0.95,
+        0,
+        -0.071,
+      );
+    }
+    round(0, 1.607, 0.158, 0.092, 0.097, 0.083, hair, 12);
+    if (style === 3) ring(0, 1.56, 0.158, 0.091, 0.012, 0.097, 0xc58b49, 14);
   }
-  for (let i = 0; i < 9; i++) {
-    const a = (i - 4) * 0.31,
-      s = style === 2 || style === 3 ? -1 : 1;
-    const u = 0.126 * sin(a),
-      v = -0.143 * cos(a);
-    ring(
-      u,
-      1.638 + 0.022 * sin(2 * a * s),
-      v,
-      0.009,
-      0.093,
-      0.037,
-      hair + (i % 3) * 0x070402,
-      7,
-      0.81,
-      0.032 * s,
-      0.045,
-    );
-  }
-  for (const s of [-1, 1]) {
-    round(s * 0.048, 1.559, -0.133, 0.026, 0.004, 0.006, skin, 8);
-    round(
-      s * 0.123,
-      1.525,
-      -0.006,
-      0.009,
-      0.011,
-      0.01,
-      style % 2 ? hair : 0xffbd66,
-      7,
-    );
-  }
-  if (style === 1 || style === 4)
-    round(0, 1.463, -0.049, 0.101, 0.079, 0.094, hair, 10);
-  if (style === 2 || style === 3)
+  if (style === 4)
     for (let s of [-1, 1])
-      round(0.09 * s, 1.52, 0.091, 0.068, 0.207, 0.083, hair);
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9;
+        ring(
+          s * a * 0.086,
+          1.418 + a * a * 0.058,
+          -0.084 + 0.044 * a * a,
+          0.004,
+          0.046,
+          0.017,
+          hair + i * 0x010101,
+          7,
+          0.81,
+          0.005 * s,
+          -0.019,
+        );
+      }
+}
+function dress(g, base) {
+  const { start, end, tile, mantle } = headPatch;
+  headPatch = null;
+  const coords = new Float32Array(pos.length);
+  for (let i = start; i < end; i += 3) {
+    const x = pos[i],
+      y = pos[i + 1],
+      z = pos[i + 2];
+    const u = 0.5 - x / 0.148,
+      v = (1.6 - y) / 0.155;
+    coords[i] = 0.5 * ((tile % 2) + max(0.015, min(0.985, u)));
+    coords[i + 1] = 1 - 0.5 * (floor(tile / 2) + max(0.015, min(0.985, v)));
+    coords[i + 2] = max(
+      0,
+      min(
+        1,
+        (0.5 - abs(u - 0.5)) * 6,
+        v * 17 + 2,
+        (1.06 - v) * 10,
+        (-z - 0.036) * 35,
+      ),
+    );
+  }
+  if (mantle) coords.set(mantle.mantleUV, mantle.mantleStart);
+  g.setAttribute("portraitUV", new T.BufferAttribute(coords, 3));
+  return characterMaterial(base);
+}
+function characterMaterial(base) {
+  const m = base === mat ? mat.clone() : base;
+  const compile = m.onBeforeCompile,
+    key = m.customProgramCacheKey();
+  m.customProgramCacheKey = () => key + "-tailoring";
+  m.onBeforeCompile = (s, r) => {
+    compile.call(m, s, r);
+    s.uniforms.fabrics = { value: fabrics };
+    s.uniforms.portraits = { value: portraits };
+    s.uniforms.grain = { value: grain };
+    s.uniforms.breeze = time;
+    const vary = "varying vec3 complexion,localPoint;\n";
+    s.vertexShader =
+      vary +
+      "attribute vec3 portraitUV;uniform float breeze;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+ complexion=portraitUV;localPoint=position;
+ float hem=smoothstep(.19,.31,position.z)*(1.-smoothstep(.31,1.19,position.y));
+ transformed.z+=hem*(.044+.045*sin(breeze*4.+position.x*8.+position.y*4.));
+ transformed.x+=hem*.061*sin(breeze*2.7+position.y*3.);
+ `,
+      );
+    s.fragmentShader =
+      field +
+      vary +
+      "uniform sampler2D portraits,fabrics;\n" +
+      s.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ vec2 cloth=localPoint.xy+vec2(.73,.18)*localPoint.z;
+ float fiber=n(cloth*vec2(151.,54.));
+ diffuseColor.rgb*=.72+.29*fiber+.33*n(cloth*18.);
+ if(complexion.z<-.5){
+   vec3 embroidery=texture2D(fabrics,complexion.xy).rgb;
+   diffuseColor.rgb=pow(embroidery,vec3(1.86));
+ }else if(localPoint.y<1.416 && diffuseColor.r<.58){
+   bool leather=diffuseColor.r>diffuseColor.g*1.85;
+   vec2 panelUV=.007+.486*abs(fract(cloth*.88)*2.-1.);
+   float weave=texture2D(fabrics,panelUV+vec2(.5,leather?.5:0.)).r;
+   diffuseColor.rgb*=leather?.39+weave*1.76:.59+weave*2.52;
+ }
+ if(complexion.z>.0){
+ vec3 skinTone=texture2D(portraits,complexion.xy).rgb;
+ diffuseColor.rgb=mix(diffuseColor.rgb,pow(skinTone,vec3(2.12)),complexion.z);
+ }
+ `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `outgoingLight+=diffuseColor.rgb*(.19+.27*max(complexion.z,0.))+vec3(.18,.15,.104)*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+ #include <opaque_fragment>`,
+        );
+  };
+  return m;
 }

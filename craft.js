@@ -140,6 +140,35 @@ function drawHouse(u, w, v, name, k) {
     ring(side * 0.84, 2, 1.78, 0.146, 0.11, 0.036, wood, 6);
     box(side * 0.84, 1.76, 1.78, 0.18, 0.05, 0.18, wood);
   }
+  // Carved corbels and projecting lintel over the south door.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 5; j++)
+      box(
+        side * 0.718,
+        j * 0.109,
+        1.55,
+        0.213 - j * 0.014,
+        0.107,
+        0.232 - j * 0.015,
+        0x726465,
+      );
+    ring(side * 0.74, 1.96, 1.56, 0.06, 0.36, 0.065, wood, 7, 1, 0, 0.36);
+    ring(
+      side * 1.39,
+      1.79,
+      1.59,
+      0.043,
+      0.86,
+      0.043,
+      wood,
+      6,
+      1,
+      -side * 0.54,
+      0,
+    );
+  }
+  box(0, 2.28, 1.75, 1.92, 0.1, 0.51, wood);
+  box(0, 2.38, 1.75, 1.98, 0.061, 0.55, k === 2 ? 0xe7f4ff : 0x735145);
   if (name === "Star archive") observatory(k);
   else if (k === 2) snowLodge();
   else if (k === 3) {
@@ -386,6 +415,38 @@ function snowLodge() {
       0x534135,
     );
     box(0, 3.23, side * 1.56, 0.54, 0.82, 0.09, 0xffcb71);
+    for (const i of [-1, 0, 1]) {
+      box(i * 0.276, 3.19, side * 1.62, 0.038, 0.91, 0.06, wood);
+      box(0, 3.21 + 0.41 * (1 + i), side * 1.62, 0.62, 0.045, 0.07, wood);
+    }
+    box(0, 3.12, side * 1.66, 0.86, 0.084, 0.28, wood);
+    box(0, 3.195, side * 1.67, 0.88, 0.042, 0.3, 0xe9f3ff);
+    for (const i of [-1, 1]) {
+      ring(
+        i * 1.57,
+        2.77,
+        side * 1.61,
+        0.086,
+        2.81,
+        0.065,
+        wood,
+        6,
+        1,
+        -i * 1.57,
+        0,
+      );
+      for (let j = 0; j < 7; j++)
+        ring(
+          i * (1.16 + j * 0.124),
+          3.49 - j * 0.225 - 0.31 * hash(j, i),
+          side * 1.9,
+          0,
+          0.3 + 0.36 * hash(j, i),
+          0.045,
+          0xadcce1,
+          6,
+        );
+    }
     for (let j = 0; j < 10; j++)
       box(
         side * (j + 0.48) * 0.2,

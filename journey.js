@@ -2,8 +2,8 @@
 function outfit(style, player = false) {
   const wool = [0x243b51, 0x366257, 0x653a4a, 0x614d8a, 0x8e452c][style],
     trim = 0xe1b36a,
-    skin = [0xc8825b, 0x945433, 0xeab387, 0x754437, 0xb9714d][style],
-    hair = [0x432722, 0x291e1e, 0x733d25, 0x241e20, 0xc0ad8e][style],
+    skin = complexions[style],
+    hair = [0x432722, 0x291e1e, 0x733d25, 0x21161c, 0x50342b][style],
     hide = 0x533023;
   // Taper waist and flare the coat at the hips.
   ring(0, 0.68, 0, 0.273, 0.28, 0.185, wool, 12, 0.73);
@@ -12,11 +12,11 @@ function outfit(style, player = false) {
   ring(0, 0.68, 0, 0.277, 0.033, 0.269, trim, 12, 0.74);
   ring(0, 0.924, 0, 0.206, 0.078, 0.2, hide, 12, 0.81);
   box(0, 0.934, -0.164, 0.097, 0.058, 0.018, trim);
-  ring(0, 1.345, 0, 0.091, 0.18, 0.082, skin, 10);
+  ring(0, 1.345, 0, 0.085, 0.18, 0.074, skin, 10);
   portrait(style, skin, hair);
   // Raised collar, double-breasted clasps and a gusseted belt pouch.
   ring(0, 1.338, 0, 0.204, 0.082, 0.143, style % 2 ? hide : wool, 16, 0.91);
-  ring(0, 1.409, 0, 0.155, 0.018, 0.152, trim, 16, 0.91);
+  ring(0, 1.394, 0, 0.154, 0.008, 0.152, trim, 16, 0.91);
   for (const side of [-1, 1]) {
     for (let i = 0; i < 4; i++)
       round(
@@ -35,25 +35,45 @@ function outfit(style, player = false) {
   box(0.187, 0.887, -0.17, 0.146, 0.069, 0.021, 0x925434);
   round(0.187, 0.895, -0.189, 0.019, 0.019, 0.012, trim);
 
-  for (let s of [-1, 1]) {
+  // Embroidered shoulder yoke, inset collar and silver throat clasp.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const radius = 0.116 - i * 0.009;
+      ring(
+        0.26 * s,
+        1.22 + i * 0.035,
+        0,
+        radius,
+        0.038,
+        radius - 0.006,
+        i === 0 ? trim : wool,
+        14,
+        1.22,
+        -0.019 * s,
+        0,
+      );
+    }
     ring(
       0.19 * s,
-      0.79,
-      -0.077,
-      0.025,
-      0.53,
-      0.025,
-      hide,
-      6,
+      1.315,
+      -0.116,
+      0.016,
+      0.076,
+      0.011,
+      trim,
+      8,
       1,
-      -0.38 * s,
-      -0.067,
+      -0.114 * s,
+      0.026,
     );
   }
-  if (style === 3 || style === 1) {
-    ring(0, 1.734, 0, 0.29, 0.052, 0.164, wool, 12);
-    ring(0, 1.783, 0, 0.17, 0.131, 0.126, wool, 12);
-    ring(0, 1.784, 0, 0.178, 0.028, 0.164, trim, 12);
+  ring(0, 1.395, 0, 0.148, 0.019, 0.083, wool, 18, 0.9);
+  round(0, 1.335, -0.196, 0.036, 0.045, 0.02, trim, 12);
+  round(0, 1.335, -0.211, 0.023, 0.032, 0.011, 0x268e8b, 12);
+  if (style === 1) {
+    round(0, 1.693, 0.024, 0.153, 0.102, 0.164, wool, 16);
+    ring(0, 1.63, 0.024, 0.165, 0.038, 0.167, hide, 18);
+    ring(0, 1.655, 0.024, 0.169, 0.007, 0.17, trim, 18);
   }
   if (!player) {
     for (let s of [-1, 1]) {
@@ -67,45 +87,36 @@ function outfit(style, player = false) {
       ring(0.114 * s, 0.052, 0, 0.086, 0.284, 0.096, hide, 8);
       round(0.256 * s, 1.294, 0, 0.102, 0.094, 0.123, wool);
     }
+    if (style === 2 || style === 3) {
+      ring(0, 0.248, 0, 0.323, 0.59, 0.228, wool, 20, 0.78);
+      ring(0, 0.254, 0, 0.329, 0.024, 0.323, trim, 20, 0.78);
+    }
     return;
   }
   // Folded hood, storm mantle, clasps, scabbard and an embroidered split cape.
-  const cape = 0x106063;
-  for (let j = 0; j < 12; j++) {
-    let point = (i, r) => {
-      let a = (i / 12 - 0.5) * 2.77;
-      return [
-        sin(a) * (0.255 + 0.205 * r),
-        1.35 - r * (0.93 + 0.065 * cos(a * 3) + 0.038 * cos(i * PI)),
-        0.041 + 0.205 * cos(a) + r * (0.217 + 0.035 * cos(i * PI)),
-      ];
-    };
-    for (let [a, b, color] of [
-      [0, 0.94, j % 2 ? cape : 0x155455],
-      [0.94, 0.97, trim],
-      [0.97, 1, cape],
-    ]) {
-      let p = point(j, a),
-        q = point(j + 1, a),
-        u = point(j, b),
-        v = point(j + 1, b);
-      tri(p, u, q, color);
-      tri(q, u, v, color);
-    }
+  // Sample the embroidery continuously across a curved, pleated cloak.
+  const mantleStart = pos.length;
+  const mantleUV = [];
+  function fold(i, j) {
+    const u = i / 24,
+      r = j / 9,
+      a = (u - 0.5) * 2.46;
+    mantleUV.push(0.004 + 0.492 * u, 0.996 - 0.492 * r, -1);
+    return [
+      sin(a) * (0.26 + 0.192 * r),
+      1.344 - r * (0.892 + 0.054 * cos(a * 3)),
+      0.038 + 0.203 * cos(a) + r * (0.205 + 0.032 * cos(i * 1.57)),
+    ];
   }
-  for (let side of [-1, 1]) {
-    for (let l of [0, 0.084, 0.168]) {
-      tri(
-        [side * 0.002, 1.179 - l, 0.338 + l * 0.21],
-        [side * (0.124 - l * 0.25), 1.05 - l, 0.363 + l * 0.21],
-        [side * 0.002, 1.106 - l, 0.359 + l * 0.21],
-        trim,
-      );
+  for (let i = 0; i < 24; i++)
+    for (let j = 0; j < 9; j++) {
+      tri(fold(i, j), fold(i, j + 1), fold(i + 1, j), 0x105766);
+      tri(fold(i + 1, j), fold(i, j + 1), fold(i + 1, j + 1), 0x105766);
     }
-  }
-  ring(0, 1.24, 0, 0.362, 0.165, 0.191, 0x923f29, 12, 0.83);
-  ring(0, 1.24, 0, 0.365, 0.023, 0.341, trim, 12, 0.83);
-  round(0, 1.384, 0.088, 0.224, 0.098, 0.199, 0xaf5233);
+  headPatch.mantle = { mantleStart, mantleUV };
+  ring(0, 1.24, 0, 0.319, 0.153, 0.144, 0x923f29, 12, 0.83);
+  ring(0, 1.24, 0, 0.321, 0.016, 0.313, trim, 12, 0.83);
+  round(0, 1.351, 0.095, 0.213, 0.073, 0.186, 0xaf5233);
   // Hood gathered behind the neck, leaving the face exposed.
   for (let i = 0; i < 4; i++)
     round(
@@ -194,6 +205,11 @@ function villager(style) {
     outfit(style);
     people[style] = soften(mesh(animatedMaterial("Wayfarer")));
     people[style].rotation.y = PI;
+    people[style].scale.set(
+      style % 2 ? 0.79 : 0.85,
+      0.96 + 0.019 * style,
+      0.89,
+    );
   }
   return people[style].clone();
 }

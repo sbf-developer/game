@@ -56,21 +56,6 @@ function contacts(local) {
   footprint.instanceMatrix.needsUpdate = true;
 }
 scene.add(footprint);
-// Limit cape displacement to the loose cloth below the shoulder seam.
-const mantle = (hero.children[0].material = mat.clone());
-mantle.onBeforeCompile = (s) => {
-  s.uniforms.clock = time;
-  s.vertexShader =
-    "uniform float clock;\n" +
-    s.vertexShader.replace(
-      "#include <begin_vertex>",
-      `
- #include <begin_vertex>
- float cloth=smoothstep(.22,.38,position.z)*(1.-smoothstep(.46,1.31,position.y));
- transformed.z+=cloth*(.065+.056*sin(clock*4.2+position.x*5.+position.y*4.));
- transformed.x+=cloth*.045*sin(clock*3.+position.y*4.);`,
-    );
-};
 function awayEquipment() {
   const m = gear[tool];
   if (!m || !owned[tool] || !spaceView || realm === "space") return;

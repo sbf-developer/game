@@ -51,6 +51,7 @@ const teal = 0x235661,
   leather = 0x593326;
 outfit(0, true);
 soften(part(hero, 0, 0, 0));
+hero.scale.set(0.84, 1, 0.92);
 for (let side of [-1, 1]) {
   rangerLimb(side, false);
   let thigh = soften(part(hero, side * 0.112, 0.832, 0));
@@ -259,7 +260,7 @@ function cameraView(local, dt = 0.016) {
         break;
       cam.position.set(u, below ? min(-0.16, w) : max(0.1, w), v);
     }
-    if (cam.position.distanceTo(new T.Vector3(x, y + 1.66, z)) < 0.8)
+    if (cam.position.distanceTo(new T.Vector3(x, y + 1.66, z)) < 0.42)
       hero.visible = false;
   }
   for (let k = 1; k < gear.length; k++) {

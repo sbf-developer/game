@@ -76,6 +76,7 @@ function fitLobby() {
   lounge = worldPiece(lobby);
   concierge = citizens[2].clone();
   concierge.visible = true;
+  concierge.material = characterMaterial(animatedMaterial("Resting"));
   concierge.position.set(-2.72, 0.09, -1.34);
   concierge.rotation.y = PI;
   lobby.add(concierge);

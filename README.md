@@ -6,6 +6,14 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 [Download the ZIP](https://github.com/sbf-developer/game/archive/refs/heads/main.zip), extract the whole folder and open **index.html** in a desktop browser with WebGL enabled. Keep the JavaScript files alongside it. No server, npm or account required.
 
+## Character details
+
+Press **V** for third person. Scroll closer, then hold the right mouse button and drag sideways to see the ranger's face. Release to return to the chase camera. Walk up to a villager and they will turn to face you.
+
+![Ranger close-up rendered in the game](docs/ranger.jpg)
+
+![The polar coast at 552 E, 229 N](docs/polar-coast.jpg)
+
 ## From the meadow to orbit
 
 Face the white horse near the starting meadow and press **E** to ride. Use WASD to move, Shift to gallop and E to dismount. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
@@ -110,6 +118,8 @@ Prepare soil with the spade, then use seeds in the same spot. Gather berries or 
 
 ## Development
 
+The assets directory bundles three original AI-generated texture atlases as JPEG data URLs so WebGL can load them when opening index.html locally. The portrait atlas has four faces. The mesh builder in systems/people.js projects them onto shaped heads. Facial features are static. The fabric atlas covers the cloak and clothing, and scenery.js samples the surface atlas for rock, masonry, grass and timber.
+
 The systems folder separates orbital navigation, streamed districts, state simulation, trade and visual effects. Horses are in riding.js, spaceflight in cosmos.js and landing zones in beyond.js. World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
 
-For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js, tests/systems.js, tests/flight.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.
+For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js, tests/systems.js, tests/flight.js, tests/journey.js, tests/places.js and tests/portraits.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.

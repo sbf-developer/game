@@ -47,7 +47,7 @@ function doorFrame(local, dt) {
             );
         }
         round(w * 0.85, h * 0.43, 0.14, 0.087, 0.087, 0.082, 0xf1ad47);
-        m = mesh();
+        m = mesh(doorFinish);
         scene.add(m);
         leaves.set(o, m);
         m.position.set(
