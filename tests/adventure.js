@@ -9,11 +9,20 @@
   glide = false;
   cameraView([]);
   test(hero.visible && cam.position.z > z + 2, "third person");
+  const canopy = wing.children[0].geometry;
+  canopy.computeBoundingBox();
+  const bounds = canopy.boundingBox;
   test(
-    !wing.visible && wing.children[0].geometry.attributes.position.count === 78,
+    !wing.visible &&
+      bounds.max.x > 3 &&
+      abs(bounds.max.x + bounds.min.x) < 0.001 &&
+      bounds.max.z - bounds.min.z > 2 &&
+      canopy.attributes.position.count % 3 === 0,
     "wing geometry",
   );
   launch();
+  cameraView([]);
+  test(wing.visible, "wing deployment");
   let old = Math.round(y * 100);
   move(0.05, []);
   test(Math.round(y * 100) > old && glide, "glider");

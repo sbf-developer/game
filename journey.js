@@ -13,16 +13,8 @@ function outfit(style, player = false) {
   ring(0, 0.924, 0, 0.206, 0.078, 0.2, hide, 12, 0.81);
   box(0, 0.934, -0.164, 0.097, 0.058, 0.018, trim);
   ring(0, 1.345, 0, 0.091, 0.18, 0.082, skin, 10);
-  round(0, 1.599, -0.02, 0.148, 0.198, 0.157, skin, 12);
-  round(0, 1.685, 0.018, 0.167, 0.147, 0.175, hair, 12);
+  portrait(style, skin, hair);
   for (let s of [-1, 1]) {
-    round(0.055 * s, 1.6, -0.161, 0.031, 0.015, 0.013, 0xffeee0, 8);
-    round(0.058 * s, 1.603, -0.176, 0.006, 0.006, 0.004, 0xfff5dc, 5);
-    round(0.078 * s, 1.553, -0.129, 0.042, 0.026, 0.018, skin, 8);
-    round(0.151 * s, 1.583, 0, 0.025, 0.048, 0.03, skin);
-    round(0.056 * s, 1.601, -0.165, 0.019, 0.012, 0.011, 0x251d1b, 6);
-    box(0.056 * s, 1.632, -0.16, 0.053, 0.012, 0.012, hair);
-    round(0.151 * s, 1.62, 0.038, 0.029, 0.103, 0.071, hair);
     ring(
       0.19 * s,
       0.79,
@@ -37,12 +29,6 @@ function outfit(style, player = false) {
       -0.067,
     );
   }
-  oval(0, 1.554, -0.177, 0.023, 0.039, 0.024, skin);
-  box(0, 1.508, -0.159, 0.062, 0.007, 0.012, 0x87432d);
-  if (style === 4 || style === 1)
-    round(0, 1.456, -0.068, 0.122, 0.116, 0.111, hair);
-  if (style === 2 || style === 3)
-    round(0, 1.493, 0.126, 0.159, 0.217, 0.092, hair);
   if (style === 3 || style === 1) {
     ring(0, 1.734, 0, 0.29, 0.052, 0.164, wool, 12);
     ring(0, 1.783, 0, 0.17, 0.131, 0.126, wool, 12);
@@ -99,12 +85,46 @@ function outfit(style, player = false) {
   ring(0, 1.24, 0, 0.362, 0.165, 0.191, 0x923f29, 12, 0.83);
   ring(0, 1.24, 0, 0.365, 0.023, 0.341, trim, 12, 0.83);
   round(0, 1.384, 0.088, 0.224, 0.098, 0.199, 0xaf5233);
-  round(0, 1.686, 0.066, 0.191, 0.179, 0.182, 0x183744, 12);
-  ring(0, 1.404, 0.095, 0.203, 0.258, 0.19, 0x183744, 12, 0.81);
-  ring(0, 1.65, 0.084, 0.198, 0.155, 0.066, 0x203c50, 12, 0.9, 0, 0.136);
-  round(0, 1.792, 0.221, 0.062, 0.047, 0.061, 0x183744);
-  ring(0, 1.617, 0.097, 0.205, 0.026, 0.199, 0x73432a, 12, 0.86);
-  ring(0, 1.41, 0.095, 0.209, 0.029, 0.208, trim, 12, 0.83);
+  // Hood gathered behind the neck, leaving the face exposed.
+  for (let i = 0; i < 4; i++)
+    round(
+      0,
+      1.26 + i * 0.041,
+      0.18,
+      0.256 - i * 0.022,
+      0.088,
+      0.153,
+      0x183744 + i * 0x030605,
+      12,
+    );
+  for (let s of [-1, 1]) {
+    ring(
+      s * 0.164,
+      1.315,
+      0.096,
+      0.043,
+      0.19,
+      0.028,
+      0xa65031,
+      8,
+      1,
+      0.054 * s,
+      0.35,
+    );
+    ring(
+      s * 0.216,
+      1.48,
+      0.426,
+      0.031,
+      0.083,
+      0.012,
+      0xebbf75,
+      8,
+      1,
+      0.021 * s,
+      0.103,
+    );
+  }
   round(0, 1.311, 0.312, 0.061, 0.061, 0.027, trim);
   round(0, 1.311, 0.338, 0.036, 0.036, 0.016, 0x1eafa8);
   for (let i = 0; i < 5; i++)
@@ -151,7 +171,7 @@ const people = [];
 function villager(style) {
   if (!people[style]) {
     outfit(style);
-    people[style] = mesh(animatedMaterial("Wayfarer"));
+    people[style] = soften(mesh(animatedMaterial("Wayfarer")));
     people[style].rotation.y = PI;
   }
   return people[style].clone();
@@ -165,14 +185,25 @@ function steer(dt) {
     turns = 0;
   } else
     rollAngle = Math.atan2(sin(rollAngle), cos(rollAngle)) * Math.exp(-dt * 5);
-  bank = mix(bank, turns * 0.68, dt * 5);
+  bank = mix(
+    bank,
+    max(-1, min(1, turns * 0.72 + mouseBank)),
+    1 - Math.exp(-dt * 8),
+  );
+  mouseBank *= Math.exp(-dt * 5);
   yaw += turns * dt * 2.26;
   let up = keys.Space,
     down = keys.KeyC || keys.ControlLeft;
-  let speed = keys.KeyS ? 5 : keys.ShiftLeft ? 24 : keys.KeyW ? 18 : 12;
+  let target = keys.KeyS ? 3 : keys.ShiftLeft ? 32 : keys.KeyW ? 23 : 13;
+  airspeed = mix(
+    airspeed,
+    target + max(0, -sin(pitch)) * 7,
+    1 - Math.exp(-dt * 3.2),
+  );
+  let speed = airspeed;
   flight = max(0, flight - dt);
-  let rate = down ? -17 : up ? 15 : flight > 0 ? 10 : sin(pitch) * 14;
-  vertical = mix(vertical, rate, min(1, dt * 6));
+  let rate = down ? -24 : up ? 17 : flight > 0 ? 10 : sin(pitch) * speed;
+  vertical = mix(vertical, rate, 1 - Math.exp(-dt * 9));
   speed *= cos(pitch);
   x -= sin(yaw) * speed * dt;
   z -= cos(yaw) * speed * dt;

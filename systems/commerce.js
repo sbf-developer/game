@@ -98,43 +98,6 @@ function trade(i, buy) {
   }
   return (buy ? "Bought " : "Sold ") + (supply ? goods[i] : tools[k]);
 }
-function drawPack() {
-  let lines = "";
-  for (let i = 0; i < prices.length; i++) {
-    if (i === 4) continue;
-    const item = i < 4 ? goods[i] : tools[i - 4],
-      qty = i < 4 ? bag[item] : owned[i - 4] ? "✓" : "—";
-    lines +=
-      '<div class="' +
-      (selection === i ? "focus" : "") +
-      '"><span>' +
-      item +
-      (i === tool + 4 ? " ◆" : "") +
-      "</span><span>" +
-      qty +
-      "</span><span>" +
-      (shop && stockList().includes(i) && (i >= 4 || shop.stock[i])
-        ? price(i)
-        : "—") +
-      "</span><span>" +
-      (shop ? floor(price(i) * 0.56) : "—") +
-      "</span></div>";
-  }
-  satchel.innerHTML =
-    "<header>" +
-    (shop ? shopName() : "Traveller’s pack") +
-    "　·　" +
-    crowns +
-    " crowns　·　" +
-    equipmentCount() +
-    "/" +
-    capacity +
-    "</header><div><span>Item</span><span>Held</span><span>Buy</span><span>Sell</span></div>" +
-    lines +
-    "<p>" +
-    (receipt || (shop ? "B Buy · S Sell" : "Approach a merchant to trade")) +
-    "</p>↑ ↓ Select · Enter Equip · X Discard · I Close";
-}
 function packKey(k) {
   if (satchel.hidden) {
     if (k !== "KeyI" || !atlas.hidden) return false;
@@ -143,9 +106,13 @@ function packKey(k) {
     receipt = "";
     book.hidden = guide.hidden = true;
     satchel.hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
   } else if (k === "KeyI" || k === "Escape") {
-    satchel.hidden = true;
+    closePack();
     return true;
+  } else if (k === "KeyZ" && selection === 0) {
+    eat();
+    receipt = "Energy · " + Math.round(energy) + "%";
   } else if (k === "ArrowUp" || k === "ArrowDown") {
     do {
       selection =
@@ -157,7 +124,7 @@ function packKey(k) {
     receipt = trade(selection, k === "KeyB") || "Find a merchant";
   else if (k === "Enter" && selection > 4 && owned[selection - 4]) {
     tool = selection - 4;
-    satchel.hidden = true;
+    closePack();
     return true;
   } else if (k === "KeyX") {
     if (selection < 4)

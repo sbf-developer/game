@@ -187,7 +187,10 @@ function use() {
     let o = holes.splice(i, 1)[0];
     remove(o.m);
     maple(0, 0, 0, 4, 0xd66a7a);
-    let m = mesh();
+    let m = mesh(landscape);
+    windWeights(m, [
+      { begin: 0, end: m.geometry.attributes.position.count * 3, y: 0, h: 4 },
+    ]);
     m.position.set(o.u, ground(o.u, o.v), o.v);
     scene.add(m);
     plants.push({
@@ -214,6 +217,7 @@ function remove(m) {
   m.geometry.dispose();
 }
 function pause() {
+  inspecting = false;
   active = false;
   keys = {};
   menu.hidden = false;
@@ -226,6 +230,7 @@ function lock() {
   canvas.requestPointerLock?.()?.catch(() => say("Drag to look around"));
 }
 start.onclick = () => {
+  satchel.hidden = true;
   active = true;
   menu.hidden = true;
   hud.hidden = false;
@@ -233,11 +238,23 @@ start.onclick = () => {
 };
 document.onpointerlockchange = () => {
   mouseReady = performance.now() + 120;
-  if (!document.pointerLockElement && active) pause();
+  if (!document.pointerLockElement && active && satchel.hidden) pause();
 };
 onblur = pause;
+let inspecting = false,
+  lookAround = 0,
+  lookElevation = 0;
+canvas.oncontextmenu = (e) => e.preventDefault();
+onmouseup = (e) => {
+  if (e.button === 2) inspecting = false;
+};
 canvas.onmousedown = (e) => {
-  if (!satchel.hidden) return;
+  if (e.button === 2 && third && realm === "home" && !ascend && !inside) {
+    inspecting = true;
+    return;
+  }
+  if (e.button !== 0) return;
+  if (!satchel.hidden || ascend) return;
   if (document.pointerLockElement) realm === "home" ? use() : awayAction();
   else lock();
 };
@@ -247,13 +264,21 @@ onmousemove = (e) => {
     performance.now() > mouseReady &&
     (document.pointerLockElement || e.buttons)
   ) {
-    if (ascend || !satchel.hidden) return;
+    if (!satchel.hidden) return;
     if (realm === "space" && cruise && abs(e.movementX) + abs(e.movementY) > 12)
       cruise = false;
-    yaw -= e.movementX * 0.0023;
+    if (inspecting && third && realm === "home" && !ascend) {
+      lookAround -= e.movementX * 0.006;
+      lookElevation = max(-1, min(1, lookElevation - e.movementY * 0.004));
+      return;
+    }
+    const flying = ascend || (glide && realm === "home");
+    if (flying)
+      mouseBank = max(-0.72, min(0.72, mouseBank - e.movementX * 0.009));
+    yaw -= e.movementX * (flying ? 0.0041 : 0.0023);
     pitch =
-      glide && realm === "home"
-        ? pitch - e.movementY * 0.003
+      glide && realm === "home" && !ascend
+        ? pitch - e.movementY * 0.0037
         : max(-1.565, min(1.565, pitch - e.movementY * 0.0023));
   }
 };
@@ -266,7 +291,11 @@ onkeydown = (e) => {
   let k = e.code;
   if (e.repeat) return;
   if (k === "KeyQ") quality.onclick();
-  if (!active || ascend) return;
+  if (!active) return;
+  if (ascend) {
+    keys[k] = true;
+    return suitInput(k);
+  }
   if (packKey(k)) return;
   if (realm !== "home") {
     keys[k] = true;
@@ -594,7 +623,7 @@ function frame(now) {
     return;
   }
   nav.textContent = "";
-  belt.hidden = !!inside || sailing;
+  belt.hidden = !!inside || sailing || !!ascend;
   if (inside) {
     roomFrame(dt);
     requestAnimationFrame(frame);
@@ -648,6 +677,7 @@ function frame(now) {
   contacts(local);
   cycle(active ? dt : 0);
   cloudsNear();
+  atmosphere();
   cascade();
   sky.position.copy(cam.position);
   sea.position.set(x, 0, z);
@@ -732,7 +762,7 @@ function frame(now) {
       hint.textContent = "E Mount horse";
     if (mounted) hint.textContent = "Shift Gallop · E Dismount";
     if (glide && y >= 145)
-      hint.textContent = "O Ascend to orbit · Shift + A/D Roll";
+      hint.textContent = "O Engage suit · Shift + A/D Roll";
     else if (glide) hint.textContent += " · O Orbit at 145 m";
     if (t > until) msg.textContent = "";
     north.textContent =
@@ -786,6 +816,7 @@ function frame(now) {
         "/12</span><span>V View</span><span>G Glide</span>";
     }
   }
+  if (ascend) flightHUD();
   updateLight();
   renderer.render(scene, cam);
   requestAnimationFrame(frame);

@@ -392,6 +392,7 @@ function chunk(a, b) {
     }
   }
   const land = mesh(landscape);
+  windWeights(land, objects);
   for (let o of objects) {
     o.land = land;
     if (harvested.has(o.id)) erase(o);
@@ -477,7 +478,7 @@ function creature(name) {
     if (name === "Wayfarer") outfit(2);
     else if (oceanLife.includes(name)) marine(name);
     else makeAnimal(name);
-    models[name] = mesh(animatedMaterial(name));
+    models[name] = soften(mesh(animatedMaterial(name)));
     models[name].castShadow = false;
   }
   return models[name].clone();

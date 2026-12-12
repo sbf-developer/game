@@ -27,7 +27,8 @@
   keys = {};
   check(abs(yaw - PI) < 0.001, "turn");
   beginAscent();
-  for (let j = 0; j < 140 && ascend; j++) ascentFrame(0.05);
+  keys = { Space: true };
+  for (let j = 0; j < 310 && ascend; j++) ascentFrame(0.05);
   check(realm === "space", "launch");
   for (let id of [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]) {
     selectWorld(id);
@@ -40,7 +41,8 @@
       orbitAgain();
     } else if (id !== 8) check(realm === "space", "orbital");
   }
-  for (let i = 0; i < 100 && ascend < 0; i++) ascentFrame(0.05);
+  keys = { KeyC: true };
+  for (let i = 0; i < 310 && ascend < 0; i++) ascentFrame(0.05);
   check(realm === "home" && glide, "return");
   return "PASS orbit";
 };

@@ -25,33 +25,111 @@
   color: #ffdc91;
 }
 #satchel {
+  pointer-events: auto;
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(92vw, 480px);
-  padding: clamp(8px, 2vh, 22px);
-  background: #091e27f7;
-  border: 1px solid #dcb87599;
-  border-radius: 12px;
-  box-shadow: 0 16px 70px #00131c70;
-  font: 500 clamp(10px, 2vh, 15px)/1.45 system-ui;
+  width: min(94vw, 800px);
+  max-height: 95vh;
+  overflow: auto;
+  background: linear-gradient(125deg, #142f38fa, #0a1c24fc);
+  border: 1px solid #e8c79066;
+  box-shadow: 0 12px 70px #001017ac;
+  border-radius: 14px;
+  padding: clamp(10px, 2.4vh, 24px);
+  font: 500 clamp(11px, 1.8vh, 14px) system-ui;
+  color: #fcefd7;
   text-align: left;
-  color: #f8eed8;
-}
-#satchel div {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  padding: 0.4vh 8px;
 }
 #satchel header,
-#satchel p {
-  color: #ffdb90;
-  padding: 0.7vh 0;
+#satchel main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
+#satchel header {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #ffd599;
+}
+#satchel main {
+  align-items: stretch;
+}
+#satchel strong {
+  font: normal clamp(17px, 3.8vh, 28px) Georgia;
+  color: #fff4d8;
+}
+#satchel button {
+  position: relative;
+  font: 600 12px system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+  padding: 7px;
+  background: #d7f5ff0a;
+  border: 1px solid #b6eced35;
+  border-radius: 7px;
+  margin: 0;
+}
+#satchel button:not(:disabled):hover,
 #satchel .focus {
-  background: #ffdf99;
-  color: #162a31;
-  border-radius: 4px;
+  background: #ffdf9021;
+  border-color: #ffdb91;
+  color: #ffe5a8;
+}
+#satchel button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#satchel .items {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+#satchel svg {
+  display: block;
+  width: 100%;
+  height: clamp(32px, 9vh, 74px);
+  margin: 3px auto 5px;
+  filter: drop-shadow(0 3px 4px #00151d);
+}
+#satchel em {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font: 12px system-ui;
+  color: #efc888;
+}
+#satchel .detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  width: 28%;
+  border-left: 1px solid #cadbbe33;
+  padding: 0 1.6%;
+}
+#satchel .detail svg {
+  height: min(14vh, 108px);
+}
+#satchel .detail button:not(:disabled):first-of-type {
+  background: #ffdda0;
+  color: #122d34;
+}
+#satchel p {
+  padding-top: 12px;
+  color: #99c9cd;
+}
+@media (max-width: 600px) {
+  #satchel .items {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #satchel button {
+    font-size: 10px;
+    padding: 4px;
+  }
 }

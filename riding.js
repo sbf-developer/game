@@ -162,9 +162,14 @@ function rideFrame(dt) {
   if (!mounted) return;
   let fast = keys.ShiftLeft && energy >= 12,
     moving = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
-  gait += dt * (fast ? 12 : 7.6);
+  rideWeight = mix(
+    rideWeight,
+    moving ? (fast ? 1 : 0.7) : 0,
+    1 - Math.exp(-dt * 8),
+  );
+  gait += dt * (fast ? 12 : 7.6) * min(1, rideWeight * 2);
   mounted.body.visible = true;
   mounted.body.rotation.y = yaw + PI;
   mounted.body.position.set(x, y, z);
-  canter(mounted.body, gait, moving ? (fast ? 1 : 0.76) : 0);
+  canter(mounted.body, gait, rideWeight);
 }

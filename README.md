@@ -10,7 +10,13 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 Face the white horse near the starting meadow and press **E** to ride. Use WASD to move, Shift to gallop and E to dismount. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
 
-Launch with **G**. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. Above 145 metres, press **O** to ascend through the atmosphere. Re-entry returns you to the same part of Evermere.
+Launch with **G**. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. In third person, hold the right mouse button and drag to look around without changing direction.
+
+At 145 metres or higher press **O** to engage the flight suit. Hold **Space** to rise, **C** to descend or **Shift** to boost. Use the mouse and A/D to steer, W/S to thrust along your line of sight. Release the controls to hold altitude. You can turn back at any height. From orbit, face Earth and press E in range, then hold C to return to the glider.
+
+![Above the clouds during a player-controlled climb](docs/ascent.jpg)
+
+The flight uses a compressed altitude scale. A cloud layer covers the handoff from the streamed landscape to the orbital globe. Your steering affects where you return within Evermere. The globe does not map every terrain chunk onto a sphere.
 
 ![Celestial markers and directional guidance](docs/navigation.jpg)
 
@@ -32,7 +38,9 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 ## Exchange and diplomacy
 
-Press **I** to see your pack. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
+![Trading at the Alder bazaar](docs/pack.jpg)
+
+Press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
 
 Four fantasy kingdoms and four Lumen states simulate production, alliances, conflict, occupation and independence. Every 15 seconds of play, neighbouring states exchange supplies or resolve disputes. Watch for changing banners and patrols at fantasy markets, lower air traffic in contested city districts, and differences in local stock and prices. Battles resolve at the state level.
 
@@ -102,4 +110,4 @@ Prepare soil with the spade, then use seeds in the same spot. Gather berries or 
 
 The systems folder separates orbital navigation, streamed districts, state simulation, trade and visual effects. Horses are in riding.js, spaceflight in cosmos.js and landing zones in beyond.js. World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
 
-For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js, tests/systems.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.
+For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js, tests/systems.js, tests/flight.js and tests/journey.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.

@@ -1,0 +1,129 @@
+const emblems = [
+  '<path fill="#ed8052" d="M32 23Q12 11 11 32T25 54L32 51Q48 62 53 34Q54 12 32 23Z"/><path fill="#95ce87" d="M31 22Q29 5 52 8Q46 21 31 22Z"/><path d="M31 23L26 10M18 36Q16 30 22 27"/>',
+  '<path fill="#a96339" d="M6 38L39 9Q56 5 56 24L24 54Z"/><circle fill="#e1a66b" cx="16" cy="45" r="11"/><circle cx="16" cy="45" r="5"/><path d="M19 30L39 13M29 40L46 25"/>',
+  '<path fill="#859cac" d="M5 42L18 17L38 10L55 24L59 44L33 54Z"/><path fill="#b9ced5" d="M18 17L38 10L44 28L24 35Z"/><path d="M24 35L33 54M44 28L55 24"/>',
+  '<path fill="#6bb98c" d="M28 34Q7 36 8 13Q30 18 28 34M32 27Q32 6 55 6Q49 29 32 27M23 49Q32 31 52 35Q44 54 23 49"/><path d="M16 58L39 18"/>',
+  "",
+  '<path d="M18 46L46 14M40 11L48 19Q62 5 40 11Z" stroke-width="4"/><path fill="#92becd" d="M5 57L11 37L21 30L34 43L26 53Z"/>',
+  '<path fill="#b56e40" d="M23 19L16 8L45 8L40 19Q71 57 32 56Q-5 57 23 19Z"/><path d="M20 20L45 18M31 45Q22 38 32 29Q42 36 31 45Z"/>',
+  '<path d="M12 56L47 10" stroke="#d49660" stroke-width="6"/><path fill="#93baca" d="M26 8L53 24L55 42Q37 42 21 24L35 17Z"/>',
+  '<path fill="#c6e8ed" d="M17 39L44 10L58 5L53 20L24 46Z"/><path d="M10 52L22 40M12 33L31 52" stroke-width="5"/>',
+  '<path d="M6 15Q52 10 49 58L6 15M9 55L53 11M44 11L53 11L53 20"/><path d="M6 15Q52 10 49 58" stroke="#bf8153" stroke-width="5"/>',
+  ...["#c98957", "#62c7c7", "#97a9de"].map(
+    (c, i) =>
+      '<path fill="' +
+      c +
+      '" d="M5 48L19 34L24 35L40 17L47 25L29 42L23 43L14 58Z"/><path d="M42 20L56 6M28 35L32 43" stroke-width="4"/>' +
+      (i
+        ? '<circle fill="' + c + '" cx="35" cy="28" r="' + (4 + i) + '"/>'
+        : ""),
+  ),
+];
+const itemTitle = (i) => (i < 4 ? goods[i] : tools[i - 4]);
+const heldCount = (i) => (i < 4 ? bag[goods[i]] : Number(owned[i - 4]));
+const icon = (i) =>
+  '<svg aria-hidden="true" viewBox="0 0 64 64" stroke="#ffe2ad" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+  emblems[i] +
+  "</svg>";
+function closePack() {
+  satchel.hidden = true;
+  if (active && !document.pointerLockElement) lock();
+}
+function drawPack() {
+  const i = selection,
+    held = heldCount(i);
+  const button = (key, title, ok = true) =>
+    '<button data-key="' +
+    key +
+    '" ' +
+    (ok ? "" : "disabled") +
+    ">" +
+    title +
+    "</button>";
+  const tiles = emblems
+    .map((shape, k) =>
+      !shape
+        ? ""
+        : '<button data-index="' +
+          k +
+          '" class="' +
+          (k === i ? "focus" : "") +
+          '" aria-pressed="' +
+          (k === i) +
+          '">' +
+          icon(k) +
+          "<span>" +
+          itemTitle(k) +
+          "</span><em>" +
+          (k < 4
+            ? "×" + heldCount(k)
+            : k === tool + 4
+              ? "◆"
+              : heldCount(k)
+                ? "✓"
+                : "–") +
+          "</em></button>",
+    )
+    .join("");
+  const available =
+    shop &&
+    stockList().includes(i) &&
+    (i < 4 ? shop.stock[i] : !held && !drops.some((o) => o.k === i - 4));
+  satchel.innerHTML =
+    "<header><strong>" +
+    (shop ? shopName() : "Traveller’s pack") +
+    "</strong><span>◈ " +
+    crowns +
+    " crowns　·　" +
+    equipmentCount() +
+    "/" +
+    capacity +
+    " slots</span>" +
+    button("KeyI", "Close ×") +
+    '</header><main><div class="items">' +
+    tiles +
+    '</div><div class="detail">' +
+    icon(i) +
+    "<strong>" +
+    itemTitle(i) +
+    "</strong><span>" +
+    (i < 4 ? held + " in pack" : held ? "Slot " + (i - 3) : "Not carried") +
+    "</span>" +
+    (i > 4
+      ? button("Enter", "Equip", held)
+      : i === 0
+        ? button("KeyZ", "Eat", held && energy < 100)
+        : "") +
+    (shop
+      ? button(
+          "KeyB",
+          available ? "Buy · " + price(i) : "Unavailable",
+          available &&
+            crowns >= price(i) &&
+            (i < 4 || equipmentCount() < capacity),
+        ) + button("KeyS", "Sell · " + Math.floor(price(i) * 0.56), held)
+      : "") +
+    button(
+      "KeyX",
+      receipt.startsWith("X again")
+        ? "Confirm discard"
+        : i > 4 && realm === "home"
+          ? "Drop"
+          : "Discard",
+      held,
+    ) +
+    '</div></main><p aria-live="polite">' +
+    (receipt ||
+      (shop ? "B Buy · S Sell" : "Visit a merchant to buy and sell")) +
+    "　·　I Close</p>";
+}
+satchel.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.key) packKey(button.dataset.key);
+  else {
+    selection = Number(button.dataset.index);
+    receipt = "";
+    drawPack();
+  }
+});

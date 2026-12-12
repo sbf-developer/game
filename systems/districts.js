@@ -87,6 +87,26 @@ function lab(block) {
   const board = panel(lessons[k](n));
   group.add(board);
   board.position.set(0, 4.4, -3);
+  const accent = [0x4ed5cd, 0xffbb60, 0x63acff, 0xff8064, 0xc88dff][k];
+  box(0, 2.52, -3.18, 10.74, 3.77, 0.17, 0x233e5d);
+  for (const s of [-1, 1]) {
+    box(0, 4.4 + s * 1.88, -3, 10.69, 0.048, 0.12, accent);
+    box(s * 5.31, 2.56, -3, 0.05, 3.76, 0.12, accent);
+    box(s * 4.68, 0.026, 2, 0.058, 0.018, 10, accent);
+    for (let j = 0; j < 6; j++) {
+      box(s * (4.68 - j * 0.27), 0.019, 7 - j * 0.24, 0.3, 0.04, 0.06, accent);
+      box(
+        s * 5.5,
+        0.18 * j,
+        -3,
+        1.55 - 0.17 * j,
+        0.17,
+        1.4 - 0.14 * j,
+        0x274666,
+      );
+    }
+  }
+
   box(0, -0.22, 0, 24, 0.21, 24, 0x122847);
   for (let i = -12; i < 12; i += 3) {
     box(i, 0.002, 0, 0.026, 0.008, 24, 0x397584);
@@ -97,6 +117,17 @@ function lab(block) {
     for (let i = 0; i < 5; i++) {
       let h = 4 + hash(a * 11 + i, b + s) * 26;
       ring(s * (9 + hash(a, i)), 0, i * 4 - 10, 1.1, h, 0.89, 0x193b69, 6);
+      for (let j = 1; j < 5; j++)
+        ring(
+          s * (9 + hash(a, i)),
+          (j * h) / 5,
+          i * 4 - 10,
+          1.13 - j * 0.042,
+          0.075,
+          1.13 - j * 0.042,
+          j === 2 ? accent : 0x355580,
+          6,
+        );
       ring(s * (9 + hash(a, i)), h, i * 4 - 10, 0.94, 0.18, 0.94, 0x43efdf, 6);
     }
   }
@@ -167,6 +198,26 @@ function cityBlock(block) {
   for (let s of [-1, 1]) {
     box(s * 10.6, 0, 0, 0.12, 0.02, 24, 0xcfffff);
     box(0, 0, s * 10.6, 24, 0.02, 0.12, 0xcfffff);
+  }
+  if (a * a + b * b > 33 && hash(a + 87, b) < 0.31) {
+    for (let j = 0; j < 3; j++) {
+      const v = -6 + j * 5.2;
+      box(8.7, 0.01, v, 1.4, 0.51, 2.8, 0x405862);
+      for (let l = 0; l < 8; l++)
+        ring(
+          8.7,
+          0.51,
+          v,
+          0.14,
+          1.3 + hash(l, j),
+          0.016,
+          0x3e9877,
+          5,
+          1,
+          0.64 * sin(l * 2.4),
+          0.84 * cos(l * 2.4),
+        );
+    }
   }
   if (a * a + b * b > 33) {
     for (let side of [-1, 1]) {

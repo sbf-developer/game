@@ -89,62 +89,6 @@ function updateOrbits(dt) {
   for (let i of [9, 11]) bodies[i].at.add(earthPos).sub(earth);
   if (old) pilot.add(bodies[tether].at.clone().sub(old));
 }
-function beginAscent() {
-  if (!glide || y < 145) return say("Climb above 145 m");
-  homeLook.altitude = y;
-  ascend = 0.001;
-  keys = {};
-  pitch = 0.38;
-}
-function beginDescent() {
-  homeLook.approach = pilot.clone().sub(earthPos);
-  keys = {};
-  velocityKM = 0;
-  ascend = -4;
-}
-function ascentFrame(dt) {
-  if (ascend < 0) {
-    ascend = min(0, ascend + dt);
-    if (ascend < -1.5) {
-      const d = homeLook.approach;
-      pilot
-        .copy(earthPos)
-        .addScaledVector(
-          d,
-          mix(1, 7040 / d.length(), smooth((4 + ascend) / 2.5)),
-        );
-      faceCourse();
-    } else {
-      if (realm === "space") returnEarth();
-      y = mix(530, homeLook.altitude ?? 200, smooth(1 + ascend / 1.5));
-    }
-    stratosphere.style.opacity = String(max(0, 1 - abs(ascend + 1.5) / 0.9));
-    return;
-  }
-
-  ascend += dt;
-  if (realm === "home") {
-    y += dt * (45 + ascend * 105);
-    if (ascend > 2.6) {
-      leaveEarth();
-      ascend = 2.61;
-    }
-  }
-  if (realm === "space") {
-    const fraction = smooth(min(1, (ascend - 2.6) / 4));
-    pilot
-      .copy(earthPos)
-      .addScaledVector(new Vec(0, 0.25, 1).normalize(), 7040 + fraction * 7100);
-    faceCourse();
-    pitch += 0.74 * (1 - fraction);
-    if (ascend >= 6.6) {
-      ascend = 0;
-      stratosphere.style.opacity = 0;
-      return;
-    }
-  }
-  stratosphere.style.opacity = String(max(0, 1 - abs(ascend - 2.6) / 1.2));
-}
 const labels = bodies.map((b) => {
   const el = document.createElement("span");
   el.textContent = "◇ " + b.name;
@@ -196,7 +140,45 @@ function boardCraft(b) {
     for (let i = -5; i <= 5; i++) {
       box(0, -0.2, 2 * i, 9, 0.2, 1.97, 0x344055);
       box(0, 4.7, 2 * i, 9, 0.2, 1.97, 0x425369);
+      box(0, 0.006, 2 * i, 3.8, 0.009, 1.91, i % 2 ? 0x233349 : 0x2a3b50);
+      box(0, 4.35, 2 * i, 2, 0.27, 1.93, 0x1f3141);
+      box(0, 4.33, 2 * i, 1, 0.04, 0.16, 0xc0feff);
       for (let s of [-1, 1]) {
+        box(s * 3.48, 1.08, 2 * i, 0.14, 0.08, 2, 0xecad53);
+        box(s * 3.48, 0, 2 * i, 0.078, 1.08, 0.085, 0x667994);
+        box(s * 1.68, 0.016, 2 * i, 0.079, 0.011, 0.39, 0xecad53);
+        ring(
+          s * 4.32,
+          3.23,
+          2 * i,
+          0.18,
+          1.34,
+          0.23,
+          0x6a8291,
+          6,
+          1,
+          -1.7 * s,
+          0,
+        );
+        box(s * 4.27, 1.12, 2 * i, 0.05, 0.024, 2, 0x6cdeff);
+        if (i % 2 === 0) {
+          box(s * 3.95, 0.05, 2 * i, 0.72, 0.68, 1.52, 0x142232);
+          box(s * 3.95, 0.71, 2 * i, 0.8, 0.05, 1.65, 0xacbbcc);
+          for (let l = 0; l < 9; l++)
+            ring(
+              s * 3.94,
+              0.76,
+              2 * i + 0.6 * sin(l * 5),
+              0.079,
+              0.32 + 0.43 * hash(l, i),
+              0,
+              0x4a9d77,
+              5,
+              1,
+              0.31 * sin(l),
+              0.19 * cos(l),
+            );
+        }
         box(s * 4.4, 0, i * 2, 0.22, 4.7, 0.18, 0xaabbd0);
         box(s * 4.4, 0, i * 2, 0.24, 1.03, 2, 0x415469);
         box(s * 2, 0.01, i * 2, 0.08, 0.02, 1.9, 0x63ffff);
@@ -207,12 +189,68 @@ function boardCraft(b) {
       box(s * 2, 0, -8, 2, 1.2, 1, 0x314651);
       box(s * 2, 1.2, -8, 1.7, 0.76, 0.14, 0x42dbdd);
     }
+    for (let s of [-1, 1]) {
+      for (let j = 0; j < 8; j++) {
+        box(
+          2 * s - 0.66 + j * 0.19,
+          1.24,
+          -7.914,
+          0.097,
+          0.08 + 0.47 * hash(j, s),
+          0.025,
+          0x174051,
+        );
+        box(
+          2 * s - 0.66 + j * 0.19,
+          1.21,
+          -7.73,
+          0.14,
+          0.05,
+          0.14,
+          j % 2 ? 0xffb94a : 0x85e2ff,
+        );
+      }
+      for (let i = 0; i < 20; i++) {
+        const a = (PI * i) / 20,
+          b = (PI * (i + 1)) / 20;
+        ring(
+          4.4 * cos(a),
+          4.4 * sin(a),
+          s * 9.8,
+          0.19,
+          4.4 * (sin(b) - sin(a)),
+          0.19,
+          i % 5 ? 0x344c6b : 0x88f8fa,
+          7,
+          1,
+          4.4 * (cos(b) - cos(a)),
+          0,
+        );
+      }
+    }
     worldPiece(cabin);
+    const stationSign = panel([
+      "MERIDIAN  /  07",
+      "ORBITAL EXCHANGE",
+      "I   Open market",
+      "O   Undock",
+    ]);
+    stationSign.scale.setScalar(0.29);
+    stationSign.position.set(0, 3.65, -7.9);
+    stationSign.name = "sign";
+    cabin.add(stationSign);
+
     const view = new T.Mesh(globe, bodies[8].m.material);
     view.position.set(13, -18, -56);
     view.scale.setScalar(30);
     cabin.add(view);
   }
+  cabin.getObjectByName("sign").material = panel([
+    b.name.toUpperCase(),
+    "ORBITAL EXCHANGE",
+    "I   Open market",
+    "O   Undock",
+  ]).material;
   realm = "cabin";
   landing = b.id;
   localPlace = cabin;

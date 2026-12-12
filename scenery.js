@@ -41,17 +41,38 @@ void main(){
  gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(1.,.9,.78),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
+const gust = { value: new T.Vector4() };
+// Tag tree vertices at chunk creation. Ground and architecture stay stationary.
+function windWeights(m, trees) {
+  const position = m.geometry.attributes.position;
+  const weight = new Uint8Array(position.count);
+  for (const o of trees)
+    if (o.h && o.begin !== undefined)
+      for (let i = o.begin / 3; i < o.end / 3; i++)
+        weight[i] =
+          255 * smooth(min(1, max(0, (position.getY(i) - o.y) / o.h)));
+  m.geometry.setAttribute("flex", new T.BufferAttribute(weight, 1, true));
+}
 const landscape = mat.clone();
 landscape.onBeforeCompile = (s) => {
   s.uniforms.grain = { value: grain };
   s.uniforms.clock = time;
   s.uniforms.trunk = treeFade;
+  s.uniforms.gust = gust;
   s.uniforms.season = seasonTint;
   s.vertexShader =
-    "varying vec3 loc;\n" +
+    "uniform vec4 gust;uniform float clock;attribute float flex;varying vec3 loc;\n" +
     s.vertexShader.replace(
       "#include <begin_vertex>",
-      "#include <begin_vertex>\nloc=position;",
+      `#include <begin_vertex>
+ loc=(modelMatrix*vec4(position,1.)).xyz;
+ if(flex>.001){
+ vec3 delta=loc-gust.xyz;
+ float push=gust.w*(1.-smoothstep(1.,8.,length(delta)));
+ float sway=sin(clock*1.7+loc.x*.46+loc.z*.33)*.085+.025*sin(clock*4.+loc.y*2.);
+ transformed.xz+=flex*(vec2(sway,.54*sway)+delta.xz*push*.17);
+ transformed.y-=flex*push*.39;
+ }`,
     );
   s.vertexShader = s.vertexShader.replace(
     "#include <fog_vertex>",

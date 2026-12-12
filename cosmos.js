@@ -194,11 +194,11 @@ function planetMaterial(b) {
       clock: time,
     },
     vertexShader:
-      "varying vec3 v;varying vec3 norm;void main(){v=position;norm=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      "varying vec3 v;varying vec3 norm,eyeRay;void main(){eyeRay=-(modelViewMatrix*vec4(position,1.)).xyz;v=position;norm=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:
       field +
       `
- uniform vec3 shade;uniform float kind,clock; varying vec3 v,norm;
+ uniform vec3 shade;uniform float kind,clock; varying vec3 v,norm,eyeRay;
  void main(){
  vec3 d=normalize(v),N=normalize(norm);
  vec2 p=vec2(atan(d.x,d.z),asin(d.y))*13.;
@@ -214,10 +214,16 @@ function planetMaterial(b) {
  if(kind==4.)c=mix(c,vec3(.76,.38,.23),1.-smoothstep(.6,1.,length((d.xy-vec2(.26,-.24))*vec2(5.,11.))));
  }else if(kind==1.)c=mix(c,vec3(.98,.89,.82),smoothstep(.92,.995,abs(d.y)));
  else if(kind==0.||kind==2.)c*=.6+.62*fb(p*.38);
- float rim=pow(1.-clamp(N.z,0.,1.),3.);
- float day=smoothstep(-.19,.9,dot(N,normalize(vec3(-.72,.42,.59))));
+ float rim=pow(1.-clamp(dot(N,normalize(eyeRay)),0.,1.),3.);
+ float day=smoothstep(-.35,.78,dot(d,normalize(vec3(-.72,.42,.59))));
  c*=.14+.93*day;
  if(kind==8.||kind==1.)c+=vec3(.28,.62,.97)*rim*(.36+day);
+ if(kind==8.){
+ float cloud=fb(p*11.+clock*.02);
+ c=mix(c,vec3(.84,.9,.98)*(.2+.8*day),smoothstep(.55,.73,cloud)*.48);
+ c=mix(c,vec3(.27,.58,.86),rim*.54);
+ c+=vec3(1.,.59,.18)*smoothstep(.82,.99,n(p*63.))*(1.-day)*smoothstep(.58,.65,fb(p*.47)+.18*fb(p*2.));
+ }
  if(kind==10.)c=vec3(1.,.61+.56*grainy,.18+.59*grainy);
  gl_FragColor=vec4(c,1.);` +
       "}",
@@ -288,35 +294,6 @@ function faceCourse() {
   let d = bodies[destination].at.clone().sub(pilot).normalize();
   yaw = Math.atan2(-d.x, -d.z);
   pitch = Math.asin(d.y);
-}
-function leaveEarth() {
-  if (!glide || y < 145) return say("Glide above 145 m to reach orbit");
-  Object.assign(homeLook, { yaw, pitch, third });
-  pilot.copy(earthPos).add(new Vec(0, 3500, 13700));
-  realm = "space";
-  spaceView = true;
-  cosmos.add(astro);
-  keys = {};
-  guide.hidden = book.hidden = true;
-  supply.hidden = true;
-  tether = 8;
-  rollAngle = 0;
-  selectWorld(8);
-  say("Look around · Aim at a name and hold Shift + W");
-}
-function returnEarth() {
-  beacon.hidden = true;
-  realm = "home";
-  keys = {};
-  yaw = homeLook.yaw;
-  pitch = -0.29;
-  third = homeLook.third;
-  glide = true;
-  vertical = -5;
-  flight = 0;
-  bank = 0;
-  supply.hidden = false;
-  say("Evermere · C to descend");
 }
 function spaceKey(k) {
   if (k === "Escape") return pause();
@@ -485,7 +462,8 @@ function spaceFrame(dt) {
   if (!ascend) advanceSpace(dt);
   coast(dt);
   lens.position.set(0, 0, 0);
-  lens.rotation.set(pitch, yaw, 0, "YXZ");
+  lens.rotation.set(pitch, yaw, ascend ? bank * 0.35 : 0, "YXZ");
+  if (ascend) lens.quaternion.premultiply(passage.frame);
   astro.position.set(-1.32, -1.66, -4.4).applyQuaternion(lens.quaternion);
   astro.quaternion.copy(lens.quaternion);
   astro.rotateX(velocityKM ? -0.66 : -0.17);
@@ -501,7 +479,7 @@ function spaceFrame(dt) {
     if (b.id === 9 || b.type === "portal") {
       b.m.lookAt(lens.position);
       b.m.rotateZ(t * 0.34);
-    } else b.m.rotation.y = t * 0.012;
+    } else b.m.rotation.y = t * (b.id === 8 ? 0.0007 : 0.012);
   }
   let b = bodies[destination],
     dist = pilot.distanceTo(b.at),
@@ -540,5 +518,6 @@ function spaceFrame(dt) {
     abs(target.y) > 0.94;
   beacon.style.left = 50 + 50 * target.x + "%";
   beacon.style.top = 50 - 50 * target.y + "%";
+  if (ascend) flightHUD();
   renderer.render(cosmos, lens);
 }

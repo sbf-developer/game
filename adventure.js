@@ -50,25 +50,40 @@ const teal = 0x235661,
   gold = 0xe6b563,
   leather = 0x593326;
 outfit(0, true);
-part(hero, 0, 0, 0);
+soften(part(hero, 0, 0, 0));
 for (let side of [-1, 1]) {
   rangerLimb(side, false);
-  let thigh = part(hero, side * 0.112, 0.832, 0);
+  let thigh = soften(part(hero, side * 0.112, 0.832, 0));
   limbs.push(thigh);
   boot();
   let shin = part(thigh, 0, -0.38, 0);
   shin.geometry.translate(0, 0.38, 0);
   rangerLimb(side, true);
-  limbs.push(part(hero, side * 0.281, 1.304, 0));
+  limbs.push(soften(part(hero, side * 0.281, 1.304, 0)));
 }
 for (let s of [-1, 1]) {
-  let a = [0, 2.4, -1.47],
-    b = [s * 3.25, 1.85, 0.81],
-    c = [s * 1.53, 2.063, 0.477],
-    d = [0, 2.22, 1.01];
-  tri(a, b, c, 0xda7435);
-  tri(a, c, d, 0xffe6ad);
-  tri(a, b, [s * 3.05, 1.84, 0.85], 0x592f24);
+  const rib = (u, v) => [
+    s * u * 3.4,
+    2.4 - 0.58 * u + 0.23 * sin(PI * u) - 0.24 * v,
+    -1.47 + 2.28 * u + v * (2.5 - 2.37 * u),
+  ];
+  for (let j = 0; j < 12; j++) {
+    const a = j / 12,
+      b = (j + 1) / 12;
+    for (let [v, w, c] of [
+      [0, 0.09, leather],
+      [0.09, 0.135, gold],
+      [0.135, 0.91, j % 3 ? 0xb54327 : 0xffe3ab],
+      [0.91, 1, 0x203f46],
+    ]) {
+      tri(rib(a, v), rib(b, v), rib(b, w), c);
+      tri(rib(b, w), rib(a, w), rib(a, v), c);
+    }
+    if (j % 3 === 0) {
+      const [u, h, z] = rib(a, 0);
+      ring(u, h, z, 0.018, -0.24, 0.014, leather, 5, 1, 0, 2.5 - 2.37 * a);
+    }
+  }
   ring(s * 0.31, 1.26, 0, 0.025, 0.78, 0.024, leather, 5, 1, s * 1.28, 0.39);
 }
 part(wing, 0, 0, 0);
@@ -140,10 +155,24 @@ function cameraView(local, dt = 0.016) {
   );
   strideClock += dt * (keys.ShiftLeft ? 12.4 : 8.7);
   let stride = sin(strideClock) * (keys.ShiftLeft ? 0.72 : 0.51) * pace;
-  hero.children[0].rotation.y = -stride * 0.18;
+  hero.children[0].rotation.y = -stride * 0.21;
+  hero.children[0].position.x = 0.024 * stride;
 
   hero.visible = third && !shelter;
-  let lift = mounted ? 0.95 + abs(sin(gait)) * 0.045 : 0;
+  let lift = mounted ? 0.95 + rideWeight * (0.055 * sin(gait * 2) + 0.04) : 0;
+  const fov =
+    69 +
+    (glide
+      ? min(11, airspeed * 0.32)
+      : mounted
+        ? 5 * rideWeight
+        : keys.ShiftLeft
+          ? 4 * pace
+          : 0);
+  if (abs(cam.fov - fov) > 0.02) {
+    cam.fov = mix(cam.fov, fov, 1 - Math.exp(-dt * 4));
+    cam.updateProjectionMatrix();
+  }
   hero.position.set(x, y + (swim ? 1.19 : abs(stride) * 0.054), z);
   hero.position.y += lift;
   hero.rotation.set(
@@ -153,10 +182,13 @@ function cameraView(local, dt = 0.016) {
     "YXZ",
   );
   wing.visible = glide;
+  wing.scale.y = 1 + 0.009 * sin(t * 5) + 0.013 * abs(bank);
   hero.children[0].rotation.z = sin(t * 3) * 0.008 + stride * 0.038;
   hero.children[0].rotation.x = glide
-    ? -0.12
-    : -0.12 * pace + 0.012 * sin(t * 2.7);
+    ? -0.15 - 0.07 * sin(t * 2.7)
+    : mounted
+      ? rideWeight * (-0.12 + 0.05 * cos(2 * gait))
+      : -0.12 * pace + 0.012 * sin(t * 2.7);
 
   limbs.forEach((m, i) => {
     let phase = i < 2 ? stride : -stride;
@@ -181,16 +213,22 @@ function cameraView(local, dt = 0.016) {
   }
   if (carried) limbs[3].rotation.x = 1.27;
   if (tool && !climb && !glide && !swim) limbs[3].rotation.x = 1.02 + swing;
+  if (!inspecting || !third || ascend) {
+    lookAround =
+      Math.atan2(sin(lookAround), cos(lookAround)) * Math.exp(-dt * 11);
+    lookElevation *= Math.exp(-dt * 11);
+  }
   cam.rotation.set(
-    pitch,
-    yaw,
+    pitch + (third ? lookElevation : 0),
+    yaw + (third ? lookAround : 0),
     glide ? (third ? 0 : rollAngle) + bank * 0.26 : 0,
     "YXZ",
   );
   if (climb) treeFade.value.set(climb.x, climb.z);
   else treeFade.value.set(1e8, 1e8);
   let below = y + 1.66 < 0;
-  cam.position.set(x, y + 1.66 + lift, z);
+  const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock);
+  cam.position.set(x, y + 1.66 + lift + bob, z);
   if (third && !shelter) {
     let dir = cam.getWorldDirection(new T.Vector3());
     for (
@@ -259,6 +297,7 @@ function launch() {
     climb = null;
     vy = 0;
     flight = 1.1;
+    airspeed = 12;
     vertical = 8;
     bank = 0;
     say("Space Rise · C Dive · A D Bank · G Fold");

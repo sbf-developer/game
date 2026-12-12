@@ -70,6 +70,7 @@ function surfaceTiles(force = false) {
       );
     }
     let m = mesh(landscape);
+    windWeights(m, []);
     m.userData = { a: i, b: j };
     localSky.add(m);
     surfaceCache.set(i + "," + j, m);
@@ -141,12 +142,15 @@ function futureCitizen(i) {
   }
   ring(0, 0.731, 0, 0.241, 0.598, 0.279, uniform, 10, 0.64);
   ring(0, 1.31, 0, 0.286, 0.09, 0.122, 0x253c52, 10, 0.69);
-  round(0, 1.559, 0, 0.17, 0.22, 0.174, skin, 10);
-  round(0, 1.674, 0.031, 0.18, 0.146, 0.168, i % 2 ? 0x332427 : 0xeee1cf);
-  round(0, 1.577, -0.132, 0.173, 0.051, 0.081, 0x203648, 10);
-  box(0, 1.588, -0.211, 0.181, 0.009, 0.017, 0x6ffbff);
+  ring(0, 1.35, 0, 0.086, 0.14, 0.074, skin, 10);
+  portrait(i % 5, skin, i % 2 ? 0x332427 : 0x9f7953);
+  if (i % 3 === 0) {
+    round(0, 1.568, -0.092, 0.15, 0.043, 0.074, 0x203648, 10);
+    box(0, 1.572, -0.17, 0.145, 0.007, 0.012, 0x6ffbff);
+  }
+  ring(0, 0.92, 0, 0.262, 0.064, 0.264, 0x294351, 10, 0.65);
   box(0.14, 1.18, -0.16, 0.093, 0.037, 0.021, 0x54f6ee);
-  return worldPiece(eden, animatedMaterial("Wayfarer"));
+  return soften(worldPiece(eden, animatedMaterial("Wayfarer")));
 }
 function greenTower(u, v, r, h, id) {
   let n = id % 3 === 0 ? 18 : 8;
@@ -277,7 +281,12 @@ function makeCity() {
     round(-0.1, 0.251, 0, 1.18, 0.44, 0.69, 0x214655, 10);
     for (let s of [-1, 1]) box(0, -0.12, s * 0.78, 2.47, 0.064, 0.09, 0x63ffff);
     box(1.69, 0.035, 0, 0.11, 0.08, 0.87, 0xffddb5);
-    cars.push(worldPiece(eden));
+    for (let s of [-1, 1]) {
+      box(-1.54, 0.02, s * 0.35, 0.27, 0.15, 0.41, 0xfe6445);
+      round(-1.56, -0.11, s * 0.42, 0.36, 0.078, 0.164, 0x6ce9ff, 7);
+      ring(-1.12, 0.06, s * 0.52, 0.056, 0.34, 0.041, c, 6, 1, -0.38, s * 0.28);
+    }
+    cars.push(soften(worldPiece(eden)));
   }
   for (let i = 0; i < 18; i++) citizens.push(futureCitizen(i));
   const gate = gateway();

@@ -30,7 +30,8 @@
   glide = true;
   y = 160;
   onkeydown({ code: "KeyO" });
-  for (let i = 0; i < 150 && ascend; i++) ascentFrame(0.05);
+  keys = { Space: true };
+  for (let i = 0; i < 310 && ascend; i++) ascentFrame(0.05);
   check(realm === "space" && !ascend, "ascend");
   let r = pilot.distanceTo(earthPos),
     initialPosition = pilot.clone();
@@ -81,7 +82,8 @@
     }
     if (id !== 8) orbitAgain();
   }
-  for (let i = 0; i < 100 && ascend < 0; i++) ascentFrame(0.05);
+  keys = { KeyC: true };
+  for (let i = 0; i < 310 && ascend < 0; i++) ascentFrame(0.05);
   check(realm === "home", "return");
   return "PASS systems";
 };
