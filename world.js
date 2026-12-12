@@ -146,70 +146,6 @@ function box(x, y, z, w, h, d, c) {
   ring(x, y, z, w * 0.7071, h, w * 0.7071, c, 4, d / w);
   ring(x, y + h, z, w * 0.7071, 0, 0, c, 4, d / w);
 }
-// Distant cloud banks
-for (let i = 0; i < 35; i++) {
-  let a = i * 2.4,
-    r = 370,
-    y = 31 + 115 * hash(i, 8);
-  for (let j = 0; j < 6; j++)
-    oval(
-      r * sin(a) + j * 12,
-      y,
-      r * cos(a),
-      34,
-      3 + hash(i, j) * 8,
-      22,
-      0xfff4df,
-    );
-}
-const clouds = mesh(
-  new T.MeshBasicMaterial({ vertexColors: true, fog: false }),
-);
-scene.add(clouds);
-function pine(x, y, z, h, c) {
-  ring(x, y - 0.4, z, 0.27, h * 0.8, 0.08, 0x684338);
-  for (let j = 0; j < 3; j++)
-    ring(
-      x,
-      y + h * (0.19 + j * 0.19),
-      z,
-      h * (0.26 - j * 0.037),
-      h * 0.46,
-      0,
-      c + j * 0x081008,
-      8,
-    );
-}
-function maple(x, y, z, h, c) {
-  ring(x, y - 0.45, z, 0.34, h * 0.78, 0.13, 0x583931);
-  for (let i = 0; i < 5; i++) {
-    let a = i * 2.4,
-      u = sin(a) * h * 0.24,
-      v = cos(a) * h * 0.24;
-    ring(x, y + h * 0.32, z, 0.15, h * 0.32, 0.06, 0x664236, 5, 1, u, v);
-    oval(
-      x + u,
-      y + h * (0.64 + i * 0.035),
-      z + v,
-      h * 0.32,
-      h * 0.24,
-      h * 0.32,
-      c + i * 0x010503,
-    );
-  }
-  oval(x, y + h * 0.91, z, h * 0.32, h * 0.25, h * 0.31, c + 0x071805);
-}
-function house(x, y, z) {
-  box(x, y - 2, z, 4, 5, 4, 0xf5c78b);
-  box(x, y + 2.8, z, 4.6, 0.24, 4.6, 0x643734);
-  ring(x, y + 3, z, 3.4, 3.6, 0, 0x97433a, 4);
-  box(x + 1, y + 3, z, 0.52, 2.4, 0.56, 0x695155);
-  box(x, y - 0.8, z + 2.02, 1, 2.95, 0.09, 0x573339);
-  for (let k of [-1, 1]) {
-    box(x + k * 1.3, y + 1, z + 2.04, 0.7, 1, 0.08, 0x723e31);
-    box(x + k * 1.3, y + 1.1, z + 2.1, 0.52, 0.76, 0.05, 0xffe596);
-  }
-}
 const chunks = new Map(),
   size = 32;
 function chunk(a, b) {
@@ -237,22 +173,22 @@ function chunk(a, b) {
         B = [x, height(x, z + 2), z + 2],
         C = [x + 2, height(x + 2, z), z],
         D = [x + 2, height(x + 2, z + 2), z + 2];
-      let y = (B[1] + C[1]) / 2,
-        f = noise(x + 500, z, 13) + rand() * 0.16;
-      let c =
-        y > 33
-          ? 0xf9f4ed
-          : y > 19 || abs(A[1] - D[1]) > 2
-            ? 0x837d82
-            : y < 0.85
-              ? 0xeed298
-              : f < 0.39
-                ? 0x719f59
-                : f < 0.65
-                  ? 0x92b65a
-                  : 0xb3c95e;
-      tri(A, B, C, c);
-      tri(B, D, C, c);
+      rand();
+      for (let v of [A, B, C, B, D, C]) {
+        let [u, w, l] = v;
+        let f = noise(u + 500, l, 13),
+          rough = noise(u, l, 4);
+        let col = tint
+          .set(0x537947)
+          .lerp(new T.Color(0xb9bf61), min(1, f * 0.93 + rough * 0.25));
+        if (w < 1.6) col.lerp(new T.Color(0xe4cc9d), min(1, (1.6 - w) * 0.85));
+        if (w > 12)
+          col.lerp(new T.Color(0x756f70), min(1, (w - 12 + rough * 4) / 8));
+        if (w > 25)
+          col.lerp(new T.Color(0xe8ecf1), min(1, (w - 25 + rough * 6) / 9));
+        pos.push(...v);
+        colors.push(col.r, col.g, col.b);
+      }
     }
   if ((a === 0 && b === -1) || rand() < 0.085) {
     for (let [u, v] of [
@@ -284,10 +220,11 @@ function chunk(a, b) {
     let f = noise(x + 341, z, 60);
     if (i < 6 || y > 21) {
       let r = 0.3 + rand() * 1.25;
-      oval(x, y, z, r, r * 0.91, r * 0.83, 0x86828b);
+      boulder(x, y, z, r);
       add("Moonstone", x, z, r * 0.72);
     } else if (!full && rand() < 0.32 + noise(x, z, 35) * 0.65) {
       let fir = f < 0.48 || y > 12;
+      let begin = pos.length;
       if (fir) pine(x, y, z, h, 0x205851);
       else maple(x, y, z, h, f > 0.69 ? 0xe47832 : 0x589345);
       add(
@@ -297,37 +234,59 @@ function chunk(a, b) {
         0.35,
         h,
       );
+      Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
+  const detailStart = pos.length / 3;
   for (let i = 0; i < 380; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32,
       y = ground(x, z);
+    if (y < -1.7 && i % 5 === 0) {
+      for (let j = 0; j < 4; j++)
+        tri(
+          [x - 0.085, y - 0.08, z],
+          [x + j * 0.19 - 0.25, y + 0.46 + hash(i, j) * 0.91, z + 0.2],
+          [x + 0.085, y - 0.08, z + 0.04],
+          j % 2 ? 0x43836b : 0x5ca373,
+        );
+    }
     if (y < 0.92 || y > 19) continue;
-    let h = 0.12 + rand() * 0.32;
-    for (let j = -1; j <= 1; j++)
+    let h = 0.17 + rand() * 0.32;
+    for (let j = 0; j < 5; j++) {
+      let a = j * 2.4 + i,
+        u = sin(a),
+        v = cos(a);
       tri(
-        [x - 0.05, y - 0.06, z],
-        [x + j * 0.16, y + h, z + 0.08],
-        [x + 0.06, y - 0.06, z],
-        j ? 0x88af39 : 0xd9da69,
+        [x + 0.065 * u, y - 0.065, z + 0.065 * v],
+        [x + 0.29 * u, y + h * (0.68 + 0.3 * v), z + 0.29 * v],
+        [x + 0.095 * u + 0.038 * v, y - 0.05, z + 0.095 * v - 0.038 * u],
+        j % 2 ? 0x789641 : 0xb4bd5b,
       );
+    }
     if (i % 8 === 0) {
-      let k = floor(rand() * 3);
-      oval(
-        x,
-        y + h,
-        z,
-        0.105,
-        0.1,
-        0.105,
-        [0xffd536, 0xb87aff, 0xfff9ec][k],
-        4,
-      );
+      let k = floor(rand() * 3),
+        begin = pos.length;
+      ring(x, y - 0.05, z, 0.012, h + 0.06, 0.009, 0x55722a, 3);
+      for (let j = 0; j < 6; j++) {
+        let a = (j * tau) / 6;
+        tri(
+          [x, y + h, z],
+          [x + 0.123 * cos(a), y + h + 0.055, z + 0.123 * sin(a)],
+          [x + 0.123 * cos(a + 0.89), y + h + 0.062, z + 0.123 * sin(a + 0.89)],
+          [0xffb52b, 0xbe87ff, 0xfffcf4][k],
+        );
+      }
+      oval(x, y + h + 0.038, z, 0.048, 0.045, 0.048, 0xffcf3c, 4);
       add(["Sunbell", "Wild iris", "Snowdrop"][k], x, z);
+      Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
-  const land = mesh();
+  const land = mesh(landscape);
+  for (let o of objects) {
+    o.land = land;
+    if (harvested.has(o.id)) erase(o);
+  }
   land.castShadow = land.receiveShadow = true;
   scene.add(land);
   let actors = [];
@@ -335,6 +294,7 @@ function chunk(a, b) {
     let body = creature(name);
     scene.add(body);
     actors.push({
+      id: a + "," + b + ":animal" + actors.length,
       name,
       x,
       z,
@@ -364,7 +324,8 @@ function chunk(a, b) {
         z,
       );
   }
-  chunks.set(a + "," + b, { a, b, land, objects, actors });
+  if (ground(X + 16, Z + 16) < -2) spawn("Reef fish", X + 16, Z + 16);
+  chunks.set(a + "," + b, { a, b, land, objects, actors, detailStart });
 }
 const models = {};
 function creature(name) {
@@ -377,54 +338,9 @@ function creature(name) {
       ring(0, 0.55, 0, 0.43, 0.91, 0.26, 0x317987);
       oval(0, 1.66, 0, 0.255, 0.32, 0.25, 0xe19a63);
       ring(0, 1.81, 0, 0.44, 0.33, 0, 0x8c4631);
-    } else if (name === "Gull" || name === "Butterfly") {
-      let r = name === "Gull" ? 0.7 : 0.15;
-      for (let j of [-1, 1])
-        tri(
-          [0, 0, -r * 0.36],
-          [j * r, r * 0.43, 0],
-          [0, 0, r * 0.36],
-          r > 0.2 ? 0xfffafa : 0xff9f21,
-        );
-    } else {
-      let stag = name === "Stag",
-        c = stag ? 0xa35b2d : name === "Wolf" ? 0x615965 : 0xe28324,
-        h = stag ? 1 : 0.63;
-      oval(0, h, 0, 0.36, 0.41, 0.83, c);
-      ring(0, h, 0.42, 0.24, stag ? 0.58 : 0.19, 0.19, c, 6, 1, 0, 0.23);
-      oval(0, h * 1.53, 0.76, 0.23, 0.26, 0.34, c);
-      oval(0, h * 1.48, 1, 0.12, 0.1, 0.11, 0x332732);
-      for (let j of [-1, 1]) {
-        for (let k of [-1, 1])
-          ring(0.16 * j, 0, 0.43 * k, 0.052, h, 0.11, c, 5);
-        ring(0.15 * j, h * 1.68, 0.7, 0.09, 0.19, 0, c);
-        if (stag) {
-          ring(
-            0.1 * j,
-            1.72,
-            0.68,
-            0.046,
-            0.53,
-            0.018,
-            0xf4d39c,
-            5,
-            1,
-            0.31 * j,
-            -0.13,
-          );
-          ring(0.25 * j, 1.97, 0.62, 0.034, 0.29, 0, 0xf4d39c, 5);
-        }
-        if (name === "Tiger")
-          for (let k = -2; k <= 2; k++)
-            tri(
-              [j * 0.12, 0.97, k * 0.17],
-              [j * 0.38, 0.54, k * 0.17],
-              [j * 0.12, 0.97, k * 0.17 + 0.1],
-              0x292022,
-            );
-      }
-    }
-    models[name] = mesh();
+    } else makeAnimal(name);
+    models[name] = mesh(animatedMaterial(name));
+    models[name].castShadow = false;
   }
   return models[name].clone();
 }

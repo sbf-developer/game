@@ -117,6 +117,60 @@
   [hidden] {
     display: none;
   }
+  #belt,
+  #hint,
+  #msg {
+    left: 0;
+    right: 0;
+    padding: 0 10px;
+  }
+  #belt {
+    bottom: 2.5%;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    letter-spacing: 0.04em;
+    font-size: clamp(10px, 1vw, 12px);
+  }
+  #belt span {
+    background: #10242cbd;
+    border: 1px solid #ffffff44;
+    padding: 7px 10px;
+    border-radius: 4px;
+  }
+  #belt .chosen {
+    color: #192f31;
+    background: #ffe0a2;
+    text-shadow: none;
+  }
+  #hint {
+    bottom: max(83px, 15%);
+  }
+  #msg {
+    bottom: max(114px, 21%);
+    font-size: 18px;
+  }
+  article {
+    max-height: 68vh;
+    overflow: auto;
+    pointer-events: auto;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  footer {
+    left: 8%;
+    right: 7%;
+    line-height: 1.8;
+  }
+  @media (max-height: 500px) {
+    footer {
+      display: none;
+    }
+    h1 {
+      font-size: 52px;
+    }
+  }
 </style>
 <body>
   <section id="menu">
@@ -129,8 +183,9 @@
     <button id="start">Begin journey　 →</button
     ><small id="quality" style="cursor: pointer">Q　 •　 Balanced</small>
     <footer>
-      WASD　 Move　　 Mouse　 Look　　 Space　 Jump / swim　　 Shift　 Run　　
-      E　 Interact　　 J　 Journal
+      WASD　 Move　　 Mouse　 Look　　 Space　 Jump / swim　　 Shift　 Run　　 E
+      Interact　 V Camera　 G Glider　 C Dive　 J Journal　 X Drop　 1–6 Equip　
+      Click Use
     </footer>
   </section>
   <aside id="hud" hidden>
@@ -142,5 +197,7 @@
   </aside>
   <script src="three.min.js"></script>
   <script src="world.js"></script>
+  <script src="scenery.js"></script>
+  <script src="adventure.js"></script>
   <script src="game.js"></script>
 </body>

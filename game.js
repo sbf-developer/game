@@ -14,7 +14,7 @@ let keys = {},
   t = 0,
   last = 0,
   swim = false;
-const tools = ["Journal", "Spade", "Seed pouch"],
+const tools = ["Journal", "Spade", "Seeds", "Axe", "Sword", "Bow"],
   found = new Set(),
   plants = [],
   holes = [];
@@ -68,6 +68,10 @@ function journal() {
     "<b>Field journal　 " +
     found.size +
     "/12</b><br>" +
+    Object.entries(bag)
+      .map(([k, v]) => k + " " + v)
+      .join(" · ") +
+    "<hr>" +
     [...found].join("<br>") +
     (found.size >= 12 ? "<br>✦ Atlas complete" : "");
 }
@@ -77,7 +81,11 @@ function interact() {
     vy = 3;
     return;
   }
-  if (!near) return say("Move closer to a plant, animal or building");
+  if (glide) return;
+  let dropped = nearbyDrop();
+  if (dropped) return recover(dropped);
+  if (!near || near.gone)
+    return say("Move closer to a plant, animal or building");
   let o = near;
   found.add(o.name);
   journal();
@@ -86,7 +94,10 @@ function interact() {
     x = o.x + ((x - o.x) * 0.68) / d;
     z = o.z + ((z - o.z) * 0.68) / d;
     y = max(y, ground(x, z));
+    orbit = Math.atan2(x - o.x, z - o.z);
     climb = o;
+    vy = 0;
+    swim = false;
     say("W / S　 Climb　　 Space　 Leap away");
   } else if (o.name === "Wayfarer")
     say("“Look for amber maples in the tiger woods.”");
@@ -95,11 +106,13 @@ function interact() {
   else if (o.body) {
     o.phase += PI;
     say(o.name + "　 ·　 Observed");
-  } else say(o.name + "　 ·　 Recorded");
+  } else if (o.begin !== undefined) gather(o, "Herbs");
+  else say(o.name + "　 ·　 Recorded");
 }
 function use() {
   if (!tool) return interact();
-  if (swim || climb) return;
+  if (swim || climb || glide) return;
+  if (tool >= 3) return action();
   let u = x - 1.8 * sin(yaw),
     v = z - 1.8 * cos(yaw),
     w = ground(u, v);
@@ -139,6 +152,7 @@ function pause() {
   start.textContent = "Resume journey　 →";
   if (document.pointerLockElement) document.exitPointerLock();
 }
+let mouseReady = 0;
 function lock() {
   canvas.requestPointerLock?.()?.catch(() => say("Drag to look around"));
 }
@@ -149,6 +163,7 @@ start.onclick = () => {
   lock();
 };
 document.onpointerlockchange = () => {
+  mouseReady = performance.now() + 120;
   if (!document.pointerLockElement && active) pause();
 };
 onblur = pause;
@@ -157,10 +172,18 @@ canvas.onmousedown = (e) => {
   else lock();
 };
 onmousemove = (e) => {
-  if (active && (document.pointerLockElement || e.buttons)) {
+  if (
+    active &&
+    performance.now() > mouseReady &&
+    (document.pointerLockElement || e.buttons)
+  ) {
     yaw -= e.movementX * 0.0023;
     pitch = max(-1.48, min(1.48, pitch - e.movementY * 0.0023));
   }
+};
+canvas.onwheel = (e) => {
+  if (active && third)
+    zoom = max(2.6, min(10, zoom + Math.sign(e.deltaY) * 0.65));
 };
 onkeyup = (e) => (keys[e.code] = false);
 onkeydown = (e) => {
@@ -176,11 +199,18 @@ onkeydown = (e) => {
     journal();
     book.hidden = !book.hidden;
   }
-  if (/^Digit[123]$/.test(k)) tool = +k.slice(-1) - 1;
-  if (k === "Space" && (climb || y <= ground(x, z) + 0.02 || swim)) {
+  if (k === "KeyV") third = !third;
+  if (k === "KeyG") launch();
+  if (k === "KeyX") drop();
+  if (/^Digit[1-6]$/.test(k)) {
+    let n = +k.slice(-1) - 1;
+    if (owned[n]) tool = n;
+    else say("Recover your " + tools[n] + " with E");
+  }
+  if (k === "Space" && !glide && !swim && (climb || y <= ground(x, z) + 0.02)) {
     if (climb) {
-      x -= sin(yaw);
-      z -= cos(yaw);
+      x += 1.3 * sin(orbit);
+      z += 1.3 * cos(orbit);
     }
     climb = null;
     vy = 6.9;
@@ -189,10 +219,17 @@ onkeydown = (e) => {
 function move(dt, local) {
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
+  if (glide) return travel(dt);
   if (climb) {
-    y = min(climb.y + climb.h * 1.17, y + dt * f * 3);
+    orbit += s * dt * 1.95;
+    x = climb.x + 0.74 * sin(orbit);
+    z = climb.z + 0.74 * cos(orbit);
+    y = min(climb.y + climb.h * 1.17, y + dt * f * (keys.ShiftLeft ? 5 : 3));
     vy = 0;
-    if (y < ground(x, z)) climb = null;
+    if (y <= ground(x, z) && f < 0) {
+      climb = null;
+      y = ground(x, z);
+    }
     return;
   }
   let speed =
@@ -201,7 +238,7 @@ function move(dt, local) {
     v = z - speed * (f * cos(yaw) + s * sin(yaw));
   for (let c of local)
     for (let o of c.objects) {
-      if (!o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
+      if (o.gone || !o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
       let d = hypot(u - o.x, v - o.z),
         r = o.r + 0.24;
       if (d < r && d) {
@@ -212,20 +249,40 @@ function move(dt, local) {
   x = u;
   z = v;
   let g = ground(x, z);
-  vy -= 18 * dt;
-  y += vy * dt;
-  swim = g < -1.03 && y <= -1.0;
-  if (swim) {
-    y = -1.05 + sin(t * 3) * 0.035;
+  if (g < -1.03 && y <= -0.99 && vy <= 0) {
+    swim = true;
     vy = 0;
-  }
-  if (y <= g) {
-    y = g;
-    vy = 0;
+    let dive = keys.KeyC || keys.ControlLeft;
+    let rate = dive ? -3.8 : keys.Space ? 4.8 : y < -1.17 ? 0 : 0.45;
+    y = max(g, min(-1.05 + sin(t * 3) * 0.035, y + rate * dt));
+  } else {
+    swim = false;
+    vy -= 18 * dt;
+    y += vy * dt;
+    if (y <= g) {
+      y = g;
+      vy = 0;
+    }
   }
 }
 function wildlife(c, dt) {
   for (let o of c.actors) {
+    if (o.gone || harvested.has(o.id)) {
+      o.gone = true;
+      o.body.visible = false;
+      continue;
+    }
+    o.body.visible = true;
+    if (o.name === "Reef fish") {
+      let angle = t * 0.61 + o.phase;
+      o.x = o.ox + 3 * sin(angle);
+      o.z = o.oz + 3 * cos(angle);
+      o.y = ground(o.x, o.z);
+      o.body.visible = o.y < -1;
+      o.body.position.set(o.x, o.y * 0.46, o.z);
+      o.body.rotation.y = angle + PI / 2;
+      continue;
+    }
     let bird = o.name === "Gull",
       fly = o.name === "Butterfly",
       p = t * (bird ? 0.45 : fly ? 1.3 : 0.21) + o.phase,
@@ -252,8 +309,8 @@ function wildlife(c, dt) {
             : g + 0.03 * abs(sin(t * 5)),
         v,
       );
-      o.body.rotation.y = p + PI / 2;
-      if (fly || bird) o.body.rotation.z = sin(t * (fly ? 18 : 4)) * 0.45;
+      o.body.rotation.y = PI / 2 + p;
+      if (fly || bird) o.body.rotation.z = sin(t * (fly ? 18 : 4)) * 0.14;
     }
   }
 }
@@ -266,28 +323,35 @@ function frame(now) {
   let local = [];
   for (let c of chunks.values()) {
     let d = hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z);
-    if (d < 35) local.push(c);
-    if (d < 100) wildlife(c, dt);
+    c.land.geometry.setDrawRange(
+      0,
+      d > [50, 68, 95][qualityIndex] ? c.detailStart : Infinity,
+    );
+    c.land.visible = d < [131, 174, 214][qualityIndex] && (y > -1.66 || d < 63);
+    if (d < 36) local.push(c);
+    if (d < [58, 78, 100][qualityIndex]) wildlife(c, dt);
     else for (let o of c.actors) o.body.visible = false;
-    if (d < 100) for (let o of c.actors) o.body.visible = true;
   }
   if (active) move(dt, local);
   for (let p of plants) p.m.scale.setScalar(min(1, 0.05 + (t - p.born) * 0.18));
-  cam.position.set(x, y + 1.66, z);
-  cam.rotation.set(pitch, yaw, 0, "YXZ");
+  animateItems(dt);
+  cameraView(local);
   sky.position.copy(cam.position);
-  clouds.position.copy(cam.position);
   sea.position.set(x, 0, z);
   if (active) {
     near = null;
     let best = Infinity;
     for (let c of local)
       for (let o of [...c.objects, ...c.actors]) {
+        if (o.gone || (o.body && !o.body.visible)) continue;
         let dx = o.x - x,
           dz = o.z - z,
           d = hypot(dx, dz),
           dot = -(dx * sin(yaw) + dz * cos(yaw)) / (d || 1);
-        let score = d * (1.3 - dot) + (o.h || o.body || o.r > 2 ? 0 : 1);
+        let score =
+          (o.h ? -1.35 : 0) +
+          d * (1.3 - dot) +
+          (o.h || o.body || o.r > 2 ? 0 : 1);
         if (
           abs(o.body ? o.body.position.y - y : o.y - y) < 4 &&
           d < (o.body ? 7 : o.r > 2 ? 4 : 3) &&
@@ -298,11 +362,18 @@ function frame(now) {
           near = o;
         }
       }
+    let dropped = nearbyDrop();
     hint.textContent = climb
-      ? "W / S　 Climb　　 Space　 Leap"
-      : near
-        ? "E　 " + (near.h ? "Climb " : "") + near.name
-        : "";
+      ? "W S Climb · A D Circle · Space Leap · G Glide"
+      : glide
+        ? "G Fold wings · Shift Accelerate"
+        : dropped
+          ? "E Recover " + tools[dropped.k]
+          : swim
+            ? "C Dive · Space Rise" + (near ? " · E " + near.name : "")
+            : near
+              ? "E " + (near.h ? "Climb " : "") + near.name
+              : "";
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
@@ -322,13 +393,26 @@ function frame(now) {
       Math.round(x) +
       " / " +
       Math.round(-z);
-    belt.textContent =
-      tools
-        .map((s, i) => (tool === i ? "✦ " : "") + (i + 1) + " " + s)
-        .join("　　 ") +
-      "　　 F　 Use　　 J　 " +
-      found.size +
-      "/12";
+    let state = [tool, ...owned, found.size].join();
+    if (belt.dataset.state !== state) {
+      belt.dataset.state = state;
+      belt.innerHTML =
+        tools
+          .map(
+            (label, i) =>
+              '<span class="' +
+              (i === tool ? "chosen" : "") +
+              '">' +
+              (i + 1) +
+              " " +
+              (owned[i] ? label : "—") +
+              "</span>",
+          )
+          .join("") +
+        "<span>J " +
+        found.size +
+        "/12</span><span>V View</span><span>G Glide</span>";
+    }
   }
   updateLight();
   renderer.render(scene, cam);

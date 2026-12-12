@@ -1,0 +1,309 @@
+const harvested = new Set(),
+  drops = [],
+  bag = { Timber: 0, Herbs: 0, Provisions: 0 },
+  owned = [true, true, true, true, true, true];
+let third = false,
+  zoom = 4.8,
+  glide = false,
+  swing = 0,
+  flight = 0,
+  orbit = 0;
+function erase(o) {
+  o.gone = true;
+  if (o.body) {
+    o.body.visible = false;
+    return;
+  }
+  let p = o.land.geometry.attributes.position;
+  p.array.fill(0, o.begin, o.end);
+  p.needsUpdate = true;
+  renderer.shadowMap.needsUpdate = true;
+}
+function gather(o, item, amount = 1) {
+  harvested.add(o.id);
+  erase(o);
+  bag[item] += amount;
+  found.add(o.name);
+  journal();
+  say("+" + amount + " " + item + "  ·  " + o.name);
+  near = null;
+}
+function part(parent, x, y, z) {
+  let m = mesh();
+  parent.add(m);
+  m.position.set(x, y, z);
+  return m;
+}
+const hero = new T.Group(),
+  limbs = [],
+  wing = new T.Group();
+scene.add(hero, cam);
+const teal = 0x235661,
+  gold = 0xe6b563,
+  leather = 0x593326;
+ring(0, 0.69, 0, 0.346, 0.67, 0.26, teal, 10, 0.72);
+ring(0, 0.87, 0, 0.336, 0.116, 0.325, leather, 10, 0.76);
+round(0, 1.58, 0, 0.245, 0.29, 0.247, 0x293844);
+round(0, 1.565, -0.105, 0.18, 0.194, 0.176, 0xd3986c);
+for (let j of [-1, 1])
+  oval(j * 0.072, 1.58, -0.26, 0.019, 0.021, 0.022, 0x29212a);
+ring(0, 1.29, 0, 0.336, 0.14, 0.263, 0xbc502c, 10, 0.85);
+box(0, 0.92, 0.21, 0.42, 0.421, 0.181, leather);
+box(0, 1.17, 0.23, 0.43, 0.075, 0.195, 0xa46b3c);
+box(0, 1.12, 0.342, 0.064, 0.08, 0.019, gold);
+part(hero, 0, 0, 0);
+for (let s of [-1, 1]) {
+  ring(0, -0.7, 0, 0.083, 0.7, 0.123, 0x343542);
+  ring(0, -0.774, 0, 0.095, 0.35, 0.102, leather);
+  round(0, -0.746, -0.064, 0.099, 0.085, 0.168, leather);
+  limbs.push(part(hero, s * 0.143, 0.82, 0));
+  ring(0, -0.593, 0, 0.081, 0.6, 0.112, teal);
+  ring(0, -0.589, 0, 0.088, 0.212, 0.098, leather);
+  round(0, -0.626, 0, 0.08, 0.103, 0.08, 0xc88456);
+  round(0, 0.016, 0, 0.134, 0.124, 0.144, 0x795137);
+  limbs.push(part(hero, s * 0.316, 1.276, 0));
+}
+for (let s of [-1, 1]) {
+  let a = [0, 2.4, -1.47],
+    b = [s * 3.25, 1.85, 0.81],
+    c = [s * 1.53, 2.063, 0.477],
+    d = [0, 2.22, 1.01];
+  tri(a, b, c, 0xda7435);
+  tri(a, c, d, 0xffe6ad);
+  tri(a, b, [s * 3.05, 1.84, 0.85], 0x592f24);
+  ring(s * 0.31, 1.26, 0, 0.025, 0.78, 0.024, leather, 5, 1, s * 1.28, 0.39);
+}
+part(wing, 0, 0, 0);
+hero.add(wing);
+const gear = [null];
+for (let k = 1; k < 6; k++) {
+  if (k === 2) {
+    round(0, 0, 0, 0.14, 0.167, 0.112, 0xa15632);
+    ring(0, 0.116, 0, 0.093, 0.05, 0.083, gold);
+  } else if (k === 5) {
+    for (let s of [-1, 1]) {
+      ring(0, 0, 0, 0.032, s * 0.34, 0.021, leather, 6, 1, 0, -0.128);
+      ring(0, s * 0.34, -0.128, 0.021, s * 0.35, 0.013, gold, 6, 1, 0, 0.254);
+      ring(0, 0, 0.126, 0.004, s * 0.69, 0.004, 0xffebc0);
+    }
+  } else {
+    ring(0, -0.31, 0, 0.034, 0.67, 0.031, leather);
+    if (k === 1) {
+      box(0, 0.33, 0, 0.216, 0.239, 0.045, 0x93a2a3);
+      oval(0, 0.566, 0, 0.15, 0.154, 0.034, 0xb7c7c4, 4);
+    }
+    if (k === 3) {
+      box(0.03, 0.284, 0, 0.336, 0.155, 0.091, 0x819393);
+      box(0.182, 0.24, 0, 0.09, 0.235, 0.061, 0xc0caca);
+    }
+    if (k === 4) {
+      box(0, 0.106, 0, 0.37, 0.056, 0.076, gold);
+      ring(0, 0.16, 0, 0.085, 0.688, 0.053, 0xc2d6e0, 4, 0.48);
+      ring(0, 0.848, 0, 0.053, 0.17, 0, 0xf6ffff, 4, 0.48);
+    }
+  }
+  gear.push(mesh());
+}
+function drop() {
+  if (!tool || !owned[tool] || climb || glide || swim) return;
+  let m = gear[tool],
+    u = x - 1.42 * sin(yaw),
+    v = z - 1.42 * cos(yaw);
+  if (ground(u, v) < 0) return say("Drop on dry land");
+  scene.add(m);
+  m.position.set(u, ground(u, v) + 0.58, v);
+  m.rotation.set(0, yaw, 0.96);
+  m.scale.setScalar(1);
+  drops.push({ m, k: tool });
+  owned[tool] = false;
+  say("Dropped " + tools[tool] + "  ·  E to recover");
+  tool = 0;
+}
+function nearbyDrop() {
+  return drops.find(
+    (o) => o.m.position.distanceTo(new T.Vector3(x, y + 0.6, z)) < 2.8,
+  );
+}
+function recover(o) {
+  owned[o.k] = true;
+  tool = o.k;
+  drops.splice(drops.indexOf(o), 1);
+  say("Equipped " + tools[tool]);
+}
+function cameraView(local) {
+  let moving = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
+  let stride = moving ? sin(t * (keys.ShiftLeft ? 13 : 8)) * 0.57 : 0;
+  hero.visible = third;
+  hero.position.set(x, y + (swim ? 0.82 : 0), z);
+  hero.rotation.set(swim ? -1.27 : 0, climb ? orbit : yaw, 0, "YXZ");
+  wing.visible = glide;
+  limbs.forEach((m, i) => {
+    let phase = i < 2 ? stride : -stride;
+    m.rotation.x =
+      i % 2 ? (climb ? 2.45 + phase : swim ? 1.56 + phase : -phase) : phase;
+    m.rotation.z = glide && i % 2 ? (i === 1 ? -2.25 : 2.25) : 0;
+  });
+  if (tool && !climb && !glide && !swim) limbs[3].rotation.x = 1.02 + swing;
+  cam.rotation.set(pitch, yaw, 0, "YXZ");
+  if (climb) treeFade.value.set(climb.x, climb.z);
+  else treeFade.value.set(1e8, 1e8);
+  let below = y + 1.66 < 0;
+  cam.position.set(x, y + 1.66, z);
+  if (third) {
+    let dir = cam.getWorldDirection(new T.Vector3());
+    for (let i = 0.2; i <= zoom + (glide ? 2 : 0); i += 0.2) {
+      let u = x - dir.x * i,
+        v = z - dir.z * i,
+        w = y + 1.66 - dir.y * i + 0.19 * i;
+      if (
+        w < ground(u, v) + 0.18 ||
+        local.some((c) =>
+          c.objects.some(
+            (o) =>
+              o.r > 2 &&
+              w < o.y + 6 &&
+              abs(u - o.x) < 2.22 &&
+              abs(v - o.z) < 2.22,
+          ),
+        )
+      )
+        break;
+      cam.position.set(u, below ? min(-0.16, w) : max(0.1, w), v);
+    }
+    if (cam.position.distanceTo(new T.Vector3(x, y + 1.66, z)) < 0.8)
+      hero.visible = false;
+  }
+  for (let k = 1; k < gear.length; k++) {
+    let m = gear[k];
+    if (!owned[k]) {
+      m.visible = true;
+      continue;
+    }
+    m.visible = tool === k && !glide && !swim && !climb;
+    if (!m.visible) continue;
+    if (third && hero.visible) {
+      limbs[3].add(m);
+      m.position.set(0, -0.625, 0);
+      m.rotation.set(-1.3, 0, 0);
+      m.scale.setScalar(1);
+    } else {
+      cam.add(m);
+      m.position.set(min(0.36, cam.aspect * 0.28), -0.305, -0.58);
+      m.rotation.set(-0.42 - swing, 0, 0.17 + swing * 0.5);
+      m.scale.setScalar(0.68);
+    }
+  }
+  sky.visible = !below;
+  scene.background = below ? deep : null;
+  scene.fog.color.set(below ? 0x064253 : 0xffe6c6);
+  scene.fog.density = below ? 0.068 : [0.009, 0.0068, 0.0052][qualityIndex];
+}
+const deep = new T.Color(0x064253);
+function launch() {
+  if (swim) return;
+  glide = !glide;
+  if (glide) {
+    climb = null;
+    vy = 0;
+    flight = 1.45;
+    say("Wind lift  ·  Steer with mouse  ·  G to fold");
+  }
+}
+function travel(dt) {
+  flight = max(0, flight - dt);
+  let speed = keys.KeyS ? 6 : keys.ShiftLeft ? 18 : 12;
+  x -= sin(yaw) * speed * dt;
+  z -= cos(yaw) * speed * dt;
+  y += dt * (flight > 0 ? 8 : min(-0.66, -1.1 + pitch * 5));
+  if (y <= max(-1, ground(x, z))) {
+    glide = false;
+    y = max(-1, ground(x, z));
+  }
+}
+const targets = ["Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
+const bolts = [];
+function action() {
+  if (swing > 0) return;
+  swing = 1.1;
+  let best = Infinity,
+    hit;
+  const ray = new T.Ray(
+    cam.position.clone(),
+    cam.getWorldDirection(new T.Vector3()),
+  );
+  let point = ray.at(46, new T.Vector3());
+  for (let c of chunks.values()) {
+    if (hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z) > 72) continue;
+    for (let o of tool === 3 ? c.objects : c.actors) {
+      if (o.gone || (tool === 3 ? !o.h : !targets.includes(o.name))) continue;
+      let dx = o.x - x,
+        dz = o.z - z,
+        d = hypot(dx, dz);
+      if (tool === 5) {
+        let p = o.body.position.clone();
+        if (!["Gull", "Reef fish"].includes(o.name))
+          p.y += o.name === "Stag" ? 1 : 0.71;
+        let range = p.distanceTo(cam.position);
+        if (
+          range < best &&
+          range < 46 &&
+          ray.distanceToPoint(p) < 0.77 &&
+          ray.direction.dot(p.clone().sub(cam.position)) > 0
+        ) {
+          best = range;
+          hit = o;
+          point = p;
+        }
+      } else if (
+        d < 3 &&
+        abs((o.body ? o.body.position.y : o.y) - y) < 2.6 &&
+        -(dx * sin(yaw) + dz * cos(yaw)) > 0.32 * d &&
+        d < best
+      ) {
+        best = d;
+        hit = o;
+      }
+    }
+  }
+  if (tool === 5) {
+    let origin = new T.Vector3(x, y + 1.43, z),
+      dir = point.clone().sub(origin).normalize();
+    let m = new T.Mesh(
+      new T.ConeGeometry(0.047, 0.81, 5),
+      new T.MeshBasicMaterial({ color: 0xffdfa0 }),
+    );
+    m.position.copy(origin);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+    scene.add(m);
+    bolts.push({ m, dir, hit, left: origin.distanceTo(point) });
+    return;
+  }
+  if (!hit)
+    return say(tool === 3 ? "Face a nearby trunk" : "Move closer to wildlife");
+  if (tool === 3) {
+    hit.cuts = (hit.cuts || 0) + 1;
+    if (hit.cuts < 3) return say("Chopping  ·  " + hit.cuts + "/3");
+    gather(hit, "Timber", 3);
+  } else gather(hit, "Provisions");
+}
+function animateItems(dt) {
+  swing = max(0, swing - dt * 4);
+  for (let b of [...bolts]) {
+    let step = min(b.left, dt * 34);
+    b.left -= step;
+    b.m.position.addScaledVector(b.dir, step);
+    let p = b.m.position;
+    if (p.y < ground(p.x, p.z) || b.left <= 0) {
+      if (
+        !b.left &&
+        b.hit &&
+        !b.hit.gone &&
+        hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.45
+      )
+        gather(b.hit, "Provisions");
+      remove(b.m);
+      b.m.material.dispose();
+      bolts.splice(bolts.indexOf(b), 1);
+    }
+  }
+}

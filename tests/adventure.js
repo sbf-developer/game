@@ -1,0 +1,72 @@
+() => {
+  const test = (cond, name) => {
+    if (!cond) throw Error(name);
+  };
+  keys = {};
+  third = true;
+  pitch = -0.22;
+  yaw = 0;
+  glide = false;
+  cameraView([]);
+  test(hero.visible && cam.position.z > z + 2, "third person");
+  test(
+    !wing.visible && wing.children[0].geometry.attributes.position.count === 78,
+    "wing geometry",
+  );
+  launch();
+  let old = Math.round(y * 100);
+  move(0.05, []);
+  test(Math.round(y * 100) > old && glide, "glider");
+  launch();
+  x = -45;
+  z = -24;
+  y = -1.05;
+  vy = 0;
+  keys = { KeyC: true };
+  for (let i = 0; i < 20; i++) move(0.05, []);
+  cameraView([]);
+  test(
+    cam.position.y < 0 && y >= ground(x, z) && swim && !sky.visible,
+    "underwater",
+  );
+  keys = { Space: true };
+  for (let i = 0; i < 30; i++) move(0.05, []);
+  test(y > -1.2, "surface");
+  keys = {};
+  swim = false;
+  third = false;
+  x = -12;
+  z = 10;
+  y = ground(x, z);
+  tool = 4;
+  drop();
+  test(!owned[4] && nearbyDrop(), "drop");
+  interact();
+  test(owned[4] && tool === 4, "recover");
+  let tree = chunks.get("-1,0").objects.find((o) => o.h);
+  x = tree.x;
+  z = tree.z + 1;
+  y = tree.y;
+  tool = 3;
+  for (let i = 0; i < 3; i++) {
+    swing = 0;
+    use();
+  }
+  test(tree.gone && bag.Timber === 3, "axe");
+  let deer = chunks.get("-1,0").actors.find((o) => o.name === "Stag");
+  x = deer.x;
+  z = deer.z + 1.4;
+  y = deer.y;
+  tool = 4;
+  swing = 0;
+  use();
+  test(deer.gone && bag.Provisions === 1, "sword");
+  tool = 5;
+  swing = 0;
+  cameraView([]);
+  use();
+  test(bolts.length === 1, "bow");
+  animateItems(2);
+  test(!bolts.length, "projectile disposed");
+  return "PASS";
+};

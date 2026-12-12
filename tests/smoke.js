@@ -14,7 +14,9 @@
   vy = 0;
   move(0.04, []);
   check(swim, "swim");
-  near = [...chunks.values()].flatMap((c) => c.objects).find((o) => o.h);
+  near = [...chunks.values()]
+    .flatMap((c) => c.objects)
+    .find((o) => o.h && !o.gone);
   x = near.x;
   z = near.z;
   y = ground(x, z);
