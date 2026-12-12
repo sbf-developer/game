@@ -1,6 +1,6 @@
 const harvested = new Set(),
   drops = [],
-  bag = { Timber: 0, Herbs: 0, Provisions: 0 },
+  bag = { Timber: 0, Herbs: 0, Provisions: 3 },
   owned = [true, true, true, true, true, true];
 let third = false,
   zoom = 4.8,
@@ -41,27 +41,13 @@ scene.add(hero, cam);
 const teal = 0x235661,
   gold = 0xe6b563,
   leather = 0x593326;
-ring(0, 0.69, 0, 0.346, 0.67, 0.26, teal, 10, 0.72);
-ring(0, 0.87, 0, 0.336, 0.116, 0.325, leather, 10, 0.76);
-round(0, 1.58, 0, 0.245, 0.29, 0.247, 0x293844);
-round(0, 1.565, -0.105, 0.18, 0.194, 0.176, 0xd3986c);
-for (let j of [-1, 1])
-  oval(j * 0.072, 1.58, -0.26, 0.019, 0.021, 0.022, 0x29212a);
-ring(0, 1.29, 0, 0.336, 0.14, 0.263, 0xbc502c, 10, 0.85);
-box(0, 0.92, 0.21, 0.42, 0.421, 0.181, leather);
-box(0, 1.17, 0.23, 0.43, 0.075, 0.195, 0xa46b3c);
-box(0, 1.12, 0.342, 0.064, 0.08, 0.019, gold);
+outfit(0, true);
 part(hero, 0, 0, 0);
-for (let s of [-1, 1]) {
-  ring(0, -0.7, 0, 0.083, 0.7, 0.123, 0x343542);
-  ring(0, -0.774, 0, 0.095, 0.35, 0.102, leather);
-  round(0, -0.746, -0.064, 0.099, 0.085, 0.168, leather);
-  limbs.push(part(hero, s * 0.143, 0.82, 0));
-  ring(0, -0.593, 0, 0.081, 0.6, 0.112, teal);
-  ring(0, -0.589, 0, 0.088, 0.212, 0.098, leather);
-  round(0, -0.626, 0, 0.08, 0.103, 0.08, 0xc88456);
-  round(0, 0.016, 0, 0.134, 0.124, 0.144, 0x795137);
-  limbs.push(part(hero, s * 0.316, 1.276, 0));
+for (let side of [-1, 1]) {
+  rangerLimb(side, false);
+  limbs.push(part(hero, side * 0.112, 0.832, 0));
+  rangerLimb(side, true);
+  limbs.push(part(hero, side * 0.281, 1.304, 0));
 }
 for (let s of [-1, 1]) {
   let a = [0, 2.4, -1.47],
@@ -132,34 +118,42 @@ function recover(o) {
 }
 function cameraView(local) {
   let moving = !sailing && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
-  let stride = moving ? sin(t * (keys.ShiftLeft ? 13 : 8)) * 0.57 : 0;
-  hero.visible = third;
-  hero.position.set(x, y + (swim ? 0.82 : 0), z);
+  let stride = moving && !glide ? sin(t * (keys.ShiftLeft ? 13 : 8)) * 0.57 : 0;
+  hero.visible = third && !shelter;
+  hero.position.set(x, y + (swim ? 1.19 : abs(stride) * 0.054), z);
   hero.rotation.set(
-    swim ? -1.27 : 0,
+    swim ? -1.38 : glide ? -0.09 : 0,
     climb ? orbit : sailing ? boatHeading : yaw,
-    0,
+    glide ? bank : 0,
     "YXZ",
   );
   wing.visible = glide;
+  hero.children[0].rotation.z = sin(t * 3) * 0.008 + stride * 0.038;
+  hero.children[0].rotation.x = glide ? -0.12 : 0;
+
   limbs.forEach((m, i) => {
     let phase = i < 2 ? stride : -stride;
     m.rotation.x =
       i % 2 ? (climb ? 2.45 + phase : swim ? 1.56 + phase : -phase) : phase;
     m.rotation.z = glide && i % 2 ? (i === 1 ? -2.25 : 2.25) : 0;
   });
+  if (carried) limbs[3].rotation.x = 1.27;
   if (tool && !climb && !glide && !swim) limbs[3].rotation.x = 1.02 + swing;
   cam.rotation.set(pitch, yaw, 0, "YXZ");
   if (climb) treeFade.value.set(climb.x, climb.z);
   else treeFade.value.set(1e8, 1e8);
   let below = y + 1.66 < 0;
   cam.position.set(x, y + 1.66, z);
-  if (third) {
+  if (third && !shelter) {
     let dir = cam.getWorldDirection(new T.Vector3());
     for (let i = 0.2; i <= zoom + (sailing ? 3 : glide ? 2 : 0); i += 0.2) {
       let u = x - dir.x * i,
         v = z - dir.z * i,
-        w = y + 1.66 - dir.y * i + (sailing ? 0.43 : 0.19) * i;
+        w =
+          y +
+          1.66 -
+          dir.y * i +
+          (sailing ? 0.43 : glide ? 0.12 : swim ? 0.11 : 0.056) * i;
       if (
         w < ground(u, v) + 0.18 ||
         local.some((c) =>
@@ -207,22 +201,14 @@ const deep = new T.Color(0x064253);
 function launch() {
   if (swim) return;
   glide = !glide;
+  bank = 0;
   if (glide) {
     climb = null;
     vy = 0;
-    flight = 1.45;
-    say("Wind lift  ·  Steer with mouse  ·  G to fold");
-  }
-}
-function travel(dt) {
-  flight = max(0, flight - dt);
-  let speed = keys.KeyS ? 6 : keys.ShiftLeft ? 18 : 12;
-  x -= sin(yaw) * speed * dt;
-  z -= cos(yaw) * speed * dt;
-  y += dt * (flight > 0 ? 8 : min(-0.66, -1.1 + pitch * 5));
-  if (y <= max(-1, ground(x, z))) {
-    glide = false;
-    y = max(-1, ground(x, z));
+    flight = 1.1;
+    vertical = 8;
+    bank = 0;
+    say("Space Rise · C Dive · A D Bank · G Fold");
   }
 }
 const targets = ["Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
@@ -240,7 +226,8 @@ function action() {
   for (let c of chunks.values()) {
     if (hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z) > 72) continue;
     for (let o of tool === 3 ? c.objects : c.actors) {
-      if (o.gone || (tool === 3 ? !o.h : !targets.includes(o.name))) continue;
+      if (o.down || o.gone || (tool === 3 ? !o.h : !targets.includes(o.name)))
+        continue;
       let dx = o.x - x,
         dz = o.z - z,
         d = hypot(dx, dz);
@@ -252,7 +239,7 @@ function action() {
         if (
           range < best &&
           range < 46 &&
-          ray.distanceToPoint(p) < 0.77 &&
+          ray.distanceToPoint(p) < (o.name === "Gull" ? 1.25 : 0.77) &&
           ray.direction.dot(p.clone().sub(cam.position)) > 0
         ) {
           best = range;
@@ -288,13 +275,13 @@ function action() {
   if (tool === 3) {
     hit.cuts = (hit.cuts || 0) + 1;
     if (hit.cuts < 3) return say("Chopping  ·  " + hit.cuts + "/3");
-    gather(hit, "Timber", 3);
-  } else gather(hit, "Provisions");
+    fell(hit);
+  } else wound(hit, 1);
 }
 function animateItems(dt) {
   swing = max(0, swing - dt * 4);
   for (let b of [...bolts]) {
-    let step = min(b.left, dt * 34);
+    let step = min(b.left, dt * 48);
     b.left -= step;
     b.m.position.addScaledVector(b.dir, step);
     let p = b.m.position;
@@ -303,9 +290,9 @@ function animateItems(dt) {
         !b.left &&
         b.hit &&
         !b.hit.gone &&
-        hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.45
+        (b.hit.name === "Gull" || hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.85)
       )
-        gather(b.hit, "Provisions");
+        wound(b.hit, 2);
       remove(b.m);
       b.m.material.dispose();
       bolts.splice(bolts.indexOf(b), 1);

@@ -1,0 +1,392 @@
+const logs = [],
+  pieces = [],
+  plans = ["Foundation", "Wall", "Window", "Doorway", "Gable roof", "Pillar"];
+let carried = null,
+  design = false,
+  plan = 0,
+  turn = 0,
+  preview = null,
+  cachePlan = "";
+const wood = 0x663f2c;
+function fell(o) {
+  harvested.add(o.id);
+  erase(o);
+  found.add(o.name);
+  for (let i = -1; i <= 1; i++) {
+    let u = o.x + i * 0.49,
+      v = o.z;
+    ring(0, -0.96, 0, 0.178, 1.92, 0.17, 0x71442d, 9);
+    ring(0, 0.96, 0, 0.17, 0.002, 0, 0xe3aa6b, 9);
+    ring(0, -0.96, 0, 0.178, -0.002, 0, 0xd39858, 9);
+    for (let j of [-1, 1])
+      ring(0, j * 0.57, 0, 0.181, 0.067, 0.181, 0xb68756, 9);
+    let m = mesh();
+    m.rotation.x = PI / 2;
+    m.position.set(u, ground(u, v) + 0.2, v);
+    scene.add(m);
+    logs.push(m);
+  }
+  if (logs.length > 90) remove(logs.shift());
+  say("Three logs · E Lift · P Process · X Set down");
+}
+function closestLog() {
+  return logs.find(
+    (m) =>
+      hypot(x - m.position.x, z - m.position.z) < 2.9 &&
+      abs(y - m.position.y) < 2,
+  );
+}
+function carry(m) {
+  logs.splice(logs.indexOf(m), 1);
+  carried = m;
+  tool = 0;
+  say("Carrying a log · P Process · X Set down");
+}
+function setDown() {
+  if (!carried) return;
+  let u = x - 1.3 * sin(yaw),
+    v = z - 1.3 * cos(yaw);
+  if (ground(u, v) < 0.2) return say("Set down on land");
+  carried.position.set(u, ground(u, v) + 0.21, v);
+  carried.rotation.set(PI / 2, yaw, 0, "YXZ");
+  logs.push(carried);
+  carried = null;
+}
+function processLog() {
+  if (!carried) return say("Lift a log with E first");
+  remove(carried);
+  carried = null;
+  bag.Timber += 3;
+  journal();
+  say("+3 timber · N Lodge · K Free build");
+}
+function segment(kind, k) {
+  let wall = k === 3 ? 0xe1b884 : k === 2 ? 0xa9bbc0 : 0xe9cda6;
+  if (!kind) {
+    box(0, -3.3, 0, 3, 3.22, 3, 0x7f7877);
+    for (let i = 0; i < 10; i++)
+      box(
+        0,
+        -0.09,
+        -1.35 + 0.3 * i,
+        3,
+        0.09,
+        0.295,
+        i % 2 ? 0xa9754d : 0x986941,
+      );
+  } else if (kind === 4) {
+    for (let s of [-1, 1]) {
+      let a = [1.57 * s, 2.77, -1.58],
+        b = [1.57 * s, 2.77, 1.58],
+        c = [0, 4.22, 1.58],
+        d = [0, 4.22, -1.58];
+      let tile = [0x944632, 0x364457, 0xdfedf4, 0xba7135][k];
+      tri(a, b, c, tile);
+      tri(a, c, d, tile);
+      tri(
+        [-1.49, 2.8, s * 1.49],
+        [1.49, 2.8, s * 1.49],
+        [0, 4.2, s * 1.49],
+        wood,
+      );
+      for (let j = 0; j < 7; j++)
+        box(
+          s * (j + 0.5) * 0.223,
+          4.143 - 0.207 * j,
+          0,
+          0.24,
+          0.082,
+          3.2,
+          tile + 0x090704,
+        );
+    }
+  } else if (kind === 5) {
+    box(0, 0, 0, 0.21, 2.8, 0.21, wood);
+  } else {
+    for (let s of [-1, 1]) {
+      box(1.425 * s, 0, 0, 0.15, 2.8, 0.17, wood);
+      box(1.055 * s, 0, 0, 0.59, 2.71, 0.12, wall);
+      box(0.72 * s, 0, 0, 0.088, 2.7, 0.17, wood);
+    }
+    box(0, 2.68, 0, 3, 0.12, 0.19, wood);
+    box(0, 2.25, 0, 1.46, 0.43, 0.13, wall);
+    box(0, 2.19, 0, 1.49, 0.083, 0.18, wood);
+    if (kind !== 3) box(0, 0, 0, 1.49, kind === 1 ? 2.23 : 0.86, 0.13, wall);
+    if (kind === 2) {
+      box(0, 0.85, 0, 1.6, 0.105, 0.27, wood);
+      box(0, 0.95, 0, 0.046, 1.27, 0.1, wood);
+      box(0, 1.56, 0, 1.4, 0.046, 0.09, wood);
+    }
+  }
+}
+function drawHouse(u, w, v, name, k) {
+  let start = pos.length;
+  function place(kind, angle) {
+    let at = pos.length;
+    segment(kind, k);
+    for (let i = at; i < pos.length; i += 3) {
+      let a = pos[i],
+        b = pos[i + 2] + 1.5;
+      pos[i] = a * cos(angle) + b * sin(angle);
+      pos[i + 2] = b * cos(angle) - a * sin(angle);
+    }
+  }
+  for (let j = 0; j < 4; j++)
+    place(j === 0 ? 3 : j === 2 ? 1 : 2, (j * PI) / 2);
+  segment(0, k);
+  if (name === "Star archive") observatory(k);
+  else if (k === 2) snowLodge();
+  else if (k === 3) {
+    box(0, 2.75, 0, 3.37, 0.19, 3.37, 0xc17c47);
+    round(0, 2.96, 0, 1.17, 1.13, 1.17, 0x318888, 12);
+    for (let i of [-1, 1])
+      for (let s of [-1, 1])
+        ring(i * 1.4, 2.79, s * 1.4, 0.174, 0.67, 0.092, 0xf5daa3);
+  } else {
+    segment(4, k);
+    if (k === 1) {
+      for (let side of [-1, 1]) {
+        box(side * 1.62, 2.47, 0, 0.63, 0.12, 3.41, wood);
+        for (let j = -3; j <= 3; j++)
+          box(side * 1.88, 2.51, j * 0.49, 0.081, 0.58, 0.08, wood);
+        box(side * 1.88, 3.08, 0, 0.089, 0.092, 3.45, wood);
+      }
+    }
+    box(-0.8, 2.86, -0.87, 0.42, 1.55, 0.42, 0x887568);
+    box(-0.8, 4.39, -0.87, 0.53, 0.133, 0.53, wood);
+  }
+  if (name === "Guild hall") {
+    for (let j = 0; j < 3; j++) {
+      box(0, 0.33 + j * 0.58, -1.23, 2.59, 0.094, 0.36, wood);
+      for (let i = 0; i < 11; i++)
+        box(
+          -1.11 + i * 0.215,
+          0.425 + j * 0.58,
+          -1.24,
+          0.19,
+          0.3 + hash(i, j) * 0.16,
+          0.24,
+          [0x69373a, 0x25535d, 0xaf7035][(i + j) % 3],
+        );
+    }
+  } else if (name !== "Star archive") {
+    box(-0.94, 0, -0.31, 0.78, 0.34, 1.84, wood);
+    box(-0.94, 0.34, -0.31, 0.77, 0.13, 1.81, realms[k][2]);
+    box(-0.94, 0.47, -0.92, 0.66, 0.083, 0.44, 0xffddb4);
+    box(0.99, 0, -0.96, 0.68, 0.76, 0.62, wood);
+    ring(0.99, 0.76, -0.96, 0.057, 0.27, 0.055, 0xffdf96);
+    oval(0.99, 1.08, -0.96, 0.047, 0.093, 0.05, 0xff8021);
+  }
+  for (let i = start; i < pos.length; i += 3) {
+    pos[i] = u + pos[i] * 1.35;
+    pos[i + 1] += w;
+    pos[i + 2] = v + pos[i + 2] * 1.35;
+  }
+  for (let step = 0; step < 7; step++) {
+    let d = 2.14 + 0.26 * step,
+      y = mix(ground(u, v + d), w, min(1, (3.86 - d) / 1.76));
+    box(u, y - 0.83, v + d, 1.95, 0.832, 0.265, step % 2 ? 0x885535 : 0x815338);
+  }
+}
+function deck(u, v) {
+  let h = ground(u, v);
+  for (let s of [-1, 1])
+    for (let j of [-1, 1]) h = max(h, ground(u + s * 2, v + j * 2));
+  return h + 0.064;
+}
+function walkSurface(u, v, local) {
+  let h = ground(u, v);
+  for (let c of local)
+    for (let o of c.objects) {
+      if (o.open) {
+        let a = abs(u - o.x),
+          b = v - o.z;
+        if (a < 2.1 && abs(b) < 2.1) h = max(h, o.deck);
+        else if (a < 1.01 && b >= 2.1 && b < 3.86)
+          h = mix(h, o.deck, (3.86 - b) / 1.76);
+      }
+    }
+  for (let p of pieces)
+    if (!p.kind && abs(u - p.x) <= 1.51 && abs(v - p.z) <= 1.51)
+      h = max(h, p.y);
+  return h;
+}
+function blocked(u, v, o) {
+  let a = abs(u - o.x),
+    b = v - o.z;
+  return (
+    (abs(a - 2.025) < 0.23 && abs(b) < 2.22) ||
+    (a < 2.18 && (abs(b + 2.025) < 0.23 || (abs(b - 2.025) < 0.23 && a > 0.75)))
+  );
+}
+function solidPiece(u, v) {
+  return pieces.some((p) => {
+    if (![1, 2, 3, 5].includes(p.kind) || y >= p.y + 2.8) return false;
+    let a = abs(u - p.x),
+      b = abs(v - p.z);
+    if (p.turn % 2) [a, b] = [b, a];
+    return (
+      b < 0.24 && a < (p.kind === 5 ? 0.24 : 1.55) && (p.kind !== 3 || a > 0.52)
+    );
+  });
+}
+function proposal() {
+  let a = x - 3.1 * sin(yaw),
+    b = z - 3.1 * cos(yaw),
+    u = 3 * Math.round(a / 3),
+    v = 3 * Math.round(b / 3),
+    h = ground(u, v);
+  let base = pieces.find((p) => p.kind === 0 && p.x === u && p.z === v);
+  let beside = pieces.find(
+    (p) => p.kind === 0 && abs(p.x - u) + abs(p.z - v) === 3,
+  );
+  let w = base?.y ?? beside?.y ?? deck(u, v) + 0.035;
+  let valid = plan === 0 ? !base && h > 0 && abs(h - w) < 1.25 : !!base;
+  if (plan > 0 && plan < 4) {
+    u += 1.5 * Math.round(sin((turn * PI) / 2));
+    v += 1.5 * Math.round(cos((turn * PI) / 2));
+  }
+  if (
+    pieces.some(
+      (p) =>
+        p.x === u &&
+        p.z === v &&
+        (p.kind === plan || (p.kind > 0 && p.kind < 4 && plan > 0 && plan < 4)),
+    )
+  )
+    valid = false;
+  if (!plan) {
+    for (let c of chunks.values())
+      if (
+        c.objects.some(
+          (o) => o.r && !o.gone && hypot(o.x - u, o.z - v) < o.r + 1.6,
+        )
+      )
+        valid = false;
+    if (builds.some((o) => hypot(o.x - u, o.z - v) < o.r + 1.6)) valid = false;
+  }
+  return { x: u, y: w, z: v, turn, kind: plan, valid };
+}
+function createPart(p, ghost) {
+  segment(p.kind, province(p.x, p.z));
+  let m = mesh(
+    ghost
+      ? new T.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0.48,
+          depthWrite: false,
+          side: T.DoubleSide,
+          color: p.valid ? 0x71ffba : 0xff625a,
+        })
+      : mat,
+  );
+  m.position.set(p.x, p.y, p.z);
+  m.rotation.y = (p.turn * PI) / 2;
+  m.castShadow = !ghost;
+  scene.add(m);
+  return m;
+}
+function updateCraft() {
+  if (carried) {
+    carried.position.set(x + cos(yaw) * 0.42, y + 1.03, z - sin(yaw) * 0.42);
+    carried.rotation.set(PI / 2, yaw, 0, "YXZ");
+  }
+  let p = design ? proposal() : null,
+    key = JSON.stringify(p);
+  if (key !== cachePlan) {
+    cachePlan = key;
+    if (preview) {
+      remove(preview);
+      preview.material.dispose();
+      preview = null;
+    }
+    if (p) preview = createPart(p, true);
+  }
+  if (design)
+    hint.textContent =
+      plans[plan] +
+      " · " +
+      bag.Timber +
+      " timber · [ ] Piece · R Rotate · Click Place · U Undo · K Exit";
+  else if (carried) hint.textContent = "P Process log · X Set down";
+  else if (closestLog()) hint.textContent = "E Lift log";
+}
+function buildPart() {
+  let p = proposal();
+  if (!p.valid)
+    return say(
+      plan
+        ? "Aim at a free edge of a foundation"
+        : "Try a clear patch of flat land",
+    );
+  if (!bag.Timber) return say("Process logs for timber first");
+  if (pieces.length >= 180) return say("Construction limit reached");
+  p.m = createPart(p, false);
+  pieces.push(p);
+  bag.Timber--;
+  journal();
+  renderer.shadowMap.needsUpdate = true;
+}
+function undoPart() {
+  let o = pieces.at(-1);
+  if (!o || hypot(o.x - x, o.z - z) > 10)
+    return say("Move closer to the last piece");
+  remove(pieces.pop().m);
+  bag.Timber++;
+  journal();
+  renderer.shadowMap.needsUpdate = true;
+}
+function observatory(k) {
+  const metal = 0xba8645;
+  box(0, 2.77, 0, 3.38, 0.22, 3.38, 0x354654);
+  ring(0, 2.94, 0, 1.42, 0.97, 1.21, 0x8c8173, 12);
+  ring(0, 3.88, 0, 1.36, 0.15, 1.36, metal, 12);
+  round(0, 4.05, 0, 1.28, 1.04, 1.28, 0x285465, 12);
+  ring(0, 4.91, 0, 0.24, 0.63, 0.079, metal);
+  for (let i = 0; i < 8; i++) {
+    let a = (i * PI) / 4;
+    box(1.29 * sin(a), 3.29, 1.29 * cos(a), 0.18, 0.43, 0.18, 0xffd480);
+  }
+  ring(0, 0, -0.79, 0.396, 0.89, 0.26, wood);
+  ring(0, 0.88, -0.79, 0.54, 0.11, 0.54, metal);
+  round(0, 1.36, -0.79, 0.33, 0.33, 0.33, 0x36c0d0, 12);
+  for (let i = 0; i < 24; i++) {
+    let a = (i * PI) / 12;
+    oval(
+      0.53 * cos(a),
+      1.36 + 0.55 * sin(a),
+      -0.79,
+      0.074,
+      0.098,
+      0.064,
+      metal,
+    );
+  }
+}
+function snowLodge() {
+  for (let side of [-1, 1]) {
+    let a = [side * 2.03, 1.95, -1.86],
+      b = [side * 2.03, 1.95, 1.86],
+      c = [0, 5.6, 1.86],
+      d = [0, 5.6, -1.86];
+    tri(a, b, c, 0xd7e9ef);
+    tri(a, c, d, 0xf4ffff);
+    tri(
+      [-1.59, 2.72, side * 1.52],
+      [1.59, 2.72, side * 1.52],
+      [0, 5.6, side * 1.52],
+      0x534135,
+    );
+    box(0, 3.23, side * 1.56, 0.54, 0.82, 0.09, 0xffcb71);
+    for (let j = 0; j < 10; j++)
+      box(
+        side * (j + 0.48) * 0.2,
+        5.48 - j * 0.365,
+        0,
+        0.23,
+        0.119,
+        3.84,
+        0xd3e0e9,
+      );
+  }
+}

@@ -165,6 +165,7 @@ function cycle(dt) {
   seasonTint.value = [0, 0.18, 0.72, 1][day % 4];
 }
 function rest() {
+  energy = 100;
   if (hours >= 7) day++;
   hours = 7;
   cycle(0);
@@ -188,7 +189,7 @@ function survey() {
   for (let c of chunks.values())
     for (let o of c.objects)
       if (o.door && hypot(x - o.x, z - o.z) < 46)
-        places.set(o.id, { x: o.x, z: o.z, keep: o.keep });
+        places.set(o.id, { x: o.x, z: o.z, keep: o.keep, cave: o.cave });
 }
 function chart() {
   const s = 16 / mapScale,
@@ -228,7 +229,7 @@ function chart() {
     c.textAlign = "center";
     c.fillText(symbol, ((o.x - x) * s) / 8, ((o.z - z) * s) / 8 + 5);
   }
-  for (let o of places.values()) marker(o, o.keep ? "♜" : "⌂");
+  for (let o of places.values()) marker(o, o.keep ? "♜" : o.cave ? "◆" : "⌂");
   for (let o of builds) marker(o, o.mine ? "◆" : "⌂");
   c.rotate(-yaw);
   c.fillStyle = "#ffae54";
@@ -253,7 +254,7 @@ function chart() {
   );
   c.font = "16px system-ui";
   c.fillText(
-    "♜ Keep    ⌂ Settlement    ◆ Mine      + / − Zoom     M Close",
+    "♜ Keep    ⌂ Settlement    ◆ Cave / mine      + / − Zoom     M Close",
     26,
     537,
   );
@@ -317,6 +318,12 @@ function rebuild() {
   if (roomMesh) {
     room.remove(roomMesh);
     roomMesh.geometry.dispose();
+  }
+  if (inside.cave) {
+    crystalRoom();
+    roomMesh = mesh();
+    room.add(roomMesh);
+    return;
   }
   const wood = 0x663723,
     gilt = 0xe7b556,
@@ -479,6 +486,7 @@ function roomFrame(dt) {
     roomX = u;
     roomZ = v;
   }
+  torch.color.set(inside.cave ? 0x65eaff : 0xffbf73);
   torch.position.set(roomX, 2.28, roomZ);
   eye.aspect = cam.aspect;
   eye.updateProjectionMatrix();
@@ -487,7 +495,11 @@ function roomFrame(dt) {
   north.textContent = inside.name;
   hint.textContent =
     "E Exit  ·  " +
-    (inside.mine ? "R / Click Excavate" : "T Rest until morning");
+    (inside.cave
+      ? "F Inspect relic"
+      : inside.mine
+        ? "R / Click Excavate"
+        : "T Rest until morning");
   if (t > until) msg.textContent = "";
   renderer.render(room, eye);
 }
@@ -516,7 +528,7 @@ function construct(kind) {
     )
       return say("Find a clearing");
   if (builds.length >= 64) return say("Building limit reached");
-  if (hut) house(u, w, v);
+  if (hut) drawHouse(u, deck(u, v), v, "Trail lodge", province(u, v));
   else if (mine) {
     box(u, w + 0.035, v, 1.8, 0.07, 1.8, 0x251d1d);
     for (let j of [-1, 1]) {
@@ -549,6 +561,8 @@ function construct(kind) {
     name: hut ? "Trail lodge" : mine ? "Mine" : "Firepit",
     mine,
     door: hut || mine,
+    open: hut,
+    deck: deck(u, v),
     region: province(u, v),
     cells: mine ? new Set(["0,0"]) : null,
     m,

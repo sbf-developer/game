@@ -52,7 +52,11 @@
     swing = 0;
     use();
   }
-  test(tree.gone && bag.Timber === 3, "axe");
+  test(tree.gone && logs.length === 3 && bag.Timber === 0, "axe");
+  interact();
+  test(carried, "lift");
+  processLog();
+  test(bag.Timber === 3, "process");
   let deer = chunks.get("-1,0").actors.find((o) => o.name === "Stag");
   x = deer.x;
   z = deer.z + 1.4;
@@ -60,7 +64,15 @@
   tool = 4;
   swing = 0;
   use();
-  test(deer.gone && bag.Provisions === 1, "sword");
+  test(!deer.gone && deer.hp === 2, "first hit");
+  for (let i = 0; i < 2; i++) {
+    swing = 0;
+    use();
+  }
+  test(deer.down && deer.body.visible, "downed");
+  near = deer;
+  interact();
+  test(deer.gone && bag.Provisions === 6, "collect");
   tool = 5;
   swing = 0;
   cameraView([]);

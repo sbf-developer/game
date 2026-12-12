@@ -38,7 +38,7 @@ void main(){
  c=mix(c,vec3(.74,.87,.91),.54*pow(1.-abs(d.y),4.));
  c+=vec3(1.,.84,.56)*(.16+glint)*smoothstep(.85-glint*.14,1.1,wave);
  if(cameraPosition.y<0.)c=mix(vec3(.02,.23,.33),vec3(.49,.95,.89),smoothstep(.24,1.22,wave*d.y+.26*d.y));
- gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(1.,.9,.78),smoothstep(25.,cameraPosition.y<0.?46.:195.,distance(p,cameraPosition))),1.);
+ gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(1.,.9,.78),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
 const landscape = mat.clone();
@@ -53,6 +53,10 @@ landscape.onBeforeCompile = (s) => {
       "#include <begin_vertex>",
       "#include <begin_vertex>\nloc=position;",
     );
+  s.vertexShader = s.vertexShader.replace(
+    "#include <fog_vertex>",
+    "#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth=mix(vFogDepth,length(position.xz-cameraPosition.xz)*1.32,smoothstep(12.,50.,cameraPosition.y));\n#endif",
+  );
   s.fragmentShader =
     field +
     "uniform float season;uniform float clock; uniform vec2 trunk; varying vec3 loc;\n" +
@@ -161,98 +165,6 @@ function maple(x, y, z, h, c) {
       c + i * 0x020401 + 0x091004,
     );
   }
-}
-function house(x, y, z) {
-  let style = floor(hash(x, z) * 3),
-    wall = [0xedd3a6, 0xc0ad96, 0xf5dfb9][style],
-    roof = [0x874737, 0x3c5262, 0x576854][style],
-    wood = 0x5c382c;
-  const kingdom = province(x, z);
-  if (kingdom === 3) {
-    box(x, y - 2, z, 4, 5.6, 4, 0xe0b476);
-    box(x, y + 3.46, z, 4.32, 0.23, 4.32, 0xad6d43);
-    round(x, y + 3.61, z, 1.56, 1.34, 1.56, 0x428386, 12);
-    ring(x, y + 4.9, z, 0.12, 0.57, 0, 0xd39837);
-    for (let s of [-1, 1]) {
-      for (let i of [-1, 1])
-        box(x + s * 1.91, y - 1.6, z + i * 1.91, 0.37, 5.63, 0.37, 0xf6d8a4);
-      for (let i of [-1, 0, 1]) {
-        box(x + s * 2.035, y + 1, z + i * 1.14, 0.08, 1.43, 0.5, 0x304c56);
-        box(x + s * 2.087, y + 2.42, z + i * 1.14, 0.21, 0.096, 0.68, 0x985e35);
-      }
-    }
-    box(x, y - 0.8, z + 2.1, 1.38, 3.2, 0.19, wood);
-    box(x, y + 2.45, z + 2.34, 2.67, 0.17, 1.02, 0xc35327);
-    return;
-  }
-  if (kingdom === 2) {
-    wall = 0x9ca9aa;
-    roof = 0xdce7ec;
-  }
-  if (kingdom === 1) {
-    wall = 0xc59367;
-    roof = 0x394857;
-  }
-  let e = y + (style === 1 ? 4.65 : 3),
-    top = e + 2.35;
-  box(x, y - 2, z, 4, e - y + 2, 4, wall);
-  box(x, y - 1.6, z, 4.15, 2.1, 4.15, 0x79716c);
-  for (let s of [-1, 1]) {
-    let a = [x + 2.55 * s, e - 0.28, z - 2.52],
-      b = [x + 2.55 * s, e - 0.28, z + 2.52],
-      d = [x, top, z - 2.52],
-      f = [x, top, z + 2.52];
-    tri(a, b, d, roof);
-    tri(b, d, f, roof);
-    tri(
-      [x - 2, e, z + s * 2],
-      [x + 2, e, z + s * 2],
-      [x, top, z + s * 2],
-      wood,
-    );
-    for (let k of [-1, 1]) {
-      box(x + s * 1.96, y - 0.5, z + k * 1.96, 0.21, e - y + 0.52, 0.21, wood);
-      for (let level of style === 1 ? [1, 3] : [1]) {
-        for (let side of [true, false]) {
-          let u = x + (side ? s * 2.04 : s * 1.22),
-            v = z + (side ? k * 1.22 : k * 2.04);
-          function panel(w, h, off, c) {
-            box(
-              u,
-              y + level + (1.1 - h) / 2,
-              v,
-              side ? off : w,
-              h,
-              side ? w : off,
-              c,
-            );
-          }
-          panel(0.84, 1.17, 0.12, wood);
-          panel(0.64, 0.95, 0.16, 0xffcf81);
-          panel(0.055, 0.95, 0.19, wood);
-          panel(0.65, 0.07, 0.19, wood);
-        }
-      }
-    }
-    for (let i = 0; i < 8; i++)
-      box(
-        x + s * (i + 0.48) * 0.318,
-        top - (i + 0.55) * 0.329,
-        z,
-        0.36,
-        0.115,
-        5.15,
-        kingdom === 2 ? 0xf8faff : roof + 0x101010,
-      );
-  }
-  for (let w of [e - 0.19, y + 0.48, ...(style === 1 ? [y + 2.55] : [])])
-    box(x, w, z, 4.24, 0.17, 4.24, wood);
-  box(x, y - 0.8, z + 2.11, 1.02, 3, 0.18, wood);
-  box(x, y + 2.25, z + 2.4, 1.56, 0.14, 1.05, roof);
-  for (let j of [-1, 1])
-    box(x + j * 0.65, y - 0.8, z + 2.75, 0.11, 3.05, 0.11, wood);
-  box(x + 1.15, e - 0.45, z - 0.9, 0.53, 2.96, 0.56, 0x867369);
-  box(x + 1.15, e + 2.45, z - 0.9, 0.71, 0.22, 0.71, wood);
 }
 function makeAnimal(name) {
   let dark = 0x251e22,
@@ -400,11 +312,13 @@ function animatedMaterial(name) {
       ? "transformed.y+=abs(position.x)*sin(beat*" +
         (name === "Gull" ? "5." : "21.") +
         ")*.51;"
-      : name === "Reef fish"
-        ? "transformed.x+=sin(beat*9.+position.z*5.)*max(.0,-position.z)*.35;"
-        : "transformed.z+=sin(beat*4.8)*sign(position.x)*sign(position.z+.01)*max(0.," +
-          (name === "Stag" ? ".71" : ".49") +
-          "-position.y)*.27;";
+      : oceanLife.includes(name)
+        ? "transformed.y+=sin(beat*2.7+position.z*2.)*abs(position.x)*.18;"
+        : name === "Reef fish"
+          ? "transformed.x+=sin(beat*9.+position.z*5.)*max(.0,-position.z)*.35;"
+          : "transformed.z+=sin(beat*4.8)*sign(position.x)*sign(position.z+.01)*max(0.," +
+            (name === "Stag" ? ".71" : ".49") +
+            "-position.y)*.27;";
   m.customProgramCacheKey = () => motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;

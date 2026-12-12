@@ -104,6 +104,7 @@ function journal() {
     [...found].join("<br>") +
     (found.size >= 12 ? "<br>✦ Atlas complete" : "");
 }
+let shelter = null;
 function interact() {
   if (inside) return leave();
   if (sailing) return board();
@@ -113,6 +114,8 @@ function interact() {
     return;
   }
   if (glide) return;
+  if (carried) return setDown();
+  if (closestLog()) return carry(closestLog());
   let dropped = nearbyDrop();
   if (dropped) return recover(dropped);
   if (!near || near.gone)
@@ -120,7 +123,18 @@ function interact() {
   let o = near;
   found.add(o.name);
   journal();
+  if (o.down) {
+    if (hypot(o.x - x, o.z - z) > 3) return say("Move closer to gather");
+    remains.delete(o.id);
+    gather(o, "Provisions", o.name === "Gull" ? 1 : 3);
+    return;
+  }
+  if (o.open) {
+    say("Walk through the south doorway · T to rest inside");
+    return;
+  }
   if (o.door) return enter(o);
+  if (o.name === "Berry bush") return gather(o, "Provisions", 2);
   if (o.name === "Market") return talk(o);
   if (o.h) {
     let d = hypot(x - o.x, z - o.z) || 1;
@@ -143,6 +157,9 @@ function interact() {
 }
 function use() {
   if (!atlas.hidden || sailing) return;
+  if (design) return buildPart();
+  if (carried) return processLog();
+  if (inside?.cave) return takeCrystal();
   if (inside) return inside.mine ? dig() : leave();
   if (!tool) return interact();
   if (swim || climb || glide) return;
@@ -252,9 +269,35 @@ onkeydown = (e) => {
   keys[k] = true;
   if (inside) {
     if (k === "Escape" || k === "KeyE") leave();
-    else if (k === "KeyT" && !inside.mine) rest();
+    else if (inside.cave && k === "KeyF") takeCrystal();
+    else if (k === "KeyT" && !inside.mine && !inside.cave) rest();
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
+  }
+  if (k === "KeyZ") return eat();
+  if (k === "KeyT" && shelter) return rest();
+  if (k === "KeyE" && shelter?.name === "Star archive") {
+    found.add("Star archive");
+    journal();
+    return say("Star chart · Seek the crystal arch near 57 W, 80 S");
+  }
+  if (k === "KeyP") return processLog();
+  if (carried && k === "KeyX") return setDown();
+  if (carried && (/Digit/.test(k) || ["KeyB", "KeyG", "KeyK"].includes(k)))
+    return say("P Process · X Set down");
+  if (k === "KeyK" && !climb && !glide && !sailing && !swim) {
+    design = !design;
+    return;
+  }
+  if (design) {
+    if (k === "BracketLeft" || k === "BracketRight")
+      plan =
+        (plan + (k === "BracketRight" ? 1 : plans.length - 1)) % plans.length;
+    if (k === "KeyR") turn = (turn + 1) % 4;
+    if (k === "KeyU") undoPart();
+    if (k === "KeyF") buildPart();
+    if (k === "Escape") design = false;
+    if (!["KeyV", "Space"].includes(k)) return;
   }
   if (k === "KeyB" && !glide && !climb) return board();
   if (sailing && !["KeyV", "KeyJ", "Escape", "KeyE"].includes(k)) return;
@@ -271,7 +314,10 @@ onkeydown = (e) => {
     book.hidden = !book.hidden;
   }
   if (k === "KeyV") third = !third;
-  if (k === "KeyG") launch();
+  if (k === "KeyG") {
+    if (shelter) return say("Step outside to glide");
+    launch();
+  }
   if (k === "KeyX") drop();
   if (/^Digit[1-6]$/.test(k)) {
     let n = +k.slice(-1) - 1;
@@ -291,7 +337,7 @@ function move(dt, local) {
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
   if (sailing) return sail(dt);
-  if (glide) return travel(dt);
+  if (glide) return steer(dt);
   if (climb) {
     orbit += s * dt * 1.95;
     x = climb.x + 0.74 * sin(orbit);
@@ -305,12 +351,19 @@ function move(dt, local) {
     return;
   }
   let speed =
-    ((swim ? 3.9 : keys.ShiftLeft ? 9 : 5) * dt) / max(1, hypot(f, s));
+    ((swim ? 3.9 : carried ? 3.5 : keys.ShiftLeft && energy >= 12 ? 9 : 5) *
+      dt) /
+    max(1, hypot(f, s));
   let u = x + speed * (s * cos(yaw) - f * sin(yaw)),
     v = z - speed * (f * cos(yaw) + s * sin(yaw));
   for (let c of local)
     for (let o of c.objects) {
       if (o.gone || !o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
+      if (o.open) {
+        if (blocked(u, z, o)) u = x;
+        if (blocked(x, v, o)) v = z;
+        continue;
+      }
       if (o.door && !o.mine) {
         let dx = u - o.x,
           dz = v - o.z,
@@ -328,11 +381,14 @@ function move(dt, local) {
         v = o.z + ((v - o.z) * r) / d;
       }
     }
-  if (y <= ground(x, z) + 0.06 && vy <= 0 && !swim)
-    y = max(y - 0.36, ground(u, v));
+  if (solidPiece(u, z)) u = x;
+  if (solidPiece(x, v)) v = z;
+  let nextFloor = walkSurface(u, v, local);
+  if (y <= walkSurface(x, z, local) + 0.06 && vy <= 0 && !swim)
+    y = max(y - 0.1, nextFloor);
   x = u;
   z = v;
-  let g = ground(x, z);
+  let g = nextFloor;
   if (g < -1.03 && y <= -0.99 && vy <= 0) {
     swim = true;
     vy = 0;
@@ -357,19 +413,20 @@ function wildlife(c, dt) {
       continue;
     }
     o.body.visible = true;
-    if (o.name === "Reef fish") {
+    if (wildlifeState(o, dt)) continue;
+    if (o.name === "Reef fish" || oceanLife.includes(o.name)) {
       let angle = t * 0.61 + o.phase;
       o.x = o.ox + 3 * sin(angle);
       o.z = o.oz + 3 * cos(angle);
       o.y = ground(o.x, o.z);
-      o.body.visible = o.y < -1;
+      o.body.visible = o.y < -1.3 && y < 1.5;
       o.body.position.set(o.x, o.y * 0.46, o.z);
       o.body.rotation.y = angle + PI / 2;
       continue;
     }
     if (o.name === "Wayfarer") {
       if (o.wait > t) {
-        o.body.rotation.y = Math.atan2(x - o.x, z - o.z);
+        o.body.rotation.y = PI + Math.atan2(x - o.x, z - o.z);
         continue;
       }
       if (!o.next || t >= o.next) {
@@ -390,7 +447,7 @@ function wildlife(c, dt) {
           o.x = u;
           o.z = v;
         }
-        o.body.rotation.y = Math.atan2(dx, dz);
+        o.body.rotation.y = PI + Math.atan2(dx, dz);
       }
       o.y = ground(o.x, o.z);
       o.body.position.set(o.x, o.y, o.z);
@@ -398,11 +455,23 @@ function wildlife(c, dt) {
     }
     let bird = o.name === "Gull",
       fly = o.name === "Butterfly",
-      p = t * (bird ? 0.45 : fly ? 1.3 : 0.21) + o.phase,
+      p =
+        t * (bird ? 0.45 : fly ? 1.3 : 0.21) +
+        o.phase +
+        (fly ? 0 : 0.32 * sin(t * 0.58 + o.phase)),
       r = bird ? 10 : fly ? 1.4 : 2;
     let u = o.ox + r * sin(p),
       v = o.oz + r * cos(p),
       g = ground(u, v);
+    if (
+      !fly &&
+      !bird &&
+      o.placed &&
+      c.objects.some(
+        (m) => m.r && !m.gone && hypot(m.x - u, m.z - v) < m.r + 0.3,
+      )
+    )
+      continue;
     if (g > 0.1 || bird || fly || !o.placed) {
       if (g <= 0.1 && !bird && !fly) {
         u = o.ox;
@@ -463,12 +532,25 @@ function frame(now) {
     for (let i = 0; i < n; i++) move(dt / n, local);
     survey();
   }
+  shelter = null;
+  for (let c of local)
+    for (let o of c.objects)
+      if (
+        o.open &&
+        abs(o.x - x) < 1.9 &&
+        abs(o.z - z) < 1.9 &&
+        y < o.deck + 2.7
+      )
+        shelter = o;
+  if (active) metabolism(dt);
   traffic(dt);
   burn(dt);
   for (let p of plants) p.m.scale.setScalar(min(1, 0.05 + (t - p.born) * 0.18));
   animateItems(dt);
   cameraView(local);
   cycle(active ? dt : 0);
+  cloudsNear();
+  cascade();
   sky.position.copy(cam.position);
   sea.position.set(x, 0, z);
   if (active) {
@@ -482,13 +564,15 @@ function frame(now) {
           d = hypot(dx, dz),
           dot = -(dx * sin(yaw) + dz * cos(yaw)) / (d || 1);
         let score =
-          (o.name === "Wayfarer" && d < 3
-            ? -3
-            : o.door
-              ? -2
-              : o.h
-                ? -1.35
-                : 0) +
+          (o.down && d < 3
+            ? -6
+            : o.name === "Wayfarer" && d < 3
+              ? -3
+              : o.door
+                ? -2
+                : o.h
+                  ? -1.35
+                  : 0) +
           d * (1.3 - dot) +
           (o.h || o.body || o.r > 2 ? 0 : 1);
         if (
@@ -516,7 +600,7 @@ function frame(now) {
     hint.textContent = climb
       ? "W S Climb · A D Circle · Space Leap · G Glide"
       : glide
-        ? "G Fold wings · Shift Accelerate"
+        ? "Space Rise · C Dive · A D Bank · " + Math.round(y) + " m"
         : dropped
           ? "E Recover " + tools[dropped.k]
           : swim
@@ -532,6 +616,16 @@ function frame(now) {
     else if (swim) hint.textContent += " · B Boat";
     else if (!near && !climb && !glide && !dropped)
       hint.textContent = "M Map · H Guide";
+    if (near?.down) hint.textContent = "E Gather · " + near.name;
+    if (near?.open)
+      hint.textContent = "Walk through the south door · " + near.name;
+    if (shelter)
+      hint.textContent =
+        shelter.name +
+        " · T Rest" +
+        (shelter.name === "Star archive" ? " · E Read chart" : "");
+    if (swim || climb || glide) design = false;
+    updateCraft();
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
@@ -539,7 +633,7 @@ function frame(now) {
       ] +
       "　 ◇　 " +
       (swim
-        ? "The Glass Sea"
+        ? waterName()
         : y > 19
           ? "Frostspires"
           : y < 1

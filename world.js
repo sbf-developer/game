@@ -70,7 +70,7 @@ function height(x, z) {
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  return (gridY[slot] = sampleHeight(x, z));
+  return (gridY[slot] = sculpt(x, z, sampleHeight(x, z)));
 }
 function sampleHeight(x, z) {
   let coast =
@@ -241,15 +241,23 @@ function chunk(a, b) {
         continue;
       let name = keep
         ? realms[k][0] + " Keep"
-        : u === 6
-          ? "Hearth inn"
-          : u === 24
-            ? "Guild hall"
-            : "Weaver’s cottage";
+        : u === 25 || u === 15
+          ? "Star archive"
+          : u === 6
+            ? "Hearth inn"
+            : u === 24
+              ? "Guild hall"
+              : "Weaver’s cottage";
       if (keep) citadel(x, y, z, k);
-      else house(x, y, z);
+      else drawHouse(x, deck(x, z), z, name, k);
       add(name, x, z, keep ? 5.15 : 2.74);
-      Object.assign(objects.at(-1), { door: true, keep, region: k });
+      Object.assign(objects.at(-1), {
+        door: true,
+        keep,
+        region: k,
+        open: !keep,
+        deck: deck(x, z),
+      });
     }
     if (capital && objects.length && ground(X + 16, Z + 25) > 0) {
       stall(X + 16, ground(X + 16, Z + 25), Z + 25, k);
@@ -257,6 +265,15 @@ function chunk(a, b) {
     }
   }
   const full = objects.length > 0;
+  let [du, dv] = basin(X + 7, Z + 16);
+  if (du === 7 && dv === 16) {
+    let u = X + 7,
+      v = Z + 16,
+      w = ground(u, v);
+    grotto(u, w, v);
+    add("Tide grotto", u, v, 1.96);
+    Object.assign(objects.at(-1), { door: true, cave: true });
+  }
   for (let i = 0; i < 26; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32,
@@ -295,6 +312,34 @@ function chunk(a, b) {
       Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
+  if (!full && k !== 2) {
+    for (let i = 0; i < 2; i++) {
+      let u = X + 7 + i * 14,
+        v = Z + 10 + i * 8,
+        w = ground(u, v);
+      if (
+        w < 0.9 ||
+        w > 16 ||
+        objects.some((o) => hypot(u - o.x, v - o.z) < 2.5)
+      )
+        continue;
+      let begin = pos.length;
+      round(u, w + 0.33, v, 0.62, 0.48, 0.54, 0x426842);
+      for (let j = 0; j < 12; j++)
+        oval(
+          u + 0.49 * cos(j * 2.4),
+          w + 0.44 + 0.15 * sin(j * 1.1),
+          v + 0.45 * sin(j * 2.4),
+          0.065,
+          0.069,
+          0.065,
+          0xcd3432,
+          5,
+        );
+      add("Berry bush", u, v);
+      Object.assign(objects.at(-1), { begin, end: pos.length });
+    }
+  }
   const detailStart = pos.length / 3;
   for (let i = 0; i < 380; i++) {
     let x = X + rand() * 32,
@@ -305,6 +350,7 @@ function chunk(a, b) {
       objects.some((o) => o.door && hypot(x - o.x, z - o.z) < o.r + 0.4)
     )
       continue;
+    if (y < -2 && i % 19 === 0) reef(x, y, z, i);
     if (y < -1.7 && i % 5 === 0) {
       for (let j = 0; j < 4; j++)
         tri(
@@ -354,7 +400,10 @@ function chunk(a, b) {
   scene.add(land);
   let actors = [];
   function spawn(name, x, z) {
-    let body = creature(name);
+    let body =
+      name === "Wayfarer"
+        ? villager(1 + floor(hash(floor(x * 2), floor(z)) * 4))
+        : creature(name);
     scene.add(body);
     actors.push({
       id: a + "," + b + ":animal" + actors.length,
@@ -369,7 +418,9 @@ function chunk(a, b) {
     });
   }
   if (full)
-    for (let o of objects.filter((o) => o.door).slice(0, capital ? 3 : 1)) {
+    for (let o of objects
+      .filter((o) => o.door && !o.cave)
+      .slice(0, capital ? 3 : 1)) {
       spawn("Wayfarer", o.x + 1, o.z + o.r + 1.6);
       let npc = actors.at(-1);
       npc.region = k;
@@ -395,20 +446,24 @@ function chunk(a, b) {
       );
   }
   if (ground(X + 16, Z + 16) < -2) spawn("Reef fish", X + 16, Z + 16);
+  for (let i = 0; i < 7; i++) {
+    let u = X + hash(a * 13 + i, b) * 32,
+      v = Z + hash(b * 23 + i, a) * 32;
+    if (ground(u, v) < -2.2) spawn(oceanLife[i % 3], u, v);
+  }
+  if (du === 7 && dv === 16) {
+    spawn("Manta ray", 6 + X, Z + 6);
+    spawn("Sea turtle", X + 3, Z + 4);
+    spawn("Sunfin shoal", X + 9, Z + 3);
+  }
   chunks.set(a + "," + b, { a, b, land, objects, actors, detailStart });
 }
 const models = {};
 function creature(name) {
   if (!models[name]) {
-    if (name === "Wayfarer") {
-      for (let j of [-1, 1]) {
-        box(0.15 * j, 0, 0, 0.19, 0.8, 0.23, 0x393348);
-        box(0.33 * j, 0.78, 0, 0.16, 0.65, 0.25, 0x285765);
-      }
-      ring(0, 0.55, 0, 0.43, 0.91, 0.26, 0x317987);
-      oval(0, 1.66, 0, 0.255, 0.32, 0.25, 0xe19a63);
-      ring(0, 1.81, 0, 0.44, 0.33, 0, 0x8c4631);
-    } else makeAnimal(name);
+    if (name === "Wayfarer") outfit(2);
+    else if (oceanLife.includes(name)) marine(name);
+    else makeAnimal(name);
     models[name] = mesh(animatedMaterial(name));
     models[name].castShadow = false;
   }
