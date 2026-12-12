@@ -182,7 +182,14 @@ function rangerLimb(side, arm) {
     ring(0, -0.52, 0, 0.059, 0.521, 0.092, 0x243b51, 9);
     ring(0, -0.586, 0, 0.069, 0.221, 0.08, hide, 9);
     for (let y of [-0.57, -0.415]) ring(0, y, 0, 0.081, 0.021, 0.081, trim, 9);
-    round(0, -0.619, -0.019, 0.067, 0.098, 0.076, hide);
+    round(0, -0.624, -0.018, 0.054, 0.072, 0.064, hide, 12);
+    ring(0, -0.599, 0, 0.068, 0.024, 0.075, trim, 12);
+    for (let i = 0; i < 4; i++) {
+      const v = -0.064 + i * 0.028;
+      round(0.019 * side, -0.676, v, 0.033, 0.046, 0.017, 0x985e3c, 8);
+      round(-0.008 * side, -0.694, v, 0.034, 0.023, 0.016, hide, 8);
+    }
+    round(-0.046 * side, -0.636, -0.068, 0.027, 0.049, 0.028, 0xa36c49, 9);
     for (let j = 0; j < 3; j++) {
       let r = 0.128 - j * 0.009;
       ring(
@@ -343,7 +350,7 @@ function eat() {
   bag.Provisions--;
   energy = min(100, energy + 42);
   journal();
-  say("Meal eaten · " + Math.round(energy) + "% energy");
+  say("Meal eaten · " + Math.round(energy) + " HP");
 }
 function metabolism(dt) {
   let run =
@@ -352,17 +359,27 @@ function metabolism(dt) {
     !swim &&
     !glide &&
     !sailing;
-  energy = max(0, energy - dt * (run ? 1.08 : 0.026));
+  if (t > safeAfter) energy = min(100, energy + dt * (run ? 1 : 4));
+  document.getElementById("healthLabel").textContent =
+    Math.ceil(energy) + " HP";
   stamina.value = energy;
   ration.textContent = "Food " + bag.Provisions;
 }
-const resilience = { Stag: 3, Wolf: 3, Tiger: 5, Gull: 1, "Reef fish": 1 };
+const resilience = {
+  Wayfarer: 4,
+  Stag: 3,
+  Wolf: 3,
+  Tiger: 5,
+  Gull: 1,
+  "Reef fish": 1,
+};
 const remains = new Map();
 function wound(o, damage) {
   if (!o || o.gone || o.down) return;
   o.hp = (o.hp ?? resilience[o.name]) - damage;
   if (o.hp > 0) {
-    o.flee = t + 2.7;
+    if (["Wayfarer", "Tiger", "Wolf"].includes(o.name)) o.hostile = t + 12;
+    else o.flee = t + 2.7;
     o.escape = Math.atan2(o.x - x, o.z - z);
     say(o.name + " · " + o.hp + " / " + resilience[o.name] + " health");
     return;

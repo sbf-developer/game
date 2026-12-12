@@ -132,6 +132,14 @@ function interact() {
   if (o.down) {
     if (hypot(o.x - x, o.z - z) > 3) return say("Move closer to gather");
     remains.delete(o.id);
+    if (o.name === "Wayfarer") {
+      const coins = 5 + floor(13 * hash(o.ox, o.oz));
+      crowns += coins;
+      harvested.add(o.id);
+      erase(o);
+      near = null;
+      return say("Purse · +" + coins + " crowns");
+    }
     gather(o, "Provisions", o.name === "Gull" ? 1 : 3);
     return;
   }
@@ -161,12 +169,14 @@ function interact() {
 function use() {
   if (realm !== "home" || mounted) return;
   if (!atlas.hidden || sailing) return;
+  if (heldProp) return propAction();
+  if (sideWindow() && !broken.has(sideWindow())) return vault();
   if (design) return buildPart();
   if (carried) return processLog();
   if (inside?.cave) return takeCrystal();
   if (inside) return inside.mine ? dig() : leave();
   if (!tool) return interact();
-  if (swim || climb || glide) return;
+  if (swim || climb || glide || falling) return;
   if (tool >= 3) return action();
   let u = x - 1.8 * sin(yaw),
     v = z - 1.8 * cos(yaw),
@@ -215,6 +225,7 @@ function remove(m) {
   m.geometry.dispose();
 }
 function pause() {
+  focusView(false);
   inspecting = false;
   freeCursor = false;
   active = false;
@@ -246,9 +257,24 @@ let inspecting = false,
   lookElevation = 0;
 canvas.oncontextmenu = (e) => e.preventDefault();
 onmouseup = (e) => {
-  if (e.button === 2) inspecting = false;
+  if (e.button === 2) {
+    inspecting = false;
+    focusView(false);
+  }
 };
 canvas.onmousedown = (e) => {
+  if (
+    e.button === 2 &&
+    active &&
+    realm === "home" &&
+    tool >= 5 &&
+    !inside &&
+    !ascend &&
+    !glide &&
+    !falling &&
+    satchel.hidden
+  )
+    return focusView(true);
   if (e.button === 2 && third && realm === "home" && !ascend && !inside) {
     inspecting = true;
     return;
@@ -288,11 +314,17 @@ onmousemove = (e) => {
 };
 canvas.onwheel = (e) => {
   if (active && third && realm === "home")
-    zoom = max(0.65, min(10, zoom + Math.sign(e.deltaY) * 0.65));
+    ((closeView = false),
+      (zoom = max(0.65, min(10, zoom + Math.sign(e.deltaY) * 0.65))));
 };
 onkeyup = (e) => (keys[e.code] = false);
 onkeydown = (e) => {
   let k = e.code;
+  if (
+    aiming &&
+    (/Digit/.test(k) || ["KeyI", "KeyG", "KeyV", "KeyO"].includes(k))
+  )
+    focusView(false);
   if (e.repeat) return;
   if (k === "KeyQ") quality.onclick();
   if (!active) return;
@@ -336,12 +368,22 @@ onkeydown = (e) => {
   }
   keys[k] = true;
   if (inside) {
+    if (
+      inside.keep &&
+      k === "Space" &&
+      abs(roomX) > 6.7 &&
+      abs(roomZ + 1.23) < 1.3
+    )
+      return castOff();
+    if (inside.keep && k === "KeyY" && roomX > 5) return council();
     if (k === "Escape" || k === "KeyE") leave();
     else if (inside.cave && k === "KeyF") takeCrystal();
     else if (k === "KeyT" && !inside.mine && !inside.cave) rest();
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
+  if (k === "KeyE" && deckAction(true)) return;
+  if (helm.active && k !== "KeyV" && k !== "Escape") return;
   if (k === "KeyO") return beginAscent();
 
   if (
@@ -349,8 +391,23 @@ onkeydown = (e) => {
     !["KeyV", "KeyJ", "KeyE", "Space", "Escape", "KeyZ"].includes(k)
   )
     return;
+  if (k === "KeyY" && !mounted && !glide && !sailing && !falling)
+    return propAction();
+  if (k === "Space" && sideWindow()) return vault();
   if (k === "KeyZ") return eat();
   if (k === "KeyT" && shelter) return rest();
+  if (k === "KeyE" && shelter?.name === "Sun chapel") {
+    energy = 100;
+    return say("Sun blessing · Health restored");
+  }
+  if (k === "KeyE" && shelter?.name === "Royal library")
+    return say(
+      realms[shelter.region][0] +
+        " · " +
+        (conflict(shelter.region)
+          ? "The border is contested"
+          : "The roads are peaceful"),
+    );
   if (k === "KeyE" && shelter?.name === "Star archive") {
     found.add("Star archive");
     journal();
@@ -388,7 +445,7 @@ onkeydown = (e) => {
     journal();
     book.hidden = !book.hidden;
   }
-  if (k === "KeyV") third = !third;
+  if (k === "KeyV") cycleView();
   if (k === "KeyG") {
     if (shelter) return say("Step outside to glide");
     launch();
@@ -399,7 +456,12 @@ onkeydown = (e) => {
     if (owned[n]) tool = n;
     else say("Recover your " + tools[n] + " with E");
   }
-  if (k === "Space" && !glide && !swim && (climb || y <= ground(x, z) + 0.02)) {
+  if (
+    k === "Space" &&
+    !glide &&
+    !swim &&
+    (climb || y <= walkSurface(x, z, neighbourhood) + 0.06)
+  ) {
     if (climb) {
       x += 1.3 * sin(orbit);
       z += 1.3 * cos(orbit);
@@ -411,15 +473,21 @@ onkeydown = (e) => {
 function move(dt, local) {
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
+  if (helm.active) return steerBrig(dt);
   if (sailing) return sail(dt);
   if (ascend) return;
-  if (glide) return steer(dt);
+  if (glide || falling) return flyStep(dt, local);
   if (climb) {
     orbit += s * dt * 1.95;
     x = climb.x + 0.74 * sin(orbit);
     z = climb.z + 0.74 * cos(orbit);
     y = min(climb.y + climb.h * 1.17, y + dt * f * (keys.ShiftLeft ? 5 : 3));
     vy = 0;
+    if (climb.mast && (y >= 6.58 || y < 1.78)) {
+      y = y >= 6.58 ? 6.59 : 1.78;
+      climb = null;
+      return;
+    }
     if (y <= ground(x, z) && f < 0) {
       climb = null;
       y = ground(x, z);
@@ -455,6 +523,7 @@ function move(dt, local) {
         v = z;
         continue;
       }
+      if (y >= roof(o, x, z) - 0.23 && Number.isFinite(roof(o, x, z))) continue;
       if ((o.keep || o.cave) && stepThrough(o, u, v)) return;
       if (o.open) {
         if (blocked(u, z, o)) u = x;
@@ -487,6 +556,8 @@ function move(dt, local) {
     u = x;
     v = z;
   }
+  if (shipWall(u, z)) u = x;
+  if (shipWall(x, v)) v = z;
   if (solidPiece(u, z)) u = x;
   if (solidPiece(x, v)) v = z;
   let nextFloor = walkSurface(u, v, local);
@@ -495,6 +566,7 @@ function move(dt, local) {
   x = u;
   z = v;
   let g = nextFloor;
+  if (!swim && !mounted && y - g > 2.2 && vy < 0) return freeDrop(5, vy);
   if (g < -1.03 && y <= -0.99 && vy <= 0) {
     swim = true;
     vy = 0;
@@ -529,7 +601,7 @@ function wildlife(c, dt) {
       continue;
     }
     o.body.visible = true;
-    if (wildlifeState(o, dt)) continue;
+    if (wildlifeState(o, dt) || threat(o, dt)) continue;
     if (o.name === "Reef fish" || oceanLife.includes(o.name)) {
       let angle = t * 0.61 + o.phase;
       o.x = o.ox + 3 * sin(angle);
@@ -668,6 +740,7 @@ function frame(now) {
     actors: parked ? [parked] : [],
   });
   if (active) {
+    neighbourhood = local;
     let n = Math.ceil(dt * 90);
     for (let i = 0; i < n && !inside; i++) move(dt / n, local);
     if (inside) {
@@ -676,6 +749,9 @@ function frame(now) {
       return;
     }
     doorFrame(local, dt);
+    paneFrame(local);
+    propsFrame(dt);
+    coachFrame(dt);
     survey();
   }
   shelter = null;
@@ -803,6 +879,22 @@ function frame(now) {
     if (mounted) hint.textContent = "Shift Gallop · E Dismount";
     if (glide && y >= 145) hint.textContent = "O  Orbit";
     else if (glide) hint.textContent = "";
+    if (shopInterior()) hint.textContent = shelter.name + " · I Trade";
+    if (shelter?.name === "Sun chapel")
+      hint.textContent = "E · Receive blessing";
+    if (shelter?.name === "Royal library")
+      hint.textContent = "E · Read chronicles";
+    if (sideWindow())
+      hint.textContent = broken.has(sideWindow())
+        ? "Space · Vault"
+        : "Click · Break glass";
+    if (heldProp) hint.textContent = "Click · Throw";
+    else if (closestProp()) hint.textContent = "Y · Pick up pot";
+    if (falling) hint.textContent = "G · Open glider";
+    if (near?.down && near.name === "Wayfarer")
+      hint.textContent = "E · Take purse";
+    const shipHint = deckAction(false);
+    if (shipHint && !climb) hint.textContent = shipHint;
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][

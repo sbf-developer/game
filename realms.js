@@ -345,6 +345,7 @@ room.background = new T.Color(0x191521);
 const torch = new T.PointLight(0xffbf73, 14, 14);
 room.add(new T.HemisphereLight(0xfff0cf, 0xda9481, 1.03), torch);
 function enter(o) {
+  falling = false;
   inside = o;
   returnLook = [yaw, pitch];
   roomX = 0;
@@ -568,6 +569,12 @@ function roomFrame(dt) {
         ? "R / Click Excavate"
         : "T Rest until morning");
   if (t > until) msg.textContent = "";
+  if (inside.keep && abs(roomX) > 5)
+    hint.textContent =
+      (roomX > 5 ? "Y · War council   " : "") +
+      (abs(roomX) > 6.7 && abs(roomZ + 1.23) < 1.3
+        ? "Space · Leap through window"
+        : "");
   renderer.render(room, eye);
 }
 function construct(kind) {
@@ -800,6 +807,25 @@ for (let s of [-1, 1]) {
     0xcf9d54,
   );
 }
+for (let i = 0; i < 16; i++) {
+  const a = (tau * i) / 16,
+    b = (tau * (i + 1)) / 16;
+  ring(
+    0.93 * cos(a),
+    0.44,
+    1.95 * sin(a),
+    0.043,
+    0.012,
+    0.043,
+    0xe4b365,
+    6,
+    1,
+    0.93 * (cos(b) - cos(a)),
+    1.95 * (sin(b) - sin(a)),
+  );
+}
+for (let s of [-1, 1]) box(s * 0.51, 0.43, 0.32, 0.11, 0.08, 2.1, 0x59311f);
+tri([0, 4.2, -0.57], [0, 3.98, -0.57], [0.86, 4.13, -0.45], 0x992d21);
 const vessel = mesh();
 vessel.visible = false;
 scene.add(vessel);

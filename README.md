@@ -8,9 +8,21 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 ![Amberwood houses and meadow](docs/amberwood.jpg)
 
+## From the rooftops to the Dawnstar
+
+Fold the glider with **G**. Steer with the mouse and **WASD**, spread out with **Space** to slow your fall or dive with **C**. Press **G** again to reopen. Approach rooftops and decks from above. A tree impact folds the wing.
+
+Inside a house, stand beside a side window facing out. Click to break the glass, then press **Space** to vault. **Y** picks up a nearby clay pot and a click throws it. In a keep, visit the outer rooms and follow the window prompt to leap outside. The eastern council room lets you declare war with **Y** and a second confirmation.
+
+![The Dawnstar off the coast of Alder Crown](docs/dawnstar.jpg)
+
+Find the Dawnstar at **36 W, 26 N**. Land on deck or swim alongside the middle and press **E**. Use **E** at the forward mast to climb with **W/S**, beside sailors to trade, inside the cabin to rest or behind the wheel to take command. Steer with **WASD** and release with **E**. The ship stops at shoals.
+
+Watch for the horse coach west of Alder Crown. Look for stables and guild armouries in capitals. Smaller settlements can have chapels, libraries and cloth markets. Press **I** in a shop to see local prices.
+
 ## Character details
 
-Press **V** for third person. Scroll closer, then hold the right mouse button and drag sideways to see the ranger's face. Release to return to the chase camera. Walk up to a villager and they will turn to face you.
+Press **V** to cycle between first person, shoulder and wide chase views. Hold right click with ranged equipment to zoom. With other equipment, switch to third person. Scroll closer, then hold the right mouse button and drag sideways to see the ranger's face. Release to return to the chase camera. Walk up to a villager and they will turn to face you.
 
 ![Ranger close-up rendered in the game](docs/ranger.jpg)
 
@@ -87,7 +99,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | G | Open or fold glider |
 | Space / C in flight | Climb / dive. Look up or down for fine altitude control |
 | A / D in flight | Bank left / right. W accelerates, Shift boosts, S slows |
-| Z | Eat one provision. Low energy limits sprinting. Rest indoors for a full refill |
+| Z | Eat one provision for 42 HP. Low health limits sprinting. Rest indoors for a full refill |
 | E / X / P near logs | Lift / set down / process |
 | K | Toggle free building |
 | [ / ] | Previous / next part |
@@ -106,7 +118,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | T inside a building | Rest until morning |
 | Escape / Q | Pause / cycle graphics quality |
 
-Prepare soil with the spade, then use seeds in the same spot. Gather berries or approach downed wildlife and press E for food. Stags and wolves have three health, tigers have five and gulls have one. Wounded land animals flee. Wayfarers are friendly. Some share food, offer directions or trade. Other travellers sail and glide independently.
+Prepare soil with the spade, then use seeds in the same spot. Gather berries or approach downed wildlife and press E for food. Stags and wolves have three health, tigers have five and gulls have one. Tigers can attack nearby travellers. Wolves and wayfarers can retaliate. Use E beside a fallen wayfarer to collect their purse. Health regenerates after seven seconds without damage. At zero HP you are rescued in the meadow. Some share food, offer directions or trade. Other travellers sail and glide independently.
 
 ![Underwater near Mirror Lake](docs/turtle.jpg)
 

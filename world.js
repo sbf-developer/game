@@ -249,6 +249,12 @@ function chunk(a, b) {
             : u === 24
               ? "Guild hall"
               : "Weaver’s cottage";
+      if (u === 6 && v === 26) name = "Crown stables";
+      if (!capital && u === 6)
+        name = ["Sun chapel", "Royal library", "Cloth market", "Crown stables"][
+          Math.floor(hash(a + 55, b) * 4)
+        ];
+      if (u === 24) name = "Guild armoury";
       const masonryStart = pos.length;
       if (keep) citadel(x, y, z, k);
       else drawHouse(x, deck(x, z), z, name, k);
@@ -464,6 +470,9 @@ function chunk(a, b) {
     !objects.some((o) => o.r && hypot(o.x - X - 11, o.z - Z - 19) < o.r + 2)
   )
     spawn("Horse", X + 11, Z + 19);
+  for (const o of objects)
+    if (o.name === "Crown stables" && ground(o.x - 2.6, o.z + 3) > 1)
+      spawn("Horse", o.x - 2.6, o.z + 3);
   chunks.set(a + "," + b, { a, b, land, objects, actors, meadow, detailStart });
 }
 const models = {};

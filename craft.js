@@ -114,8 +114,6 @@ function segment(kind, k) {
     if (kind !== 3) box(0, 0, 0, 1.49, kind === 1 ? 2.23 : 0.86, 0.13, wall);
     if (kind === 2) {
       box(0, 0.85, 0, 1.6, 0.105, 0.27, wood);
-      box(0, 0.95, 0, 0.046, 1.27, 0.1, wood);
-      box(0, 1.56, 0, 1.4, 0.046, 0.09, wood);
     }
   }
 }
@@ -243,7 +241,46 @@ function drawHouse(u, w, v, name, k) {
     box(-0.8, 2.86, -0.87, 0.42, 1.55, 0.42, 0x887568);
     box(-0.8, 4.39, -0.87, 0.53, 0.133, 0.53, wood);
   }
-  if (name === "Guild hall") {
+  if (name === "Sun chapel") {
+    for (let s of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        box(s * 0.89, 0.35, i * 0.72 - 0.5, 0.88, 0.13, 0.33, wood);
+        box(s * 0.89, 0, i * 0.72 - 0.35, 0.88, 0.79, 0.09, wood);
+      }
+    box(0, 0.1, -1.47, 1.42, 0.84, 0.48, 0xb8a787);
+    for (let s of [-1, 1]) {
+      box(s * 0.45, 0.94, -1.4, 0.08, 0.23, 0.08, 0xffebb2);
+      oval(s * 0.45, 1.2, -1.4, 0.04, 0.09, 0.04, 0xffb141);
+    }
+    let h = k === 2 ? 5.16 : k === 3 ? 3.65 : 3.98;
+    box(0, h, 0, 0.79, 1.14, 0.79, 0xdbbe90);
+    ring(0, h + 1.14, 0, 0.88, 1.91, 0.01, 0x263954, 8);
+    oval(0, h + 3.06, 0, 0.13, 0.13, 0.13, 0xedbe5a);
+  } else if (name === "Crown stables") {
+    for (let s of [-1, 1]) {
+      box(-1.3 + s * 0.94, 0, 3, 0.12, 2, 0.12, wood);
+      box(-1.3, 0.91 + s * 0.29, 3, 2, 0.09, 0.09, wood);
+      box(s * 0.95, 0, -0.96, 0.81, 0.62, 0.7, 0xd19a48);
+    }
+    box(-1.3, 1.96, 2.52, 2.19, 0.15, 1.32, 0x663428);
+  } else if (name === "Guild armoury" || name === "Cloth market") {
+    for (let j = 0; j < 9; j++) {
+      let a = (j - 4) * 0.29;
+      box(
+        a,
+        0.72,
+        -1.54,
+        0.26,
+        1.43,
+        0.07,
+        [0x235360, 0x943935, 0xc5964b][j % 3],
+      );
+      if (name === "Guild armoury")
+        ring(a, 1.71, -1.49, 0.12, 0.08, 0.12, 0xffcb76, 8, 1, 0, 0.085);
+    }
+    box(0, 0, -0.94, 2.86, 0.89, 0.41, wood);
+    box(0, 0.89, -0.94, 3, 0.09, 0.5, 0xc28b51);
+  } else if (name === "Royal library" || name === "Star archive") {
     for (let j = 0; j < 3; j++) {
       box(0, 0.33 + j * 0.58, -1.23, 2.59, 0.094, 0.36, wood);
       for (let i = 0; i < 11; i++)
@@ -284,8 +321,12 @@ function deck(u, v) {
 }
 function walkSurface(u, v, local) {
   let h = ground(u, v);
+  const deckY = shipFloor(u, v);
+  if (y >= deckY - 0.25) h = max(h, deckY);
   for (let c of local)
     for (let o of c.objects) {
+      const top = roof(o, u, v);
+      if (y >= top - 0.25) h = max(h, top);
       if (o.open) {
         let a = abs(u - o.x),
           b = v - o.z;

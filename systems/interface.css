@@ -188,7 +188,7 @@
   background: #040d15;
 }
 #stamina::-webkit-progress-value {
-  background: linear-gradient(90deg, #2cbaa0, #abefad);
+  background: linear-gradient(90deg, #ad303e, #ff8972);
 }
 #funds {
   display: flex;
@@ -280,4 +280,23 @@
 #satchel .detail button[data-key="KeyB"]:enabled {
   color: #172932;
   background: #efcb81;
+}
+.focused #hud:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle closest-side,
+      transparent 83%,
+      #09171866 94%,
+      #030712ee 100%
+    ),
+    linear-gradient(#fff9, #fff9) center/30px 1px no-repeat,
+    linear-gradient(#fff9, #fff9) center/1px 30px no-repeat;
+}
+.focused #belt,
+.focused #hint {
+  visibility: hidden;
 }

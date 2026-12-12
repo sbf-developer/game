@@ -5,6 +5,7 @@ function basin(u, v) {
   return [a, b];
 }
 function sculpt(u, v, h) {
+  if (h < -4) h -= min(82, (-h - 4) ** 2 * 0.81);
   let [a, b] = basin(u, v);
   if (abs(a) > 39 || b > 42 || b < -148) return h;
   let d = hypot(a * 0.88, b),

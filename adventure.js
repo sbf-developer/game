@@ -175,15 +175,16 @@ function cameraView(local, dt = 0.016) {
 
   hero.visible = third && !shelter;
   let lift = mounted ? 0.95 + rideWeight * (0.055 * sin(gait * 2) + 0.04) : 0;
-  const fov =
-    69 +
-    (glide
-      ? min(11, airspeed * 0.32)
-      : mounted
-        ? 5 * rideWeight
-        : keys.ShiftLeft
-          ? 4 * pace
-          : 0);
+  const fov = aiming
+    ? 29
+    : 69 +
+      (glide
+        ? min(11, airspeed * 0.32)
+        : mounted
+          ? 5 * rideWeight
+          : keys.ShiftLeft
+            ? 4 * pace
+            : 0);
   if (abs(cam.fov - fov) > 0.02) {
     cam.fov = mix(cam.fov, fov, 1 - Math.exp(-dt * 4));
     cam.updateProjectionMatrix();
@@ -228,6 +229,7 @@ function cameraView(local, dt = 0.016) {
   }
   if (carried) limbs[3].rotation.x = 1.27;
   if (tool && !climb && !glide && !swim) limbs[3].rotation.x = 1.02 + swing;
+  airbornePose(dt);
   if (!inspecting || !third || ascend) {
     lookAround =
       Math.atan2(sin(lookAround), cos(lookAround)) * Math.exp(-dt * 11);
@@ -244,11 +246,19 @@ function cameraView(local, dt = 0.016) {
   let below = y + 1.66 < 0;
   const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock);
   cam.position.set(x, y + 1.66 + lift + bob, z);
-  if (third && !shelter) {
+  if (
+    shipFloor(x, z) > 0 &&
+    abs(deckPoint()[1] - 5.5) < 1.72 &&
+    abs(deckPoint()[0]) < 1.68 &&
+    y < 4
+  )
+    hero.visible = false;
+  if (third && hero.visible && !aiming) {
     let dir = cam.getWorldDirection(new T.Vector3());
     for (
       let i = 0.2;
-      i <= zoom + (sailing ? 3 : mounted ? 1.8 : glide ? 2 : 0);
+      i <=
+      (closeView ? 1.54 : zoom) + (sailing ? 3 : mounted ? 1.8 : glide ? 2 : 0);
       i += 0.2
     ) {
       let u = x - dir.x * i,
@@ -265,7 +275,7 @@ function cameraView(local, dt = 0.016) {
           c.objects.some(
             (o) =>
               o.r > 2 &&
-              w < o.y + (o.keep ? 14 : 6) &&
+              w < roof(o, u, v) - 0.06 &&
               abs(u - o.x) < (o.keep ? 5 : 2.22) &&
               abs(v - o.z) < (o.keep ? 5 : 2.22),
           ),
@@ -277,14 +287,24 @@ function cameraView(local, dt = 0.016) {
     if (cam.position.distanceTo(new T.Vector3(x, y + 1.66, z)) < 0.42)
       hero.visible = false;
   }
+  glove.visible = false;
   for (let k = 1; k < gear.length; k++) {
     let m = gear[k];
     if (!owned[k]) {
       m.visible = drops.some((o) => o.k === k);
       continue;
     }
-    m.visible = !sailing && tool === k && !glide && !swim && !climb;
+    m.visible =
+      !heldProp &&
+      !helm.active &&
+      !falling &&
+      !sailing &&
+      tool === k &&
+      !glide &&
+      !swim &&
+      !climb;
     if (!m.visible) continue;
+    if (aiming) hero.visible = false;
     if (third && hero.visible) {
       limbs[3].add(m);
       m.position.set(0, -0.625, 0);
@@ -292,11 +312,15 @@ function cameraView(local, dt = 0.016) {
       m.scale.setScalar(1);
     } else {
       cam.add(m);
+      m.add(glove);
+      glove.visible = !aiming;
       m.position.set(min(0.36, cam.aspect * 0.28), -0.305, -0.58);
       m.rotation.set(-0.42 - swing, 0, 0.17 + swing * 0.5);
       m.scale.setScalar(0.68);
+      if (aiming) m.visible = false;
     }
   }
+  if (aiming) hero.visible = false;
   sky.visible = !below;
   scene.background = below ? deep : null;
   scene.fog.color.set(below ? 0x064253 : 0xb5d6e8);
@@ -305,8 +329,10 @@ function cameraView(local, dt = 0.016) {
 const deep = new T.Color(0x064253);
 function launch() {
   if (swim) return;
-  glide = !glide;
-  if (!glide) pitch = Math.asin(sin(pitch));
+  if (glide) return freeDrop(airspeed * cos(pitch), min(5, vertical));
+  falling = false;
+  glide = true;
+
   bank = 0;
   if (glide) {
     climb = null;
@@ -315,10 +341,10 @@ function launch() {
     airspeed = 12;
     vertical = 8;
     bank = 0;
-    say("Space Rise · C Dive · A D Bank · G Fold");
+    until = 0;
   }
 }
-const targets = ["Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
+const targets = ["Wayfarer", "Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
 const bolts = [];
 function action() {
   if (swing > 0) return;
@@ -401,6 +427,10 @@ function animateItems(dt) {
     b.left -= step;
     b.m.position.addScaledVector(b.dir, step);
     let p = b.m.position;
+    if (obstructed(p.x, p.z, p.y)) {
+      b.left = 0;
+      b.hit = null;
+    }
     if (p.y < ground(p.x, p.z) || b.left <= 0) {
       if (
         !b.left &&

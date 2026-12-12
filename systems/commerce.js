@@ -20,7 +20,16 @@ function initOutfitters() {
     gear.push(mesh());
   }
 }
+function shopInterior() {
+  return (
+    realm === "home" &&
+    ["Cloth market", "Guild armoury"].includes(shelter?.name)
+  );
+}
 function merchant() {
+  if (shopInterior()) return states[shelter.region];
+  if (realm === "home" && deckAction(false) === "E Trade with crew")
+    return states[0];
   if (tower) return besideClerk() ? states[4 + zone(tower.u, tower.v)] : null;
   if (realm === "city") {
     const vendor = citizens.find((m) => m.position.distanceTo(groundPilot) < 5);
@@ -31,6 +40,9 @@ function merchant() {
     for (let c of chunks.values())
       for (let o of [...c.actors, ...c.objects])
         if (
+          !o.down &&
+          !o.gone &&
+          !(o.hostile > t) &&
           ["Wayfarer", "Market"].includes(o.name) &&
           hypot(o.x - x, o.z - z) < 5 &&
           abs(o.y - y) < 4
@@ -43,12 +55,16 @@ function price(i) {
   const scarcity = i < 4 ? max(0.67, 1.46 - shop.stock[i] * 0.05) : 1;
   return Math.ceil(
     prices[i] *
+      (shopInterior() && (shelter.name === "Guild armoury" ? i >= 8 : i < 4)
+        ? 0.8
+        : 1) *
       scarcity *
       (conflict(shop.id) ? 1.35 : 1) *
       (1.12 - shop.wealth * 0.002),
   );
 }
 function shopName() {
+  if (shopInterior()) return shelter.name;
   const names = [
     "Alder bazaar",
     "Skeld forge",
@@ -113,7 +129,7 @@ function packKey(k) {
     return true;
   } else if (k === "KeyZ" && selection === 0) {
     eat();
-    receipt = "Energy · " + Math.round(energy) + "%";
+    receipt = "Health · " + Math.round(energy) + "%";
   } else if (k === "ArrowUp" || k === "ArrowDown") {
     do {
       selection =
