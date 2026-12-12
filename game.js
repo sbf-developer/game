@@ -134,10 +134,7 @@ function interact() {
     gather(o, "Provisions", o.name === "Gull" ? 1 : 3);
     return;
   }
-  if (o.open) {
-    say("Walk through the south doorway · T to rest inside");
-    return;
-  }
+  if (o.keep || o.open || o.cave) return handleDoor(o);
   if (o.door) return enter(o);
   if (o.name === "Berry bush") return gather(o, "Provisions", 2);
   if (o.name === "Market") return packKey("KeyI");
@@ -218,6 +215,7 @@ function remove(m) {
 }
 function pause() {
   inspecting = false;
+  freeCursor = false;
   active = false;
   keys = {};
   menu.hidden = false;
@@ -238,7 +236,8 @@ start.onclick = () => {
 };
 document.onpointerlockchange = () => {
   mouseReady = performance.now() + 120;
-  if (!document.pointerLockElement && active && satchel.hidden) pause();
+  if (!document.pointerLockElement && active && satchel.hidden && !freeCursor)
+    pause();
 };
 onblur = pause;
 let inspecting = false,
@@ -254,6 +253,10 @@ canvas.onmousedown = (e) => {
     return;
   }
   if (e.button !== 0) return;
+  if (freeCursor) {
+    cursorMode(false);
+    return;
+  }
   if (!satchel.hidden || ascend) return;
   if (document.pointerLockElement) realm === "home" ? use() : awayAction();
   else lock();
@@ -295,6 +298,11 @@ onkeydown = (e) => {
   if (ascend) {
     keys[k] = true;
     return suitInput(k);
+  }
+  if (k === "Tab") {
+    e.preventDefault();
+    if (satchel.hidden) cursorMode(!freeCursor);
+    return;
   }
   if (packKey(k)) return;
   if (realm !== "home") {
@@ -446,6 +454,7 @@ function move(dt, local) {
         v = z;
         continue;
       }
+      if ((o.keep || o.cave) && stepThrough(o, u, v)) return;
       if (o.open) {
         if (blocked(u, z, o)) u = x;
         if (blocked(x, v, o)) v = z;
@@ -454,7 +463,12 @@ function move(dt, local) {
       if (o.door && !o.mine) {
         let dx = u - o.x,
           dz = v - o.z,
-          limit = o.keep ? 5.27 : 2.41;
+          limit =
+            abs(dx) < 1.08 && dz > 0
+              ? threshold(o) + (o.cave || o.unlatched ? 0 : 0.19)
+              : o.keep
+                ? 5.27
+                : 2.41;
         if (abs(dx) < limit && abs(dz) < limit) {
           if (abs(dx) > abs(dz)) u = o.x + Math.sign(dx) * limit;
           else v = o.z + Math.sign(dz) * limit;
@@ -611,6 +625,7 @@ function frame(now) {
   }
   redraw = false;
   t += dt;
+  hudFrame();
   if (ascend) ascentFrame(dt);
   if (realm !== "home") updateOrbits(dt);
   constellation.hidden = realm !== "space";
@@ -623,7 +638,7 @@ function frame(now) {
     return;
   }
   nav.textContent = "";
-  belt.hidden = !!inside || sailing || !!ascend;
+  if (inside) belt.hidden = true;
   if (inside) {
     roomFrame(dt);
     requestAnimationFrame(frame);
@@ -649,7 +664,13 @@ function frame(now) {
   });
   if (active) {
     let n = Math.ceil(dt * 90);
-    for (let i = 0; i < n; i++) move(dt / n, local);
+    for (let i = 0; i < n && !inside; i++) move(dt / n, local);
+    if (inside) {
+      roomFrame(0);
+      requestAnimationFrame(frame);
+      return;
+    }
+    doorFrame(local, dt);
     survey();
   }
   shelter = null;
@@ -726,6 +747,18 @@ function frame(now) {
           near = o;
         }
       }
+    if (!glide && cos(yaw) > 0.2)
+      for (const c of local)
+        for (const o of c.objects) {
+          if (
+            !o.gone &&
+            (o.keep || o.open || o.cave) &&
+            abs(x - o.x) < 1.25 &&
+            abs(z - o.z - threshold(o)) < 2.6 &&
+            abs(y - o.y) < 3
+          )
+            near = o;
+        }
     let dropped = nearbyDrop();
     hint.textContent = climb
       ? "W S Climb · A D Circle · Space Leap · G Glide"
@@ -744,11 +777,13 @@ function frame(now) {
     else if (!climb && !glide && !dropped && near?.door)
       hint.textContent = "E Enter " + near.name;
     else if (swim) hint.textContent += " · B Boat";
-    else if (!near && !climb && !glide && !dropped)
-      hint.textContent = "M Map · H Guide";
+    else if (!near && !climb && !glide && !dropped) hint.textContent = "";
     if (near?.down) hint.textContent = "E Gather · " + near.name;
-    if (near?.open)
-      hint.textContent = "Walk through the south door · " + near.name;
+    if (near?.cave) hint.textContent = "Walk into the grotto";
+    if (near?.open || near?.keep)
+      hint.textContent = near.unlatched
+        ? "Walk through · E Close"
+        : "E Open · " + near.name;
     if (shelter)
       hint.textContent =
         shelter.name +
@@ -761,9 +796,8 @@ function frame(now) {
     if (near?.name === "Horse" && !glide && !swim)
       hint.textContent = "E Mount horse";
     if (mounted) hint.textContent = "Shift Gallop · E Dismount";
-    if (glide && y >= 145)
-      hint.textContent = "O Engage suit · Shift + A/D Roll";
-    else if (glide) hint.textContent += " · O Orbit at 145 m";
+    if (glide && y >= 145) hint.textContent = "O  Orbit";
+    else if (glide) hint.textContent = "";
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
@@ -794,27 +828,6 @@ function frame(now) {
       String(floor(hours)).padStart(2, "0") +
       ":" +
       String(floor((hours % 1) * 60)).padStart(2, "0");
-    let state = [tool, ...owned, found.size].join();
-    if (belt.dataset.state !== state) {
-      belt.dataset.state = state;
-      belt.innerHTML =
-        tools
-          .map((label, i) =>
-            i > 5 && !owned[i]
-              ? ""
-              : '<span class="' +
-                (i === tool ? "chosen" : "") +
-                '">' +
-                (i + 1) +
-                " " +
-                (owned[i] ? label : "—") +
-                "</span>",
-          )
-          .join("") +
-        "<span>I Pack</span><span>J " +
-        found.size +
-        "/12</span><span>V View</span><span>G Glide</span>";
-    }
   }
   if (ascend) flightHUD();
   updateLight();

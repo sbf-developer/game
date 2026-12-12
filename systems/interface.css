@@ -133,3 +133,151 @@
     padding: 4px;
   }
 }
+#hud #supply {
+  top: clamp(12px, 2.4vh, 30px);
+  left: clamp(12px, 2vw, 32px);
+  width: clamp(105px, 15vh, 168px);
+  padding: 0;
+  background: none;
+  color: #f6dfa9;
+  text-align: center;
+}
+#radar {
+  position: static;
+  width: 86%;
+  height: auto;
+  display: block;
+  margin: auto;
+  border-radius: 100%;
+  border: 3px solid #d5b170;
+  box-shadow:
+    0 0 0 2px #17242c,
+    0 4px 14px #0007;
+  opacity: 0.97;
+}
+#supply:before {
+  content: "N";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #182a32;
+  color: #ffdd93;
+  border: 1px solid #cfa461;
+  border-radius: 50%;
+  font: bold 12px Georgia;
+  padding: 2px 6px;
+}
+#supply .vitals {
+  margin-top: 8px;
+  padding: 6px 9px;
+  background: linear-gradient(130deg, #142531f5, #163337e6);
+  border: 1px solid #c1a06c;
+  border-radius: 8px;
+  font: 600 11px system-ui;
+}
+#supply #stamina {
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 0;
+}
+#stamina::-webkit-progress-bar {
+  background: #040d15;
+}
+#stamina::-webkit-progress-value {
+  background: linear-gradient(90deg, #2cbaa0, #abefad);
+}
+#funds {
+  display: flex;
+  justify-content: space-between;
+  color: #fff4db;
+}
+#wallet {
+  color: #ffda75;
+}
+#hud #belt {
+  pointer-events: auto;
+  display: flex;
+  bottom: 2.7%;
+  width: fit-content;
+  max-width: 98%;
+  margin: auto;
+  padding: 5px;
+  gap: 4px;
+  background: #0b1c25dc;
+  border: 1px solid #c6a674;
+  box-shadow: 0 4px 14px #0005;
+  border-radius: 12px;
+}
+#belt button {
+  width: clamp(32px, 5.9vh, 54px);
+  aspect-ratio: 1;
+  position: relative;
+  padding: 4px;
+  margin: 0;
+  background: linear-gradient(140deg, #33505a, #162b35);
+  border: 1px solid #718481;
+  border-radius: 7px;
+  color: #fff3ce;
+}
+#belt button:hover,
+#belt button.chosen {
+  background: linear-gradient(#876536, #342b1e);
+  border-color: #ffdc91;
+  box-shadow: 0 0 8px #f4cb6455;
+}
+#belt svg {
+  width: 91%;
+  height: 91%;
+}
+#belt kbd {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  font: 600 10px system-ui;
+  background: #0e2028;
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+#hud #hint:not(:empty),
+#hud #msg:not(:empty) {
+  width: fit-content;
+  max-width: 88%;
+  margin: auto;
+  font: 500 clamp(12px, 1.5vh, 16px) system-ui;
+  color: #fff5da;
+  background: #0c1e28bb;
+  padding: 6px 13px;
+  border-radius: 6px;
+}
+#hud #hint {
+  bottom: max(83px, 13%);
+}
+#hud #msg {
+  bottom: max(124px, 20%);
+}
+#hud #north {
+  max-width: 59%;
+  margin: 2.8vh auto;
+  color: #fff6de;
+  line-height: 1.55;
+  text-shadow:
+    0 1px 5px #142127,
+    0 0 6px #000;
+}
+#hud #satchel {
+  border-top: 3px solid #cea86a;
+}
+#satchel .detail button[data-key="KeyS"]:enabled {
+  background: #265e54;
+}
+#satchel .detail button[data-key="KeyX"]:enabled {
+  color: #ffb89a;
+}
+#satchel .detail button[data-key="KeyB"]:enabled {
+  color: #172932;
+  background: #efcb81;
+}

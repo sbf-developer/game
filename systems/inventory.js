@@ -26,10 +26,12 @@ const icon = (i) =>
   emblems[i] +
   "</svg>";
 function closePack() {
+  freeCursor = false;
   satchel.hidden = true;
   if (active && !document.pointerLockElement) lock();
 }
 function drawPack() {
+  wallet.textContent = "◈ " + crowns;
   const i = selection,
     held = heldCount(i);
   const button = (key, title, ok = true) =>
@@ -97,15 +99,19 @@ function drawPack() {
     (shop
       ? button(
           "KeyB",
-          available ? "Buy · " + price(i) : "Unavailable",
+          available
+            ? "Buy  ◈ " + price(i)
+            : held && i > 4
+              ? "Owned"
+              : "Out of stock",
           available &&
             crowns >= price(i) &&
             (i < 4 || equipmentCount() < capacity),
-        ) + button("KeyS", "Sell · " + Math.floor(price(i) * 0.56), held)
+        ) + button("KeyS", "Sell  ◈ " + Math.floor(price(i) * 0.56), held)
       : "") +
     button(
       "KeyX",
-      receipt.startsWith("X again")
+      receipt.startsWith("Confirm")
         ? "Confirm discard"
         : i > 4 && realm === "home"
           ? "Drop"
@@ -114,7 +120,9 @@ function drawPack() {
     ) +
     '</div></main><p aria-live="polite">' +
     (receipt ||
-      (shop ? "B Buy · S Sell" : "Visit a merchant to buy and sell")) +
+      (shop
+        ? "Select an item to buy or sell"
+        : "Select an item · Trade near a merchant")) +
     "　·　I Close</p>";
 }
 satchel.addEventListener("click", (event) => {

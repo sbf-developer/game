@@ -5,9 +5,21 @@
   let town = chunks.get("0,-1"),
     keep = town.objects.find((o) => o.keep);
   test(keep && town.objects.filter((o) => o.door).length >= 4, "town");
+  x = keep.x;
+  z = keep.z + 5.4;
+  y = ground(x, z);
+  yaw = 0;
   near = keep;
   interact();
+  test(keep.unlatched && !inside, "open keep");
+  keys = { KeyW: true };
+  for (let i = 0; i < 45 && !inside; i++) move(0.01, [town]);
   test(inside === keep && roomMesh, "enter");
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 66; i++)
+      test(roomWalkable(i * 0.1 * s, -1.23), "open tower arch");
+    test(!roomWalkable(5 * s, 0), "tower wall");
+  }
   const prev = day;
   rest();
   test(day === prev + 1 && hours === 7, "sleep");

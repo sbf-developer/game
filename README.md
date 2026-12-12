@@ -10,7 +10,7 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 Face the white horse near the starting meadow and press **E** to ride. Use WASD to move, Shift to gallop and E to dismount. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
 
-Launch with **G**. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. In third person, hold the right mouse button and drag to look around without changing direction.
+Launch with **G**. Skim deep water at a shallow angle to leave a wake. Dive steeply or hold C at the surface to plunge underwater. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. In third person, hold the right mouse button and drag to look around without changing direction.
 
 At 145 metres or higher press **O** to engage the flight suit. Hold **Space** to rise, **C** to descend or **Shift** to boost. Use the mouse and A/D to steer, W/S to thrust along your line of sight. Release the controls to hold altitude. You can turn back at any height. From orbit, face Earth and press E in range, then hold C to return to the glider.
 
@@ -18,9 +18,9 @@ At 145 metres or higher press **O** to engage the flight suit. Hold **Space** to
 
 The flight uses a compressed altitude scale. A cloud layer covers the handoff from the streamed landscape to the orbital globe. Your steering affects where you return within Evermere. The globe does not map every terrain chunk onto a sphere.
 
-![Celestial markers and directional guidance](docs/navigation.jpg)
+![The flight suit over Earth](docs/orbit.jpg)
 
-Look around for a destination. The strip below the view suggests which way to turn. Centre a marker and hold **Shift + W** until cruise engages. Release the keys to coast toward your destination. S brakes. Fly manually with WASD, Space/C and Shift, or use F to toggle cruise on a centred destination. Press **E** on arrival. The Moon, Mercury, Venus and Mars have procedural landing areas. The four giant planets allow orbital exploration only.
+Look around for a destination. Centre a marker and hold **Shift + W** until cruise engages. Release the keys to coast toward your destination. S brakes. Fly manually with WASD, Space/C and Shift, or use F to toggle cruise on a centred destination. Press **E** on arrival. The Moon, Mercury, Venus and Mars have procedural landing areas. The four giant planets allow orbital exploration only.
 
 Board Meridian Station, Aurora or Relay 07 to explore their shared observation deck design. Press **O** to undock or leave a surface. To return home, face Earth, cruise into range and press E.
 
@@ -28,9 +28,9 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 ## Through the gates
 
-**Lumen Gate** leads to glass towers, gardens and air traffic. Fly beyond the central boulevard to discover new districts. Approach pedestrians to talk with E or trade with I. Select the axe with 4 and click three times near a garden tree to gather timber.
+**Lumen Gate** leads to glass towers, gardens and air traffic. Walk through a south-facing Lumen entrance. Trade with the receptionist on the left or walk into the lift at the back. Press E to ride to the observatory and again in the lift to return. Walk out through the lobby. Fly beyond the central boulevard to discover new districts. Approach pedestrians to talk with E or trade with I. Select the axe with 4 and click three times near a garden tree to gather timber.
 
-![Fern District beyond the original city](docs/fern.jpg)
+![The sky observatory in Lumen](docs/observatory.jpg)
 
 **Syntax Gate** leads to a walkable programming landscape. Press E beside a display to change a value and see its effect. Head east from the first array to explore Python instances, SQL filtering, HTML lists and CSS grids. The five interactive models repeat across generated blocks. The game illustrates the examples without running arbitrary code.
 
@@ -40,14 +40,16 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 ![Trading at the Alder bazaar](docs/pack.jpg)
 
-Press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
+The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
 
 Four fantasy kingdoms and four Lumen states simulate production, alliances, conflict, occupation and independence. Every 15 seconds of play, neighbouring states exchange supplies or resolve disputes. Watch for changing banners and patrols at fantasy markets, lower air traffic in contested city districts, and differences in local stock and prices. Battles resolve at the state level.
 
 ## Your first expedition
 
+![Alder Crown throne hall](docs/court.jpg)
+
 1. Press **M** to see your position. North is up. Walk northeast to the market. Gather flowers with E and speak with a traveller. Press E again to accept a trade.
-2. Enter the keep with E or walk into an inn from the south. Use T to rest until morning. A day lasts ten minutes of outdoor simulation. Seasons advance daily.
+2. Approach from the south. Press E to open a door, then walk through. In the keep, pass through the side arches to find the royal chamber and council room. Walk into caves directly. Use T to rest until morning. A day lasts ten minutes of outdoor simulation. Seasons advance daily.
 3. Travel east through Skeld's highlands to the polar coast of Isenreach, or head west into the Saffron Court's dunes. Regions repeat farther out with different terrain and settlements.
 4. Swim out from shore and press B to launch a sailboat. Use W/S for speed, A/D to turn and the mouse to look around.
 
@@ -81,7 +83,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | [ / ] | Previous / next part |
 | R / click / U in build mode | Rotate / place / undo latest nearby piece |
 | F in a grotto | Inspect the crystal pedestal |
-| E | Interact, enter, exit, gather flowers, climb or recover equipment |
+| E | Open or close doors, ride lifts, interact, gather flowers, climb or recover equipment |
 | W/S and A/D while climbing | Climb and circle the trunk. Space jumps off, G launches |
 | I | Inventory or local trade |
 | 7–9 | Additional purchased equipment |

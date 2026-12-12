@@ -56,6 +56,25 @@ function citadel(u, w, v, k) {
       ring(a, w - 4, b, 1.43, h + 4, 1.28, stone, 10);
       for (let i of [1, h - 1.1, h])
         ring(a, w + i, b, 1.5, 0.27, 1.5, slate, 10);
+      for (let j = 0; j < 3; j++)
+        ring(
+          a,
+          w + h + 0.21 + j * 0.92,
+          b,
+          1.89 - 0.5 * j,
+          0.17,
+          1.73 - 0.5 * j,
+          slate,
+          10,
+        );
+      ring(a, w + h + 3.46, b, 0.086, 1.21, 0.04, 0xc49955);
+      round(a, w + h + 3.63, b, 0.16, 0.19, 0.16, 0xffbb4a);
+      tri(
+        [a, w + h + 4.61, b],
+        [a + 1.32, w + h + 4.28, b + 0.22],
+        [a, w + h + 3.98, b],
+        cap,
+      );
       ring(a, w + h + 0.22, b, 1.79, 3.28, 0, roof, 10);
       for (let i = 0; i < 8; i++) {
         let angle = (i * PI) / 4;
@@ -80,9 +99,31 @@ function citadel(u, w, v, k) {
   for (let i = -1; i <= 1; i++)
     box(u + i * 1.37, w + 7, v + 1.36, 0.43, 1.78, 0.07, 0xffca70);
   box(u, w - 1.7, v + 3.57, 2.38, 4.9, 0.26, slate);
-  box(u, w - 1.7, v + 3.75, 1.93, 4.65, 0.16, 0x4c3023);
-  for (let j = 0; j < 3; j++)
-    box(u, w + 0.45 + j * 0.89, v + 3.85, 1.89, 0.12, 0.08, 0xa37e4b);
+  box(u, w - 2, v + 3.75, 2, 5, 0.15, 0x0b111c);
+  for (let side of [-1, 1]) {
+    for (let row = 0; row < 8; row++)
+      box(
+        u + side * 1.14,
+        w - 0.65 + row * 0.48,
+        v + 3.77,
+        0.36,
+        0.46,
+        0.39,
+        row % 2 ? stone : 0x786f6a,
+      );
+    for (let j = 0; j < 9; j++) {
+      const a = (PI * j) / 18;
+      box(
+        u + side * 1.13 * cos(a),
+        w + 2.94 + 1.05 * sin(a),
+        v + 3.76,
+        0.31,
+        0.29,
+        0.4,
+        stone,
+      );
+    }
+  }
   ring(u, w + 13, v - 1, 0.073, 2.52, 0.06, slate);
   tri(
     [u, w + 15.52, v - 1],
@@ -161,7 +202,7 @@ function cycle(dt) {
   ambient.intensity = 0.65 + level;
   ambient.color.set(0x8597dc).lerp(daylightColor.set(0xfffaff), level);
   if (cam.position.y >= 0)
-    scene.fog.color.copy(nightFog).lerp(daylightColor.set(0xffe6c6), level);
+    scene.fog.color.copy(nightFog).lerp(daylightColor.set(0xb5d6e8), level);
   seasonTint.value = [0, 0.18, 0.72, 1][day % 4];
 }
 function rest() {
@@ -382,12 +423,14 @@ function rebuild() {
     box(0, 0.01, 0, 2.4, 0.02, 8, banner);
     for (let s of [-1, 1]) {
       box(0, 0, s * 5, 10, 5, 0.25, wall);
-      box(s * 5, 0, 0, 0.25, 5, 10, wall);
+      if (palace) keepWing(s, wall, banner);
+      else box(s * 5, 0, 0, 0.25, 5, 10, wall);
       box(s * 1.1, 0.033, 0, 0.056, 0.01, 8, gilt);
       for (let j = -1; j < 2; j++) {
         box(s * 4.77, 0, j * 3, 0.32, 5, 0.33, wood);
         box(0, 4.62, j * 3, 10, 0.36, 0.33, wood);
-        box(s * 4.81, 1.55, j * 3 + 1.4, 0.19, 1.87, 1.1, 0xffce88);
+        if (!palace || j !== -1)
+          box(s * 4.81, 1.55, j * 3 + 1.4, 0.19, 1.87, 1.1, 0xffce88);
       }
       box(s * 2.74, 1.95, -4.77, 1.22, 2.82, 0.14, banner);
       box(s * 2.74, 3.3, -4.68, 0.78, 0.11, 0.08, gilt);
@@ -400,6 +443,7 @@ function rebuild() {
       }
     }
     if (palace) {
+      royalHall(banner);
       for (let side of [-1, 1]) {
         for (let j = 0; j < 3; j++)
           box(
@@ -434,8 +478,12 @@ function rebuild() {
         ring(i * 0.27, 0.13, -3.46, 0.21, 1.08 - abs(i) * 0.23, 0, 0xff8526);
     }
     box(0, 0, 4.8, 1.98, 3, 0.2, wood);
+    if (palace) {
+      box(0, 0, 4.66, 1.9, 2.88, 0.05, 0x151221);
+      for (let s of [-1, 1]) box(s * 1.04, 0, 4.65, 0.18, 3, 0.23, gilt);
+    }
   }
-  roomMesh = mesh();
+  roomMesh = mesh(inside.keep ? hallMaterial : mat);
   room.add(roomMesh);
 }
 function dig() {
@@ -477,12 +525,12 @@ function roomFrame(dt) {
       roomX = u;
       roomZ = v;
     }
-  } else if (
-    abs(u) < 4.35 &&
-    abs(v) < 4.31 &&
-    !(abs(u) > 2.29 && v < 0.55 && v > -3.39) &&
-    !(abs(u) < 1.9 && v < -3.1)
-  ) {
+  } else if (abs(u) < 0.96 && v >= 4.14) {
+    leave();
+    yaw = PI;
+    pitch = -0.07;
+    return;
+  } else if (roomWalkable(u, v)) {
     roomX = u;
     roomZ = v;
   }
@@ -492,9 +540,14 @@ function roomFrame(dt) {
   eye.updateProjectionMatrix();
   eye.position.set(roomX, 1.58, roomZ);
   eye.rotation.set(pitch, yaw, 0, "YXZ");
-  north.textContent = inside.name;
+  north.textContent =
+    inside.keep && abs(roomX) > 5
+      ? roomX < 0
+        ? "Royal chamber"
+        : "Council room"
+      : inside.name;
   hint.textContent =
-    "E Exit  ·  " +
+    (inside.mine ? "E Exit  ·  " : roomZ > 3 ? "Walk out  ·  " : "") +
     (inside.cave
       ? "F Inspect relic"
       : inside.mine
@@ -572,7 +625,7 @@ function construct(kind) {
   journal();
   renderer.shadowMap.needsUpdate = true;
   if (mine) enter(o);
-  else if (hut) say("Lodge built · E to enter");
+  else if (hut) say("Lodge built · E opens the door");
   else ignite(o);
 }
 const flameMaterial = new T.MeshBasicMaterial({

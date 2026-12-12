@@ -278,7 +278,7 @@ function cityBlock(block) {
     return;
   }
   let sides = [8, 4, 12, 6][district];
-  block.collider = { u: a * 24, v: b * 24, h, r };
+  block.collider = { u: a * 24, v: b * 24, h, r, shell: [group] };
   for (let i = 0; i < 6; i++) {
     let y = (i * h) / 6,
       size = r * (1 - i * 0.045);

@@ -21,6 +21,7 @@ function initOutfitters() {
   }
 }
 function merchant() {
+  if (tower) return besideClerk() ? states[4 + zone(tower.u, tower.v)] : null;
   if (realm === "city") {
     const vendor = citizens.find((m) => m.position.distanceTo(groundPilot) < 5);
     if (vendor) return states[4 + zone(vendor.position.x, vendor.position.z)];
@@ -141,18 +142,19 @@ function packKey(k) {
       ) {
         tool = selection - 4;
         drop();
-      } else if (receipt === "X again to discard permanently") {
+      } else if (receipt === "Confirm to discard permanently") {
         owned[selection - 4] = false;
         gear[selection - 4].removeFromParent();
         if (tool === selection - 4) tool = 0;
         receipt = "Discarded";
-      } else receipt = "X again to discard permanently";
+      } else receipt = "Confirm to discard permanently";
     }
   }
   drawPack();
   return true;
 }
 function awayAction() {
+  if (tower) return towerAction();
   if (realm === "city" && tool === 3 && owned[3]) cityAxe();
   else if (realm === "syntax") editLab();
   else if (realm === "space") attemptLanding();

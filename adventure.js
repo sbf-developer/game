@@ -284,8 +284,8 @@ function cameraView(local, dt = 0.016) {
   }
   sky.visible = !below;
   scene.background = below ? deep : null;
-  scene.fog.color.set(below ? 0x064253 : 0xffe6c6);
-  scene.fog.density = below ? 0.068 : [0.009, 0.0068, 0.0052][qualityIndex];
+  scene.fog.color.set(below ? 0x064253 : 0xb5d6e8);
+  scene.fog.density = below ? 0.068 : [0.0076, 0.0057, 0.0045][qualityIndex];
 }
 const deep = new T.Color(0x064253);
 function launch() {

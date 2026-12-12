@@ -156,14 +156,15 @@ function greenTower(u, v, r, h, id) {
   let n = id % 3 === 0 ? 18 : 8;
   let white = 0xe6eeee,
     ledge = 0xc9dcd4;
-  skyline.push({ u, v, r, h });
+  const shell = [];
+  skyline.push({ u, v, r, h, shell });
   for (let i = 0; i < 3; i++) {
     let bottom = [0, 0.4, 0.73][i] * h,
       top = [0.4, 0.73, 1][i] * h,
       base = r * (1 - i * 0.104);
     ring(u, bottom, v, base, top - bottom, base * 0.943, 0xffffff, n);
   }
-  worldPiece(eden, glass);
+  shell.push(worldPiece(eden, glass));
   for (let i = 0; i < 3; i++) {
     let a = [0, 0.4, 0.73][i] * h,
       b = [0.4, 0.73, 1][i] * h,
@@ -205,7 +206,7 @@ function greenTower(u, v, r, h, id) {
     }
   }
   if (id % 4 === 0) ring(u, h, v, 0.29, 10, 0.05, white);
-  worldPiece(eden);
+  shell.push(worldPiece(eden));
 }
 function makeCity() {
   cityReady = true;
@@ -365,12 +366,19 @@ function urbanMotion() {
     m.position.y += 0.028 * abs(sin(t * 6.8 + i));
   });
 }
+let travelPace = 0;
 function destinationFrame(dt) {
   const city = realm === "city",
     p = groundPilot;
+  if (city) {
+    streetDoors();
+    if (tower) return lobbyFrame(dt);
+  }
   let speed = (keys.ShiftLeft ? 19 : 5.7) * dt,
     f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
+  travelPace = f || s ? mix(travelPace, 1, 1 - Math.exp(-dt * 13)) : 0;
+  speed *= travelPace / max(1, hypot(f, s));
   let u = p.x + speed * (s * cos(yaw) - f * sin(yaw)),
     v = p.z - speed * (f * cos(yaw) + s * sin(yaw));
   const labWorld = realm === "syntax",
@@ -380,6 +388,17 @@ function destinationFrame(dt) {
   if (deck) {
     u = max(-3.9, min(3.9, u));
     v = max(-7, min(10, v));
+  }
+  const entry = city && towerAt(u, v);
+  if (
+    entry &&
+    p.y < 0.6 &&
+    abs(u - entry.u) < 1.14 &&
+    v - entry.v > 0 &&
+    v < p.z
+  ) {
+    enterTower(entry);
+    return lobbyFrame(0);
   }
   if (!city || p.y >= (towerAt(u, v)?.h || 0) - 0.01) {
     p.x = u;
@@ -420,13 +439,15 @@ function destinationFrame(dt) {
       : deck
         ? bodies[landing].name
         : bodies[landing].name + "   ◇   Surface expedition";
-  nav.textContent = city
-    ? "E Speak · I Trade · 4 + click Prune · O Orbit"
+  nav.textContent = "";
+  hint.textContent = city
+    ? citizens.some((m) => m.position.distanceTo(p) < 3.5)
+      ? "E Speak · I Trade"
+      : ""
     : labWorld
-      ? "E Change value · Walk north to the next program · O Orbit"
+      ? "E Change value"
       : deck
-        ? "I Trading post · O Undock"
-        : "O Return to orbit";
-  hint.textContent = "WASD Move · Space Jetpack · C Descend · V View";
+        ? "I Trade · O Undock"
+        : "O Orbit";
   renderer.render(localPlace, lens);
 }

@@ -14,6 +14,27 @@ function outfit(style, player = false) {
   box(0, 0.934, -0.164, 0.097, 0.058, 0.018, trim);
   ring(0, 1.345, 0, 0.091, 0.18, 0.082, skin, 10);
   portrait(style, skin, hair);
+  // Raised collar, double-breasted clasps and a gusseted belt pouch.
+  ring(0, 1.338, 0, 0.204, 0.082, 0.143, style % 2 ? hide : wool, 16, 0.91);
+  ring(0, 1.409, 0, 0.155, 0.018, 0.152, trim, 16, 0.91);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++)
+      round(
+        side * 0.061,
+        1.04 + 0.069 * i,
+        -0.146 - i * 0.011,
+        0.014,
+        0.014,
+        0.011,
+        trim,
+        7,
+      );
+    if (!player) ring(side * 0.302, 0.96, 0, 0.086, 0.026, 0.084, trim, 10);
+  }
+  box(0.187, 0.81, -0.105, 0.139, 0.151, 0.117, hide);
+  box(0.187, 0.887, -0.17, 0.146, 0.069, 0.021, 0x925434);
+  round(0.187, 0.895, -0.189, 0.019, 0.019, 0.012, trim);
+
   for (let s of [-1, 1]) {
     ring(
       0.19 * s,
@@ -68,16 +89,16 @@ function outfit(style, player = false) {
         q = point(j + 1, a),
         u = point(j, b),
         v = point(j + 1, b);
-      tri(p, q, u, color);
+      tri(p, u, q, color);
       tri(q, u, v, color);
     }
   }
   for (let side of [-1, 1]) {
     for (let l of [0, 0.084, 0.168]) {
       tri(
-        [0, 1.179 - l, 0.469],
-        [side * (0.124 - l * 0.25), 1.05 - l, 0.469],
-        [0, 1.106 - l, 0.469],
+        [side * 0.002, 1.179 - l, 0.338 + l * 0.21],
+        [side * (0.124 - l * 0.25), 1.05 - l, 0.363 + l * 0.21],
+        [side * 0.002, 1.106 - l, 0.359 + l * 0.21],
         trim,
       );
     }
@@ -208,7 +229,21 @@ function steer(dt) {
   x -= sin(yaw) * speed * dt;
   z -= cos(yaw) * speed * dt;
   y = min(360, y + vertical * dt);
-  let floorY = max(-1, ground(x, z));
+  const bed = ground(x, z);
+  if (bed < -1.05 && y < 0.48) {
+    if (down || (!up && sin(pitch) < -0.48)) {
+      glide = false;
+      swim = true;
+      y = max(bed, -2.16);
+      vy = vertical = bank = 0;
+      pitch = Math.asin(sin(pitch));
+    } else {
+      y = 0.44 + 0.033 * sin(t * 8);
+      vertical = max(0, vertical);
+    }
+    return;
+  }
+  let floorY = max(-1, bed);
   if (y <= floorY) {
     if (flight > 0 && !down) y = floorY + 0.03;
     else {
@@ -275,8 +310,7 @@ function metabolism(dt) {
     !sailing;
   energy = max(0, energy - dt * (run ? 1.08 : 0.026));
   stamina.value = energy;
-  ration.textContent =
-    "Food " + bag.Provisions + " · Z" + (energy < 12 ? " · Eat to sprint" : "");
+  ration.textContent = "Food " + bag.Provisions;
 }
 const resilience = { Stag: 3, Wolf: 3, Tiger: 5, Gull: 1, "Reef fish": 1 };
 const remains = new Map();

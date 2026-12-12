@@ -24,7 +24,7 @@ function beginAscent() {
   passage.lift = 0;
   ascend = 1;
   pitch = Math.asin(sin(pitch));
-  say("Suit engaged · Hold Space to climb");
+  say("Suit engaged");
 }
 function beginDescent() {
   third = spaceView;
@@ -42,7 +42,7 @@ function beginDescent() {
   const angles = new T.Euler().setFromQuaternion(local, "YXZ");
   yaw = angles.y;
   pitch = angles.x;
-  say("Hold C to descend · Space to climb");
+  say("Upper atmosphere");
 }
 function suitInput(k) {
   if (k === "Escape") pause();
@@ -71,12 +71,12 @@ function endPassage(outward) {
     yaw = view.y;
     pitch = view.x;
     aimCourse();
-    say("Orbit reached · Look for a marker");
+    say("Earth orbit");
   } else {
     y = homeLook.altitude;
     airspeed = 12;
     flight = 0.4;
-    say("Glider open · C Descend");
+    say("Glider open");
   }
 }
 function ascentFrame(dt) {
@@ -124,7 +124,7 @@ function ascentFrame(dt) {
   }
   // A thin cloud layer obscures the change of coordinate systems.
   stratosphere.style.opacity = String(
-    0.55 * smooth(max(0, 1 - abs(p.level - 0.34) / 0.076)),
+    0.16 * smooth(max(0, 1 - abs(p.level - 0.34) / 0.076)),
   );
   if (p.level === 1 && lift > 0) endPassage(true);
   else if (p.level === 0 && lift < 0) endPassage(false);
@@ -148,17 +148,7 @@ function flightHUD() {
     "   ◇   " +
     h.toFixed(1) +
     " km";
-  hint.textContent =
-    "Space Climb  ·  C Descend  ·  W/S Thrust  ·  A/D Turn  ·  Shift Boost";
-  nav.textContent =
-    (abs(p.lift) < 0.025
-      ? "Holding altitude"
-      : p.lift > 0
-        ? "Ascending"
-        : "Descending") +
-    "   /   " +
-    Math.round(p.level * 100) +
-    "% to orbit";
+  hint.textContent = nav.textContent = "";
   beacon.hidden = true;
   constellation.hidden = true;
 }

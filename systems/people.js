@@ -38,6 +38,11 @@ function portrait(style, skin, hair) {
     [1.717, 0.108, 0.122, 0.01],
     [1.761, 0.036, 0.036, 0.01],
   ];
+  // Vary jaw, cheeks and brow independently between townsfolk.
+  const jaw = [0.96, 1.11, 0.84, 0.91, 1.06][style] || 1;
+  profile[1][1] *= jaw;
+  profile[2][1] *= jaw;
+  profile[3][1] *= 1 + (jaw - 1) * 0.39;
   for (let j = 1; j < profile.length; j++) {
     const [y, r, d, z] = profile[j - 1],
       [top, r2, d2, z2] = profile[j];
@@ -106,6 +111,38 @@ function portrait(style, skin, hair) {
       0.049,
       hair + (j % 3) * 0x040302,
       8,
+    );
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i - 4) * 0.31,
+      s = style === 2 || style === 3 ? -1 : 1;
+    const u = 0.126 * sin(a),
+      v = -0.143 * cos(a);
+    ring(
+      u,
+      1.638 + 0.022 * sin(2 * a * s),
+      v,
+      0.009,
+      0.093,
+      0.037,
+      hair + (i % 3) * 0x070402,
+      7,
+      0.81,
+      0.032 * s,
+      0.045,
+    );
+  }
+  for (const s of [-1, 1]) {
+    round(s * 0.048, 1.559, -0.133, 0.026, 0.004, 0.006, skin, 8);
+    round(
+      s * 0.123,
+      1.525,
+      -0.006,
+      0.009,
+      0.011,
+      0.01,
+      style % 2 ? hair : 0xffbd66,
+      7,
     );
   }
   if (style === 1 || style === 4)

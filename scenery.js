@@ -26,9 +26,11 @@ sky.material.fragmentShader =
  gl_FragColor`,
   );
 sea.material.uniforms.grain = { value: grain };
+const wake = { value: new T.Vector4() };
+sea.material.uniforms.wake = wake;
 sea.material.fragmentShader =
   field +
-  `uniform float t;varying vec3 p;
+  `uniform vec4 wake;uniform float t;varying vec3 p;
 void main(){
  vec3 d=normalize(p-cameraPosition);
  vec2 q=p.xz*vec2(1.2,4.7);
@@ -37,14 +39,25 @@ void main(){
  vec3 c=mix(vec3(.06,.38,.48),vec3(.18,.76,.71),smoothstep(.0,.86,-d.y+wave*.42));
  c=mix(c,vec3(.74,.87,.91),.54*pow(1.-abs(d.y),4.));
  c+=vec3(1.,.84,.56)*(.16+glint)*smoothstep(.85-glint*.14,1.1,wave);
+ if(wake.w>0.){
+ vec2 f=vec2(sin(wake.z),cos(wake.z)), offset=p.xz-wake.xy;
+ float aft=dot(offset,f), side=abs(dot(offset,vec2(f.y,-f.x)));
+ float rim=abs(side-.32*aft-.32+.36*(wave-.66));
+ float foam=(1.-smoothstep(.05,.46+.044*max(aft,0.),rim))*smoothstep(-.4,.7,aft)*(1.-smoothstep(2.,14.,aft));
+ c=mix(c,vec3(.85,1.,1.),clamp(foam*wave*wake.w,0.,1.));
+ }
  if(cameraPosition.y<0.)c=mix(vec3(.02,.23,.33),vec3(.49,.95,.89),smoothstep(.24,1.22,wave*d.y+.26*d.y));
- gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(1.,.9,.78),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
+ gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(.71,.84,.91),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
 const gust = { value: new T.Vector4() };
 // Tag tree vertices at chunk creation. Ground and architecture stay stationary.
 function windWeights(m, trees) {
   const position = m.geometry.attributes.position;
+  const stone = new Uint8Array(position.count);
+  for (const o of trees)
+    if (o.masonry) stone.fill(1, o.masonry[0] / 3, o.masonry[1] / 3);
+  m.geometry.setAttribute("built", new T.BufferAttribute(stone, 1));
   const weight = new Uint8Array(position.count);
   for (const o of trees)
     if (o.h && o.begin !== undefined)
@@ -61,11 +74,11 @@ landscape.onBeforeCompile = (s) => {
   s.uniforms.gust = gust;
   s.uniforms.season = seasonTint;
   s.vertexShader =
-    "uniform vec4 gust;uniform float clock;attribute float flex;varying vec3 loc;\n" +
+    "uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
     s.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
- loc=(modelMatrix*vec4(position,1.)).xyz;
+ kind=vec2(flex,built); slope=abs(normal); loc=(modelMatrix*vec4(position,1.)).xyz;
  if(flex>.001){
  vec3 delta=loc-gust.xyz;
  float push=gust.w*(1.-smoothstep(1.,8.,length(delta)));
@@ -76,17 +89,35 @@ landscape.onBeforeCompile = (s) => {
     );
   s.vertexShader = s.vertexShader.replace(
     "#include <fog_vertex>",
-    "#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth=mix(vFogDepth,length(position.xz-cameraPosition.xz)*1.32,smoothstep(12.,50.,cameraPosition.y));\n#endif",
+    "#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth=mix(vFogDepth,length(position.xz-cameraPosition.xz)*1.1,smoothstep(12.,50.,cameraPosition.y));\n#endif",
   );
   s.fragmentShader =
     field +
-    "uniform float season;uniform float clock; uniform vec2 trunk; varying vec3 loc;\n" +
+    "uniform float season;uniform float clock; uniform vec2 trunk; varying vec2 kind; varying vec3 slope; varying vec3 loc;\n" +
     s.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
  if(distance(loc.xz,trunk)<4. && distance(cameraPosition,loc)<2.7 && distance(loc.xz,trunk)>.38)discard;
  vec2 q=loc.xz+loc.y*vec2(.62,.95);
  float pat=fb(q*2.);
+ if(kind.y>.5 && slope.y<.96){
+ vec2 tile=vec2(slope.x>slope.z?loc.z:loc.x,loc.y)*vec2(1.48,3.8);
+ tile.x+=.5*mod(floor(tile.y),2.);
+ vec2 edge=abs(fract(tile)-.5);
+ float joint=max(edge.x,edge.y*.53+.235);
+ float mortar=smoothstep(.467,.496,joint);
+ float fade=1.-smoothstep(12.,44.,length(cameraPosition-loc));
+ float block=.83+.36*n(floor(tile)+.5)-.38*mortar+.13*smoothstep(.38,.47,joint);
+ if(diffuseColor.r>diffuseColor.g*1.85)block=.82+.38*n(tile*vec2(17.,.46));
+ diffuseColor.rgb*=mix(1.,block,fade);
+ }else if(kind.x>.08){
+ float leaf=n(q*6.2)+.55*n(q*13.);
+ diffuseColor.rgb*=mix(vec3(.48,.62,.75),vec3(1.55,1.35,.96),smoothstep(.36,1.16,leaf+.19*kind.x));
+ }else if(loc.y>12.&&kind.y<.5){
+ float crag=smoothstep(.24,.56,1.-slope.y+.28*(pat-.4));
+ float strata=fb(vec2(q.x*.68,loc.y*2.7+pat*1.4));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.213,.228)*(.3+1.25*strata),crag);
+ }
  if(diffuseColor.g>diffuseColor.b*1.6&&diffuseColor.g>diffuseColor.r*.9&&loc.y>1.){
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.22,.038),smoothstep(.2,.8,season)*.76);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.9,1.),smoothstep(.81,1.,season)*smoothstep(.19,.62,pat));
@@ -153,6 +184,17 @@ function pine(x, y, z, h, c) {
         peak = [x, w + h * 0.237, z];
       let color = c + j * 0x050804 + (i % 3) * 0x040502;
       tri([x + r * cos(a), w, z + r * sin(a)], peak, tip, color);
+      if (j < 5 && i % 2 === 0)
+        tri(
+          tip,
+          [
+            tip[0] + r * 0.24 * cos(a),
+            w - h * (0.052 + 0.05 * hash(i, j)),
+            tip[2] + r * 0.24 * sin(a),
+          ],
+          [x + r * cos(a), w, z + r * sin(a)],
+          color,
+        );
       tri(tip, peak, [x + r * cos(b), w, z + r * sin(b)], color);
     }
   }
@@ -176,6 +218,22 @@ function maple(x, y, z, h, c) {
       c + i * 0x020401,
       6,
     );
+    for (let j = 0; j < 5; j++) {
+      const angle = a + j * 1.26,
+        dx = sin(angle),
+        dz = cos(angle);
+      const leaf = (radius, height, side) => [
+        x + u * 1.58 + h * (dx * radius + dz * side),
+        y + w + h * height,
+        z + v * 1.58 + h * (dz * radius - dx * side),
+      ];
+      tri(
+        leaf(0.094, 0.014, -0.051),
+        leaf(0.094, 0.009, 0.051),
+        leaf(0.181, -0.092 + hash(i, j) * 0.114, 0),
+        c + i * 0x020401 + 0x101607,
+      );
+    }
     oval(
       x + u * 1.6,
       y + w - 0.04 * h,
@@ -375,3 +433,40 @@ function animatedMaterial(name) {
   };
   return m;
 }
+
+// Local coordinates keep the stone courses aligned across the hall and its wings.
+const hallMaterial = mat.clone();
+hallMaterial.onBeforeCompile = (shader) => {
+  shader.uniforms.grain = { value: grain };
+  const vary = "varying vec3 surfacePoint,faceAxis;\n";
+  shader.vertexShader =
+    vary +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+ surfacePoint=position;faceAxis=abs(normal);`,
+    );
+  shader.fragmentShader =
+    field +
+    vary +
+    shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+ vec2 uvWall=faceAxis.y>.8?surfacePoint.xz:vec2(faceAxis.x>faceAxis.z?surfacePoint.z:surfacePoint.x,surfacePoint.y);
+ vec3 dye=diffuseColor.rgb;
+ float grit=fb(uvWall*17.);
+ if(abs(dye.r-dye.g)<.06 && faceAxis.y<.8){
+ vec2 bricks=uvWall*vec2(1.11,2.38)+.028*grit;
+ bricks.x+=.5*mod(floor(bricks.y),2.);
+ vec2 gap=abs(fract(bricks)-.5);
+ float seam=max(gap.x*2.,gap.y*2.);
+ diffuseColor.rgb*=(.59+.42*grit+.29*n(floor(bricks)+.5))*(1.+.14*smoothstep(.78,.93,seam)-.48*smoothstep(.92,.99,seam));
+ }else{
+ float wood=fb(uvWall*vec2(2.,39.)+.35*grit);
+ diffuseColor.rgb*=.66+.36*wood+.31*grit;
+ }
+ diffuseColor.rgb*=.62+.38*smoothstep(0.,.61,surfacePoint.y);
+ if(dye.r>.91&&dye.g>.39)totalEmissiveRadiance+=vec3(.62,.35,.13);
+ `,
+    );
+};

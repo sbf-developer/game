@@ -18,7 +18,7 @@ const sky = new T.Mesh(
     vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);}`,
     fragmentShader: `varying vec3 v;
  void main(){vec3 d=normalize(v);float r=distance(d,normalize(vec3(.48,.295,-1.)));
- vec3 c=mix(vec3(1.,.90,.777),vec3(.195,.59,.78),smoothstep(-.02,.52,d.y));
+ vec3 c=mix(vec3(.71,.84,.91),vec3(.195,.59,.78),smoothstep(-.02,.52,d.y));
  c+=vec3(.47,.27,.12)*exp(-4.3*r)+vec3(.7,.74,.56)*(1.-smoothstep(.043,.046,r));
  gl_FragColor=vec4(c,1.);}`,
   }),
@@ -248,11 +248,13 @@ function chunk(a, b) {
             : u === 24
               ? "Guild hall"
               : "Weaver’s cottage";
+      const masonryStart = pos.length;
       if (keep) citadel(x, y, z, k);
       else drawHouse(x, deck(x, z), z, name, k);
       add(name, x, z, keep ? 5.15 : 2.74);
       Object.assign(objects.at(-1), {
         door: true,
+        masonry: [masonryStart, pos.length],
         keep,
         region: k,
         open: !keep,

@@ -10,6 +10,9 @@
   y = ground(x, z);
   pitch = 0;
   yaw = 0;
+  near = inn;
+  interact();
+  check(inn.unlatched, "inn door");
   keys = { KeyW: true };
   for (let i = 0; i < 65; i++) move(0.01, local);
   check(

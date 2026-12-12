@@ -37,6 +37,7 @@ const cloudsAbove = new T.Mesh(
 );
 scene.add(cloudsAbove);
 function atmosphere() {
+  wake.value.set(x, z, yaw, glide ? min(1, max(0, 1.8 - y)) : 0);
   cloudsAbove.visible = cam.position.y > 68;
   cloudsAbove.position.copy(cam.position);
   cloudsAbove.material.uniforms.level.value = min(

@@ -222,7 +222,9 @@ function blocked(u, v, o) {
     b = v - o.z;
   return (
     (abs(a - 2.025) < 0.23 && abs(b) < 2.22) ||
-    (a < 2.18 && (abs(b + 2.025) < 0.23 || (abs(b - 2.025) < 0.23 && a > 0.75)))
+    (a < 2.18 &&
+      (abs(b + 2.025) < 0.23 ||
+        (abs(b - 2.025) < 0.23 && (a > 0.75 || !o.unlatched))))
   );
 }
 function solidPiece(u, v) {

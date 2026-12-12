@@ -119,29 +119,81 @@ box(0, 1.09, 0.393, 0.25, 0.041, 0.016, 0x6efbff);
 for (let s of [-1, 1]) {
   ring(s * 0.224, 0.72, 0.242, 0.085, 0.561, 0.087, ivorySuit);
   ring(s * 0.224, 0.705, 0.242, 0.095, 0.102, 0.087, carbon);
+  for (let j = 0; j < 3; j++)
+    ring(
+      s * 0.224,
+      0.82 + j * 0.17,
+      0.242,
+      0.091,
+      0.028,
+      0.091,
+      j === 1 ? 0xffac55 : carbon,
+      12,
+    );
+  ring(s * 0.224, 0.665, 0.242, 0.082, 0.048, 0.095, 0x697b92, 12);
+  round(s * 0.235, 1.58, 0, 0.043, 0.115, 0.108, carbon, 12);
+  round(s * 0.263, 1.58, 0, 0.021, 0.081, 0.078, 0xe68c46, 12);
   ring(
-    0.302 * s,
-    0.776,
-    0,
-    0.099,
-    0.46,
-    0.112,
-    ivorySuit,
-    9,
+    s * 0.219,
+    1.27,
+    0.254,
+    0.026,
+    0.249,
+    0.032,
+    carbon,
+    8,
     1,
-    0.018 * s,
-    0.02,
+    -0.037 * s,
+    -0.138,
   );
-  round(0.319 * s, 1.231, 0, 0.126, 0.112, 0.129, 0xe88e44);
-  round(0.311 * s, 0.736, 0, 0.096, 0.116, 0.094, carbon);
 }
-part(astro, 0, 0, 0);
+for (let j = 0; j < 5; j++)
+  box(
+    0,
+    0.92 + j * 0.049,
+    0.39,
+    0.255,
+    0.029,
+    0.017,
+    j === 4 ? 0x73ffff : carbon,
+  );
+ring(0, 1.33, 0, 0.227, 0.05, 0.22, carbon, 20);
+ring(0, 1.542, 0, 0.253, 0.023, 0.255, 0xb9773e, 24);
+ring(0, 0.787, 0, 0.26, 0.092, 0.259, carbon, 16, 0.86);
+round(0, 1.155, -0.218, 0.203, 0.157, 0.073, carbon, 14);
+box(0, 1.13, -0.29, 0.243, 0.054, 0.014, 0x80e8ff);
+const enamel = new T.MeshPhongMaterial({
+  vertexColors: true,
+  side: T.DoubleSide,
+  shininess: 38,
+  specular: 0x414851,
+});
+soften(part(astro, 0, 0, 0)).material = enamel;
 for (let s of [-1, 1]) {
   ring(0, -0.685, 0, 0.102, 0.716, 0.12, ivorySuit, 10);
   ring(0, -0.465, 0, 0.119, 0.122, 0.114, carbon);
   round(0, -0.704, -0.025, 0.112, 0.104, 0.172, carbon);
-  part(astro, s * 0.134, 0.79, 0);
+  ring(0, -0.644, 0, 0.119, 0.042, 0.113, 0xe49e42, 12);
+  round(0, -0.386, -0.086, 0.092, 0.115, 0.051, 0x98aabc, 12);
+  soften(part(astro, s * 0.134, 0.79, 0)).material = enamel;
 }
+const suitArms = [];
+for (const side of [-1, 1]) {
+  round(0, 0, 0, 0.142, 0.135, 0.15, ivorySuit, 14);
+  ring(0, -0.285, 0, 0.082, 0.262, 0.111, ivorySuit, 12);
+  ring(0, -0.107, 0, 0.128, 0.059, 0.139, 0xe68839, 12);
+  round(0, -0.286, 0, 0.098, 0.105, 0.097, carbon);
+  ring(0, -0.52, -0.088, 0.086, 0.206, 0.103, ivorySuit, 12, 1, 0, 0.088);
+  ring(0, -0.517, -0.088, 0.092, 0.049, 0.097, carbon, 12);
+  round(0, -0.583, -0.107, 0.078, 0.099, 0.085, carbon);
+  round(-side * 0.065, -0.562, -0.161, 0.031, 0.064, 0.039, 0x8693a4);
+  const arm = soften(part(astro, side * 0.319, 1.223, 0));
+  arm.material = enamel;
+  suitArms.push(arm);
+}
+let thrustBlend = 0,
+  spaceLean = 0;
+
 for (let s of [-1, 1]) {
   ring(0, -0.56, 0, 0, 0.56, 0.07, 0x6cffff);
   let flare = mesh(
@@ -179,6 +231,31 @@ function starfield() {
     }),
   );
 }
+// Render the distant dust lane behind the stars without a texture download.
+const dustLane = new T.Mesh(
+  new T.SphereGeometry(8800, 32, 20),
+  new T.ShaderMaterial({
+    depthWrite: false,
+    side: T.BackSide,
+    uniforms: { grain: { value: grain } },
+    vertexShader:
+      "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:
+      field +
+      `
+ varying vec3 dir;
+ void main(){
+ vec3 d=normalize(dir);
+ vec2 p=vec2(d.x+.67*d.z,d.y-.37*d.x+.21*d.z)*5.;
+ float mist=fb(p*2.2);
+ float glow=exp(-abs(p.y+.75*mist-.36)*1.42);
+ vec3 dust=mix(vec3(.051,.29,.45),vec3(.39,.17,.48),mist);
+ gl_FragColor=vec4(vec3(.009,.019,.064)+dust*glow*mist*fb(6.*p)*1.62,1.);
+ }`,
+  }),
+);
+dustLane.renderOrder = -10;
+cosmos.add(dustLane);
 cosmos.background = new T.Color(0x020513);
 cosmos.add(starfield(), new T.HemisphereLight(0xfffaff, 0x738fc4, 1.4));
 const sideLight = new T.DirectionalLight(0xffecc8, 2.3);
@@ -298,6 +375,10 @@ function faceCourse() {
 function spaceKey(k) {
   if (k === "Escape") return pause();
   if (k === "KeyZ") return eat();
+  if (tower) {
+    if (k === "KeyE") towerAction();
+    return;
+  }
   if (k === "KeyV") spaceView = !spaceView;
   if (/^Digit[1-9]$/.test(k) && owned[Number(k.slice(-1)) - 1]) {
     tool = Number(k.slice(-1)) - 1;
@@ -345,7 +426,8 @@ function orbitAgain() {
   if (landing >= 0) destination = landing;
   faceCourse();
 }
-let velocityKM = 0;
+let velocityKM = 0,
+  throttle = 0;
 function advanceSpace(dt) {
   let b = bodies[destination],
     delta = b.at.clone().sub(pilot),
@@ -388,8 +470,10 @@ function advanceSpace(dt) {
       +!!keys.KeyS - !!keys.KeyW,
     ).applyEuler(new T.Euler(pitch, yaw, 0, "YXZ"));
     d.y += +!!keys.Space - !!keys.KeyC;
+    throttle = d.length() ? mix(throttle, 1, 1 - Math.exp(-dt * 8)) : 0;
     velocityKM = d.length()
-      ? min(120000000, max(12, closest * (keys.ShiftLeft ? 1.85 : 0.22)))
+      ? throttle *
+        min(120000000, max(12, closest * (keys.ShiftLeft ? 1.85 : 0.22)))
       : 0;
     pilot.addScaledVector(d.normalize(), velocityKM * dt);
   }
@@ -407,9 +491,19 @@ function astronaut(dt, flying) {
   const moving = flying || keys.KeyW || keys.KeyS || keys.KeyD || keys.KeyA;
   astro.children[1].rotation.x = flying ? 0.27 : moving ? 0.44 * sin(t * 9) : 0;
   astro.children[2].rotation.x = flying ? 0.12 : -astro.children[1].rotation.x;
+  for (let i = 0; i < 2; i++) {
+    const arm = suitArms[i],
+      side = i ? 1 : -1;
+    arm.rotation.z =
+      side *
+      (0.14 + (flying ? 0.28 + 0.35 * thrustBlend : 0) + 0.025 * sin(t * 3));
+    arm.rotation.x = flying
+      ? -0.22 - 0.37 * thrustBlend
+      : -astro.children[1 + i].rotation.x * 0.82;
+  }
   for (let m of jets) {
     m.visible = flying;
-    m.scale.y = 0.74 + 0.25 * sin(32 * t);
+    m.scale.y = 0.22 + thrustBlend * 0.88 + 0.115 * sin(32 * t);
   }
 }
 function fmtKM(k) {
@@ -442,7 +536,7 @@ function showCruise() {
   trailPoints.needsUpdate = true;
 }
 function spaceFrame(dt) {
-  belt.hidden = true;
+  if (realm !== "city" || tower) belt.hidden = true;
   lens.aspect = cam.aspect;
   lens.updateProjectionMatrix();
   if (t > until) msg.textContent = "";
@@ -464,9 +558,19 @@ function spaceFrame(dt) {
   lens.position.set(0, 0, 0);
   lens.rotation.set(pitch, yaw, ascend ? bank * 0.35 : 0, "YXZ");
   if (ascend) lens.quaternion.premultiply(passage.frame);
-  astro.position.set(-1.32, -1.66, -4.4).applyQuaternion(lens.quaternion);
+  const response = 1 - Math.exp(-dt * 5.5);
+  thrustBlend = mix(thrustBlend, velocityKM || ascend ? 1 : 0, response);
+  spaceLean = mix(spaceLean, (+!!keys.KeyA - !!keys.KeyD) * 0.42, response);
+  astro.position
+    .set(
+      -1.32 + spaceLean * 0.28,
+      -1.66 + 0.043 * sin(t * 2.15),
+      -4.4 - 0.37 * thrustBlend,
+    )
+    .applyQuaternion(lens.quaternion);
   astro.quaternion.copy(lens.quaternion);
-  astro.rotateX(velocityKM ? -0.66 : -0.17);
+  astro.rotateZ(spaceLean);
+  astro.rotateX(-0.17 - 0.62 * thrustBlend);
   astronaut(dt, true);
   for (let b of bodies) {
     let direction = b.at.clone().sub(pilot),
@@ -502,10 +606,8 @@ function spaceFrame(dt) {
           : (b.type || destination === 9 ? "E Enter " : "E Land on ") + b.name
         : alignment > 0.998
           ? "Shift + W · Cruise to " + b.name
-          : "Turn toward a marker · Shift + W to cruise";
-  nav.textContent = cruise
-    ? "S Brake   ·   Mouse Steer   ·   V View"
-    : bearings();
+          : "";
+  nav.textContent = "";
   showCruise();
   lens.updateMatrixWorld();
   drawNames();
