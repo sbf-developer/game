@@ -29,6 +29,7 @@ function soften(m) {
 // The face surface shares the body draw call. Store projection coordinates only
 // on the sculpt, so hair, ears and clothing cannot pick up the portrait.
 const complexions = [0xba7856, 0x71412e, 0xd39876, 0xa26548, 0xb97752];
+const clothSpeed = { value: 0 };
 let headPatch = null;
 function portrait(style, skin, hair) {
   const tile = [0, 2, 1, 3, 0][style],
@@ -192,17 +193,23 @@ function characterMaterial(base) {
     s.uniforms.portraits = { value: portraits };
     s.uniforms.grain = { value: grain };
     s.uniforms.breeze = time;
+    s.uniforms.clothSpeed = clothSpeed;
     const vary = "varying vec3 complexion,localPoint;\n";
     s.vertexShader =
       vary +
-      "attribute vec3 portraitUV;uniform float breeze;\n" +
+      "attribute vec3 portraitUV;uniform float breeze,clothSpeed;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
  complexion=portraitUV;localPoint=position;
  float hem=smoothstep(.19,.31,position.z)*(1.-smoothstep(.31,1.19,position.y));
  transformed.z+=hem*(.044+.045*sin(breeze*4.+position.x*8.+position.y*4.));
- transformed.x+=hem*.061*sin(breeze*2.7+position.y*3.);
+ transformed.x+=hem*.042*sin(breeze*2.7+position.y*3.);
+ if(portraitUV.z<-.5){
+   float pull=hem*clothSpeed;
+   transformed.z+=pull*(.34+.055*sin(position.y*9.+breeze*10.));
+   transformed.y+=pull*(.148+.054*sin(breeze*9.+position.x*5.));
+ }
  `,
       );
     s.fragmentShader =

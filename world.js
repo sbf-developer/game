@@ -344,6 +344,7 @@ function chunk(a, b) {
     }
   }
   const detailStart = pos.length / 3;
+  const meadow = [];
   for (let i = 0; i < 380; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32,
@@ -365,31 +366,7 @@ function chunk(a, b) {
     }
     if (((k === 3 || k === 2) && i % 12 !== 0) || y < 0.92 || y > 19) continue;
     let h = 0.17 + rand() * 0.32;
-    for (let j = 0; j < 5; j++) {
-      let a = j * 2.4 + i,
-        u = sin(a),
-        v = cos(a);
-      tri(
-        [x + 0.065 * u, y - 0.065, z + 0.065 * v],
-        [x + 0.29 * u, y + h * (0.68 + 0.3 * v), z + 0.29 * v],
-        [x + 0.095 * u + 0.038 * v, y - 0.05, z + 0.095 * v - 0.038 * u],
-        j % 2 ? 0x789641 : 0xb4bd5b,
-      );
-    }
-    if (i % 3 === 0 && k !== 2 && k !== 3) {
-      for (let j = 0; j < 7; j++) {
-        const a = i + j * 2.4,
-          u = x + 0.46 * sin(a),
-          v = z + 0.46 * cos(a);
-        const base = ground(u, v) - 0.04;
-        tri(
-          [u - 0.024, base, v],
-          [u + 0.084, base + h * 0.74, v + 0.125],
-          [u + 0.026, base, v + 0.034],
-          j % 2 ? 0x758f38 : 0xa7b457,
-        );
-      }
-    }
+    meadow.push(x, y, z);
     if (i % 8 === 0) {
       let k = floor(rand() * 3),
         begin = pos.length;
@@ -487,7 +464,7 @@ function chunk(a, b) {
     !objects.some((o) => o.r && hypot(o.x - X - 11, o.z - Z - 19) < o.r + 2)
   )
     spawn("Horse", X + 11, Z + 19);
-  chunks.set(a + "," + b, { a, b, land, objects, actors, detailStart });
+  chunks.set(a + "," + b, { a, b, land, objects, actors, meadow, detailStart });
 }
 const models = {};
 function creature(name) {

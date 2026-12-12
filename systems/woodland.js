@@ -1,0 +1,156 @@
+// One instanced draw per nearby tile. Preserve world RNG and harvest IDs.
+const leavesMaterial = new T.ShaderMaterial({
+  side: T.DoubleSide,
+  uniforms: {
+    atlas: { value: woodland },
+    clock: time,
+    haze: { value: scene.fog.color },
+    daylight: sunLevel,
+    season: seasonTint,
+    wind: gust,
+    reach: { value: 30 },
+  },
+  vertexShader: `
+ uniform float clock,daylight,season,reach;
+ uniform vec4 wind;
+ attribute vec4 anchor,shape;
+ varying vec2 sampleAt;
+ varying vec3 tint;
+ varying float depth,opacity;
+ void main(){
+ float species=shape.z;
+ bool crown=species>1.5;
+ vec2 dir=vec2(cos(shape.y),sin(shape.y));
+ vec3 p=anchor.xyz;
+ depth=distance(p,cameraPosition);
+ float range=crown?reach*1.65:reach;
+ if(depth>range){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float fade=1.-smoothstep(range*.71,range,depth);
+ vec2 corner=uv-vec2(.5,0.);
+ float w=anchor.w;
+ p.xz+=dir*corner.x*w*fade;
+ p.y+=corner.y*shape.x*(crown?1.:fade);
+ vec2 delta=p.xz-wind.xz;
+ float push=wind.w*(1.-smoothstep(0.,6.,distance(wind.xyz,p)));
+ float flutter=sin(clock*1.9+p.x*.66+p.z*.34)+.27*sin(clock*4.2+p.z);
+ p.xz+=uv.y*(vec2(.09,.044)*flutter+delta*push*.16)*(crown?1.:.52);
+ p.y-=push*uv.y*.27;
+ sampleAt=(vec2(mod(species,2.),1.-floor(species*.5))+.008+.984*uv)*.5;
+ opacity=fade;
+ tint=vec3(.88,.96,.78)*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
+ if(species==2.)tint*=vec3(.76,1.,.84);
+ if(species==4.){
+ sampleAt.y=(.008+.984*uv.y)*.5;
+ tint*=vec3(1.72,.59,.26);
+ }
+ if(crown)tint=mix(tint,vec3(1.44),smoothstep(.78,1.,season)*.61);
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ }`,
+  fragmentShader: `
+ uniform sampler2D atlas;
+ uniform vec3 haze;
+ varying vec2 sampleAt;
+ varying vec3 tint;
+ varying float depth,opacity;
+ void main(){
+ vec4 tex=texture2D(atlas,sampleAt);
+ float pigment=1.-min(tex.r,min(tex.g,tex.b));
+ if(tex.a*opacity<.29||pigment<.51||depth<.48)discard;
+ vec3 c=max(vec3(.015),tex.rgb-.42*(1.-pigment))*tint;
+ gl_FragColor=vec4(mix(c,pow(haze,vec3(.455)),smoothstep(9.,92.,depth)*.45),1.);
+ }`,
+});
+function understory(c) {
+  const g = new T.InstancedBufferGeometry();
+  const plane = new T.PlaneGeometry(1, 1);
+  g.index = plane.index;
+  g.setAttribute("position", plane.attributes.position);
+  g.setAttribute("uv", plane.attributes.uv);
+  const roots = [],
+    forms = [];
+  function add(u, w, v, width, height, angle, kind, value) {
+    roots.push(u, w, v, width);
+    forms.push(height, angle, kind, value);
+  }
+  for (const o of c.objects) {
+    if (o.gone) continue;
+    const start = roots.length;
+    if (o.h && o.name !== "Date palm") {
+      const fir = o.name === "Silver fir",
+        h = o.h;
+      for (let j = 0; j < (fir ? 30 : 36); j++) {
+        const a = j * 2.4 + h,
+          t = j / (fir ? 30 : 36);
+        const r = h * (fir ? 0.215 - 0.159 * t : 0.36 - 0.17 * t);
+        const w = h * (fir ? 0.36 - 0.21 * t : 0.33);
+        const level = fir ? 0.155 + 0.814 * t : 0.38 + 0.51 * t;
+        add(
+          o.x + sin(a) * r,
+          o.y + h * level,
+          o.z + cos(a) * r,
+          w,
+          w * 0.87,
+          -a,
+          fir ? 3 : o.name === "Amber maple" ? 4 : 2,
+          0.91 + 0.27 * t,
+        );
+      }
+    } else if (["Wild iris", "Sunbell", "Snowdrop"].includes(o.name)) {
+      for (let i = 0; i < 2; i++)
+        add(o.x, o.y - 0.065, o.z, 0.69, 0.66, i * 1.57 + o.x, 1, 1.02);
+    }
+    if (roots.length > start) o.sprays = { start, end: roots.length };
+  }
+  c.treetopCount = roots.length / 4;
+  for (let i = 0; i < c.meadow.length; i += 3) {
+    const u = c.meadow[i],
+      w = c.meadow[i + 1],
+      v = c.meadow[i + 2];
+    const seed = hash(i + c.a, c.b),
+      angle = seed * tau;
+    const h = 0.27 + seed * 0.31;
+    for (let j = 0; j < 2; j++) {
+      const a = angle + j * 1.57;
+      add(
+        u + 0.16 * sin(a),
+        w - 0.075,
+        v + 0.16 * cos(a),
+        h * 1.91,
+        h,
+        a,
+        j === 1 && seed > 0.94 ? 1 : 0,
+        0.91 + 0.24 * seed,
+      );
+    }
+  }
+  g.setAttribute(
+    "anchor",
+    new T.InstancedBufferAttribute(new Float32Array(roots), 4),
+  );
+  g.setAttribute(
+    "shape",
+    new T.InstancedBufferAttribute(new Float32Array(forms), 4),
+  );
+  g.instanceCount = roots.length / 4;
+  for (const o of c.objects)
+    if (o.sprays) o.sprays.buffer = g.attributes.anchor;
+  const m = new T.Mesh(g, leavesMaterial);
+  // Cover uses world coordinates. Expand terrain bounds for overhanging branches.
+  if (!c.land.geometry.boundingSphere) c.land.geometry.computeBoundingSphere();
+  g.boundingSphere = c.land.geometry.boundingSphere.clone();
+  g.boundingSphere.radius += 6;
+  c.land.add(m);
+  c.cover = m;
+}
+function woodlandFrame(c, d) {
+  const range = [17, 31, 43][qualityIndex];
+  leavesMaterial.uniforms.reach.value = range;
+  const show = d < range * 1.65 + 24 && y < 66 && y > -2;
+  if (show && !c.cover) understory(c);
+  if (c.cover) {
+    const g = c.cover.geometry;
+    g.instanceCount =
+      d > range + 24 ? c.treetopCount : g.attributes.anchor.count;
+    c.cover.visible = show && g.instanceCount > 0;
+  }
+}

@@ -22,6 +22,11 @@ function erase(o) {
     o.body.visible = false;
     return;
   }
+  if (o.sprays) {
+    const { buffer, start, end } = o.sprays;
+    buffer.array.fill(0, start, end);
+    buffer.needsUpdate = true;
+  }
   let p = o.land.geometry.attributes.position;
   p.array.fill(0, o.begin, o.end);
   p.needsUpdate = true;
@@ -154,7 +159,16 @@ function cameraView(local, dt = 0.016) {
     moving && !glide && !mounted ? 1 : 0,
     1 - Math.exp(-dt * 13),
   );
-  strideClock += dt * (keys.ShiftLeft ? 12.4 : 8.7);
+  strideClock += dt * (keys.ShiftLeft ? 12.4 : 8.7) * (0.3 + 0.7 * pace);
+  clothSpeed.value = mix(
+    clothSpeed.value,
+    glide
+      ? 1
+      : mounted
+        ? rideWeight * 0.84
+        : pace * (keys.ShiftLeft ? 0.72 : 0.29),
+    1 - Math.exp(-dt * 5),
+  );
   let stride = sin(strideClock) * (keys.ShiftLeft ? 0.72 : 0.51) * pace;
   hero.children[0].rotation.y = -stride * 0.21;
   hero.children[0].position.x = 0.024 * stride;

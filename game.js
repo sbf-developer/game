@@ -76,6 +76,7 @@ function stream(initial) {
     if (hypot(a - c.a, b - c.b) > r + 0.8) {
       scene.remove(c.land);
       c.land.geometry.dispose();
+      c.cover?.geometry.dispose();
       for (let o of c.actors)
         if (o !== mounted && o !== parked) scene.remove(o.body);
       chunks.delete(key);
@@ -657,6 +658,7 @@ function frame(now) {
       d > [50, 68, 95][qualityIndex] ? c.detailStart : Infinity,
     );
     c.land.visible = d < [131, 174, 214][qualityIndex] && (y > -1.66 || d < 63);
+    woodlandFrame(c, d);
     if (d < 36) local.push(c);
     if (d < [58, 78, 100][qualityIndex]) wildlife(c, dt);
     else for (let o of c.actors) o.body.visible = false;

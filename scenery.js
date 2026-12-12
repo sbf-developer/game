@@ -157,7 +157,8 @@ landscape.onBeforeCompile = (s) => {
  granite=mix(granite,.46,.66*smoothstep(29.,95.,length(cameraPosition-loc)));
  vec3 stone=vec3(.29,.262,.245)*clamp(2.6*granite-.34,.17,1.7);
  float snow=diffuseColor.b>.58?1.:0.;
- float rock=max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65);
+ float ridge=smoothstep(.57,.81,fb(fault*.28)+.34*(1.-slope.y)) *smoothstep(14.,25.,loc.y);
+ float rock=max(ridge,max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65));
  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.42*granite),stone,rock);
  }
  }
@@ -185,6 +186,20 @@ function round(x, y, z, r, h, d, c, n = 8) {
 }
 function boulder(x, y, z, r) {
   let c = [0x747578, 0x897d74, 0x616673][floor(hash(floor(x), floor(z)) * 3)];
+  if (r > 1.18)
+    for (let j = 0; j < 2; j++) {
+      const a = j * 2.19 + x;
+      oval(
+        x + r * 0.75 * sin(a),
+        y - 0.09 * r,
+        z + r * 0.67 * cos(a),
+        r * 0.39,
+        r * (0.24 + j * 0.092),
+        r * 0.29,
+        c,
+        6,
+      );
+    }
   ring(x, y - r * 0.58, z, r * 0.72, r * 0.78, r, c, 7, 0.8, 0.12 * r);
   ring(
     x + 0.12 * r,
@@ -340,12 +355,23 @@ function makeAnimal(name) {
     c = stag ? 0x9d613a : wolf ? 0x6a6561 : 0xdd7826,
     h = stag ? 1.06 : 0.71,
     head = h + (stag ? 0.67 : 0.27);
-  round(0, h, 0, 0.295, 0.355, 0.78, c, 10);
-  round(0, h - 0.135, 0.12, 0.258, 0.25, 0.58, stag ? 0xe4b883 : ivory);
+  torso(h, c, stag, wolf);
   ring(0, h, 0.43, 0.245, head - h, 0.166, c, 9, 1, 0, 0.29);
-  round(0, head, 0.78, 0.203, 0.22, 0.251, c);
-  round(0, head - 0.054, 0.976, 0.14, 0.115, 0.18, stag ? 0xc68a5f : ivory);
-  round(0, head - 0.02, 1.119, 0.083, 0.061, 0.061, dark);
+  if (!stag && !wolf) tigerFace(head, c);
+  else {
+    round(0, head, 0.78, 0.178, 0.192, 0.225, c, 12);
+    round(
+      0,
+      head - 0.054,
+      0.976,
+      0.125,
+      0.11,
+      0.182,
+      stag ? 0xc68a5f : ivory,
+      12,
+    );
+    round(0, head - 0.02, 1.119, 0.077, 0.057, 0.058, dark, 10);
+  }
   ring(0, h - 0.23, -0.88, 0.047, 0.32, 0.106, stag ? ivory : c, 6, 1, 0, 0.23);
   if (!stag)
     ring(
@@ -362,55 +388,36 @@ function makeAnimal(name) {
       0.31,
     );
   for (let s of [-1, 1]) {
-    round(s * 0.148, head + 0.057, 0.952, 0.009, 0.009, 0.008, ivory, 6);
-    round(s * 0.135, head + 0.094, 0.9, 0.064, 0.027, 0.049, c, 8);
-    round(s * 0.177, h + 0.025, -0.43, 0.152, 0.27, 0.25, c, 9);
-    if (stag)
-      for (let j = 0; j < 6; j++)
-        round(
-          s * 0.261,
-          h + 0.085 + 0.038 * sin(j * 4),
-          -0.32 + j * 0.108,
-          0.018,
-          0.024,
-          0.021,
-          0xecc393,
-          5,
-        );
-    round(s * 0.146, head + 0.046, 0.927, 0.031, 0.034, 0.031, dark, 5);
-    ring(
-      s * 0.128,
-      head + 0.11,
-      0.732,
-      0.094,
-      stag ? 0.206 : 0.135,
-      0.015,
-      c,
-      6,
-      0.56,
-      s * 0.12,
-      -0.05,
-    );
-    for (let k of [-1, 1]) {
-      let u = s * 0.169,
-        v = k * 0.456;
-      round(u, h - 0.127, v, 0.128, 0.294, 0.2, c, 6);
-      ring(u, 0.09, v, 0.04, h * 0.47, 0.056, c, 5, 1, 0, -0.06);
+    if (stag || wolf) {
+      round(s * 0.142, head + 0.054, 0.926, 0.009, 0.009, 0.008, ivory, 6);
+      if (stag)
+        for (let j = 0; j < 6; j++)
+          round(
+            s * 0.261,
+            h + 0.085 + 0.038 * sin(j * 4),
+            -0.32 + j * 0.108,
+            0.018,
+            0.024,
+            0.021,
+            0xecc393,
+            5,
+          );
+      round(s * 0.13, head + 0.046, 0.91, 0.031, 0.034, 0.031, dark, 5);
       ring(
-        u,
-        h * 0.47 + 0.09,
-        v - 0.06,
-        0.056,
-        h * 0.42 - 0.09,
-        0.112,
+        s * 0.128,
+        head + 0.11,
+        0.732,
+        0.094,
+        stag ? 0.206 : 0.135,
+        0.015,
         c,
         6,
-        1,
-        0,
-        0.06,
+        0.56,
+        s * 0.12,
+        -0.05,
       );
-      round(u, 0.069, v + 0.023, 0.065, 0.072, 0.098, dark, 5);
     }
+    for (let k of [-1, 1]) paws(s, k, h, c, stag, wolf);
     if (stag) {
       for (let j = 0; j < 3; j++) {
         ring(
@@ -441,23 +448,6 @@ function makeAnimal(name) {
         );
       }
     }
-    if (!wolf && !stag)
-      for (let k = -3; k <= 3; k++) {
-        let v = k * 0.145,
-          r = Math.sqrt(1 - (v / 0.78) ** 2);
-        tri(
-          [s * 0.18 * r, h + 0.273 * r, v],
-          [s * 0.31 * r, h - 0.11, v + 0.045],
-          [s * 0.26 * r, h + 0.204 * r, v + 0.094],
-          dark,
-        );
-        tri(
-          [s * 0.26 * r, h + 0.204 * r, v + 0.094],
-          [s * 0.31 * r, h - 0.11, v + 0.045],
-          [s * 0.315 * r, h + 0.092, v + 0.09],
-          dark,
-        );
-      }
   }
 }
 function animatedMaterial(name) {
@@ -475,9 +465,15 @@ function animatedMaterial(name) {
             (name === "Stag" ? ".71" : ".49") +
             "-position.y)*.27;";
   if (["Stag", "Wolf", "Tiger"].includes(name)) {
-    motion =
-      motion.replace("beat*4.8", "beat*4.8+modelMatrix[3].x*.24") +
-      "float cycle=beat*4.8+modelMatrix[3].x*.24; transformed.y+=.087*max(0.,cos(cycle)*sign(position.x*position.z))*(1.-smoothstep(.0,.47,position.y))+.013*sin(2.*cycle)+.026*sin(beat*2.)*smoothstep(.4,.91,position.z);";
+    motion = `
+    float cycle=beat*3.4+modelMatrix[3].x*.24;
+    float foot=cycle+(position.z<0.?1.68:0.)+(position.x<0.?3.14159:0.);
+    float limb=(1.-smoothstep(.07,${name === "Stag" ? ".87" : ".55"},position.y))*smoothstep(-.86,-.57,position.z);
+    transformed.z+=sin(foot)*limb*.157;
+    transformed.y+=.078*max(0.,cos(foot))*limb+.016*sin(cycle*2.);
+    transformed.y+=.039*sin(beat*1.72)*smoothstep(.49,1.07,position.z);
+    transformed.x+=.21*sin(beat*2.35+position.z*2.)*(1.-smoothstep(-1.16,-.71,position.z));
+    `;
   }
   if (name === "Wayfarer")
     motion =
@@ -489,7 +485,7 @@ function animatedMaterial(name) {
   transformed.x+=.008*sin(beat*1.5+modelMatrix[3].z)*smoothstep(.42,1.66,position.y);
   transformed.z+=.012*breath*smoothstep(.21,.32,abs(position.x));
   `;
-  m.customProgramCacheKey = () => motion;
+  m.customProgramCacheKey = () => name + motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;
     s.vertexShader =
@@ -498,6 +494,7 @@ function animatedMaterial(name) {
         "#include <begin_vertex>",
         "#include <begin_vertex>\n" + motion,
       );
+    if (["Stag", "Wolf", "Tiger"].includes(name)) peltShader(s, name);
   };
   return m;
 }
