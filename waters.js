@@ -5,6 +5,12 @@ function basin(u, v) {
   return [a, b];
 }
 function sculpt(u, v, h) {
+  // Fold high ridges without disturbing coastlines or village foundations.
+  if (h > 21) {
+    const ridge = 1 - abs(2 * noise(u + v * 0.32, v * 0.61, 8) - 1);
+    const scree = noise(u + 83, v, 3.8);
+    h += smooth(min(1, (h - 21) / 16)) * (7.2 * ridge + 2.7 * scree - 3.1);
+  }
   if (h < -4) h -= min(82, (-h - 4) ** 2 * 0.81);
   let [a, b] = basin(u, v);
   if (abs(a) > 39 || b > 42 || b < -148) return h;

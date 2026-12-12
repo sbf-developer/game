@@ -22,7 +22,12 @@ sky.material.fragmentShader =
     `
  vec2 q=d.xz/max(.01,d.y+.06)*2.1+vec2(.014*t,0.);
  float cloud=fb(q);
- c=mix(c,mix(vec3(.77,.82,.87),vec3(1.,.972,.90),smoothstep(.42,.74,cloud)),smoothstep(.48,.69,cloud)*smoothstep(.005,.15,d.y)*smoothstep(.04,.16,r));
+ float lace=fb(q*4.6-.027*t);
+ cloud+=.24*(lace-.5);
+ c*=mix(vec3(1.),vec3(.62,.80,.98),smoothstep(.06,.68,d.y));
+ c+=vec3(.47,.27,.11)*exp(-9.*r);
+
+ c=mix(c,mix(vec3(.53,.626,.735)+.19*lace,vec3(1.,.972,.90),smoothstep(.42,.74,cloud)),smoothstep(.48,.69,cloud)*smoothstep(.005,.15,d.y)*smoothstep(.04,.16,r));
  gl_FragColor`,
   );
 sea.material.uniforms.grain = { value: grain };
@@ -30,7 +35,15 @@ const wake = { value: new T.Vector4() };
 sea.material.uniforms.wake = wake;
 sea.material.fragmentShader =
   field +
-  `uniform vec4 wake;uniform float t;varying vec3 p;
+  `uniform sampler2D depthGrid;
+ float depthAt(vec2 cell){return texture2D(depthGrid,(cell+.5)/256.).r*15.9375-2.;}
+ float sounding(vec2 coord){
+ vec2 cell=floor(.5*coord),uv=fract(.5*coord);
+ float stepDir=1.;
+ if(uv.x+uv.y>1.){cell+=1.;uv=1.-uv;stepDir=-1.;}
+ return dot(vec3(1.-uv.x-uv.y,uv),vec3(depthAt(cell),depthAt(cell+vec2(stepDir,0.)),depthAt(cell+vec2(0.,stepDir))));
+ }
+ uniform vec4 wake;uniform float t;varying vec3 p;
 void main(){
  vec3 d=normalize(p-cameraPosition);
  vec2 q=p.xz*vec2(1.2,4.7);
@@ -39,6 +52,17 @@ void main(){
  vec3 c=mix(vec3(.06,.38,.48),vec3(.18,.76,.71),smoothstep(.0,.86,-d.y+wave*.42));
  c=mix(c,vec3(.74,.87,.91),.54*pow(1.-abs(d.y),4.));
  c+=vec3(1.,.84,.56)*(.16+glint)*smoothstep(.85-glint*.14,1.1,wave);
+ float rangeXZ=length(p.xz-cameraPosition.xz);
+ float depth=mix(max(0.,sounding(p.xz)),9.,smoothstep(70.,106.,rangeXZ));
+ float swell=sin(p.x*.85+p.z*.61+t*1.6+wave)+.5*sin(p.z*1.47-t*.87);
+ vec3 ripple=normalize(vec3(.13*(wave-.65),1.,.049*swell+.18*(wave-.71)));
+ float spark=pow(max(0.,dot(reflect(d,ripple),normalize(solar))),92.);
+ c=mix(c,vec3(.016,.145,.263)+.08*wave,.83*smoothstep(.35,11.,depth));
+ c=mix(c,vec3(.24,.77,.68)+.14*wave,.59*(1.-smoothstep(.05,1.9,depth)));
+ float breaker=abs(depth-.29-.16*swell-.25*(wave-.56));
+ float froth=(1.-smoothstep(.018,.19,breaker))*smoothstep(.38,.86,wave);
+ c=mix(c,vec3(.87,.98,.93),.86*froth);
+ c+=vec3(1.,.82,.52)*spark*1.27;
  if(wake.w>0.){
  vec2 f=vec2(sin(wake.z),cos(wake.z)), offset=p.xz-wake.xy;
  float aft=dot(offset,f), side=abs(dot(offset,vec2(f.y,-f.x)));
@@ -68,6 +92,7 @@ function windWeights(m, trees) {
 }
 const doorFinish = mat.clone();
 doorFinish.onBeforeCompile = (s) => {
+  s.uniforms.sunVector = solar;
   s.uniforms.surfaces = { value: surfaces };
   s.vertexShader =
     "varying vec2 board;\n" +
@@ -76,7 +101,7 @@ doorFinish.onBeforeCompile = (s) => {
       "#include <begin_vertex>\n board=position.xy;",
     );
   s.fragmentShader =
-    "varying vec2 board;uniform sampler2D surfaces;\n" +
+    "varying vec2 board;uniform vec3 sunVector; uniform sampler2D surfaces;\n" +
     s.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
@@ -88,6 +113,7 @@ doorFinish.onBeforeCompile = (s) => {
 const landscape = mat.clone();
 landscape.onBeforeCompile = (s) => {
   s.uniforms.grain = { value: grain };
+  s.uniforms.sunVector = solar;
   s.uniforms.surfaces = { value: surfaces };
   s.uniforms.clock = time;
   s.uniforms.trunk = treeFade;
@@ -113,7 +139,7 @@ landscape.onBeforeCompile = (s) => {
   );
   s.fragmentShader =
     field +
-    `uniform sampler2D surfaces;
+    `uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
     float reliefMap(vec2 uv,vec2 cell){
       vec2 p=abs(fract(.5*uv)*2.-1.);
@@ -160,12 +186,19 @@ landscape.onBeforeCompile = (s) => {
  float ridge=smoothstep(.57,.81,fb(fault*.28)+.34*(1.-slope.y)) *smoothstep(14.,25.,loc.y);
  float rock=max(ridge,max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65));
  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.42*granite),stone,rock);
+ float frost=smoothstep(27.,36.,loc.y+6.*(granite-.5)+3.*pat)*smoothstep(.42,.79,slope.y+.13*pat);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.84,.96)*(.74+.46*granite),frost);
+
  }
  }
  if(diffuseColor.g>diffuseColor.b*1.6&&diffuseColor.g>diffuseColor.r*.9&&loc.y>1.){
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.22,.038),smoothstep(.2,.8,season)*.76);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.9,1.),smoothstep(.81,1.,season)*smoothstep(.19,.62,pat));
  }
+ // Moving cloud shadow and wet sand along the tide line.
+ float shade=smoothstep(.31,.63,n(loc.xz*.037+clock*.027)+.19*n(loc.xz*.082));
+ diffuseColor.rgb*=mix(vec3(.53,.64,.78),vec3(1.11,1.055,.99),shade);
+ if(kind.y<.5 && loc.y<.63)diffuseColor.rgb*=mix(vec3(.49,.58,.64),vec3(1.),smoothstep(.03,.54,loc.y+.105*pat));
  diffuseColor.rgb*=.64+.52*pat+.27*n(q*47.);
  if(diffuseColor.r>.68&&diffuseColor.g>.46&&diffuseColor.b<.28&&loc.y>1.){
    totalEmissiveRadiance+=vec3(.49,.19,.035);
@@ -174,6 +207,26 @@ landscape.onBeforeCompile = (s) => {
  float light=sin(loc.x*4.+pat*7.+clock)+sin(loc.z*5.+pat*8.-clock*.7);
  diffuseColor.rgb*=vec3(.46,.93,1.)*(1.+.62*smoothstep(1.1,1.98,light));
  }`,
+    );
+  s.fragmentShader = s.fragmentShader
+    .replace(
+      "#include <normal_fragment_begin>",
+      `#include <normal_fragment_begin>
+ // Screen derivatives of the material colour reveal mortar, shingles and stone.
+ vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);
+ float relief=dot(diffuseColor.rgb,vec3(.29,.57,.14));
+ vec3 a=cross(dy,normal),b=cross(normal,dx);
+ float det=dot(dx,a);
+ vec3 shift=sign(det)*(dFdx(relief)*a+dFdy(relief)*b)/max(abs(det),.0000001);
+ normal=normalize(normal+.052*shift/(1.+.094*length(shift))*(1.-smoothstep(12.,39.,length(vViewPosition))));
+ `,
+    )
+    .replace(
+      "#include <opaque_fragment>",
+      `
+ float backlight=max(0.,dot(normalize(loc-cameraPosition),normalize(sunVector)));
+ outgoingLight+=vec3(.25,.135,.054)*pow(backlight,5.)*smoothstep(.02,.4,sunVector.y)*(smoothstep(8.,95.,length(vViewPosition))+.65*kind.x);
+ #include <opaque_fragment>`,
     );
 };
 // Round volumes with tapered ends, suitable for bodies, leaf clusters and stone.

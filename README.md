@@ -2,7 +2,11 @@
 
 Explore an endless fantasy coast in first or third person. The first town, **Alder Crown**, is northeast of the starting meadow near 16 E, 17 N. Look for its four towers and red banners.
 
-![Alder Crown market and keep in the running game](docs/alder-crown.jpg)
+![Alder Crown coast and ridge in the running game](docs/coastline.jpg)
+
+**Try the wind spire.** Walk west from the meadow to **18 W, 9 S**. Face the floating turquoise crystal and press **E**. The rising air carries your glider above the trees. Steer toward the harbour, press **C** to break out of the updraft or **G** to fold the wing. Spires also appear near other settlements and in the wilderness.
+
+Approach stags at walking pace. Sprinting close to them or riding past at speed can startle them.
 
 [Download the ZIP](https://github.com/sbf-developer/game/archive/refs/heads/main.zip), extract the whole folder and open **index.html** in a desktop browser with WebGL enabled. Keep the JavaScript files alongside it. No server, npm or account required.
 
@@ -24,7 +28,7 @@ Watch for the horse coach west of Alder Crown. Look for stables and guild armour
 
 Press **V** to cycle between first person, shoulder and wide chase views. Hold right click with ranged equipment to zoom. With other equipment, switch to third person. Scroll closer, then hold the right mouse button and drag sideways to see the ranger's face. Release to return to the chase camera. Walk up to a villager and they will turn to face you.
 
-![Ranger close-up rendered in the game](docs/ranger.jpg)
+![Ranger in gilded steel regalia](docs/regalia.jpg)
 
 ![The polar coast at 552 E, 229 N](docs/polar-coast.jpg)
 

@@ -156,7 +156,11 @@ function cameraView(local, dt = 0.016) {
   let moving = !sailing && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
   pace = mix(
     pace,
-    moving && !glide && !mounted ? 1 : 0,
+    !glide && !mounted && !falling
+      ? climb
+        ? +!!moving
+        : min(1, hypot(forwardPace, sidePace) / 4.5)
+      : 0,
     1 - Math.exp(-dt * 13),
   );
   strideClock += dt * (keys.ShiftLeft ? 12.4 : 8.7) * (0.3 + 0.7 * pace);
@@ -169,7 +173,11 @@ function cameraView(local, dt = 0.016) {
         : pace * (keys.ShiftLeft ? 0.72 : 0.29),
     1 - Math.exp(-dt * 5),
   );
-  let stride = sin(strideClock) * (keys.ShiftLeft ? 0.72 : 0.51) * pace;
+  let stride =
+    (forwardPace < -0.5 ? -1 : 1) *
+    sin(strideClock) *
+    (keys.ShiftLeft ? 0.72 : 0.51) *
+    pace;
   hero.children[0].rotation.y = -stride * 0.21;
   hero.children[0].position.x = 0.024 * stride;
 
@@ -204,7 +212,7 @@ function cameraView(local, dt = 0.016) {
     ? -0.15 - 0.07 * sin(t * 2.7)
     : mounted
       ? rideWeight * (-0.12 + 0.05 * cos(2 * gait))
-      : -0.12 * pace + 0.012 * sin(t * 2.7);
+      : -0.016 * forwardPace + 0.012 * sin(t * 2.7);
 
   limbs.forEach((m, i) => {
     let phase = i < 2 ? stride : -stride;
@@ -221,6 +229,17 @@ function cameraView(local, dt = 0.016) {
       i % 2 ? (climb ? 2.45 + phase : swim ? 1.56 + phase : -phase) : phase;
     m.rotation.z = glide && i % 2 ? (i === 1 ? -2.25 : 2.25) : 0;
   });
+  if (!mounted && !glide && !climb && !falling && !swim) {
+    const turn = min(0.31, max(-0.31, -0.044 * sidePace));
+    hero.rotation.z = turn * 0.35;
+    hero.children[0].rotation.y += turn;
+    for (const i of [0, 2]) {
+      const leg = limbs[i];
+      leg.rotation.z = (i === 0 ? 1 : -1) * turn * sin(strideClock);
+      if (vy > 1) leg.rotation.x += i === 0 ? 0.67 : -0.31;
+      leg.children[0].rotation.x -= min(0.81, abs(vy) * 0.103);
+    }
+  }
   if (mounted) {
     limbs.forEach((limb, i) => {
       limb.rotation.x = i % 2 ? 0.94 : 0.63;
@@ -328,6 +347,7 @@ function cameraView(local, dt = 0.016) {
 }
 const deep = new T.Color(0x064253);
 function launch() {
+  windLift = 0;
   if (swim) return;
   if (glide) return freeDrop(airspeed * cos(pitch), min(5, vertical));
   falling = false;

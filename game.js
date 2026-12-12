@@ -128,6 +128,7 @@ function interact() {
   let o = near;
   found.add(o.name);
   journal();
+  if (o.name === "Wind spire") return rideWind();
   if (o.name === "Horse") return saddle(o);
   if (o.down) {
     if (hypot(o.x - x, o.z - z) > 3) return say("Move closer to gather");
@@ -470,7 +471,13 @@ onkeydown = (e) => {
     vy = 6.9;
   }
 };
+let travelX = 0,
+  travelZ = 0,
+  forwardPace = 0,
+  sidePace = 0;
 function move(dt, local) {
+  if (helm.active || sailing || ascend || glide || falling || climb)
+    travelX = travelZ = forwardPace = sidePace = 0;
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
   if (helm.active) return steerBrig(dt);
@@ -508,8 +515,17 @@ function move(dt, local) {
             : 5) *
       dt) /
     max(1, hypot(f, s));
-  let u = x + speed * (s * cos(yaw) - f * sin(yaw)),
-    v = z - speed * (f * cos(yaw) + s * sin(yaw));
+  // Exponential response keeps braking stable across physics substeps.
+  const dx = s * cos(yaw) - f * sin(yaw),
+    dz = -f * cos(yaw) - s * sin(yaw);
+  const response =
+    1 -
+    Math.exp(-dt * (swim ? 6 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24));
+  const rate = dt > 0 ? speed / dt : 0;
+  travelX = mix(travelX, dx * rate, response);
+  travelZ = mix(travelZ, dz * rate, response);
+  let u = x + travelX * dt,
+    v = z + travelZ * dt;
   for (let c of local)
     for (let o of c.objects) {
       if (o.gone || !o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
@@ -560,6 +576,10 @@ function move(dt, local) {
   if (shipWall(x, v)) v = z;
   if (solidPiece(u, z)) u = x;
   if (solidPiece(x, v)) v = z;
+  if (abs(u - x) < 0.00001) travelX = 0;
+  if (abs(v - z) < 0.00001) travelZ = 0;
+  forwardPace = -travelX * sin(yaw) - travelZ * cos(yaw);
+  sidePace = travelX * cos(yaw) - travelZ * sin(yaw);
   let nextFloor = walkSurface(u, v, local);
   if (y <= walkSurface(x, z, local) + 0.06 && vy <= 0 && !swim)
     y = max(y - 0.1, nextFloor);
@@ -578,6 +598,7 @@ function move(dt, local) {
     vy -= 18 * dt;
     y += vy * dt;
     if (y <= g) {
+      if (vy < -3) landingDip = min(0.21, -vy * 0.017);
       y = g;
       vy = 0;
     }
@@ -601,6 +622,16 @@ function wildlife(c, dt) {
       continue;
     }
     o.body.visible = true;
+    if (
+      o.name === "Stag" &&
+      !o.down &&
+      !(o.flee > t) &&
+      hypot(forwardPace, sidePace) > 5.6 &&
+      hypot(x - o.x, y - o.y, z - o.z) < 6
+    ) {
+      o.flee = t + 2.3;
+      o.escape = Math.atan2(o.x - x, o.z - z);
+    }
     if (wildlifeState(o, dt) || threat(o, dt)) continue;
     if (o.name === "Reef fish" || oceanLife.includes(o.name)) {
       let angle = t * 0.61 + o.phase;
@@ -654,15 +685,7 @@ function wildlife(c, dt) {
     let u = o.ox + r * sin(p),
       v = o.oz + r * cos(p),
       g = ground(u, v);
-    if (
-      !fly &&
-      !bird &&
-      o.placed &&
-      c.objects.some(
-        (m) => m.r && !m.gone && hypot(m.x - u, m.z - v) < m.r + 0.3,
-      )
-    )
-      continue;
+    if (!o.placed) o.body.position.set(o.x, o.y, o.z);
     if (g > 0.1 || bird || fly || !o.placed) {
       if (g <= 0.1 && !bird && !fly) {
         u = o.ox;
@@ -670,6 +693,26 @@ function wildlife(c, dt) {
         g = ground(u, v);
       }
       o.placed = true;
+      if (!bird && !fly) {
+        // Limit recovery speed after a chase or blocked path.
+        const stride = min(
+          1,
+          (dt * 1.35) / max(0.001, hypot(u - o.x, v - o.z)),
+        );
+        u = mix(o.x, u, stride);
+        v = mix(o.z, v, stride);
+        g = ground(u, v);
+        if (
+          g < 0.05 ||
+          c.objects.some(
+            (m) => m.r && !m.gone && hypot(m.x - u, m.z - v) < m.r + 0.3,
+          )
+        )
+          continue;
+        const heading = Math.atan2(u - o.x, v - o.z) - o.body.rotation.y;
+        o.body.rotation.y +=
+          Math.atan2(sin(heading), cos(heading)) * (1 - Math.exp(-7 * dt));
+      }
       o.x = u;
       o.z = v;
       o.y = g;
@@ -682,7 +725,7 @@ function wildlife(c, dt) {
             : g + 0.03 * abs(sin(t * 5)),
         v,
       );
-      o.body.rotation.y = PI / 2 + p;
+      if (bird || fly) o.body.rotation.y = PI / 2 + p;
       if (fly || bird) o.body.rotation.z = sin(t * (fly ? 18 : 4)) * 0.14;
     }
   }
@@ -777,6 +820,7 @@ function frame(now) {
   rideFrame(dt);
   cameraView(local, dt);
   contacts(local);
+  windFrame(local);
   cycle(active ? dt : 0);
   cloudsNear();
   atmosphere();
@@ -884,6 +928,8 @@ function frame(now) {
       hint.textContent = "E · Receive blessing";
     if (shelter?.name === "Royal library")
       hint.textContent = "E · Read chronicles";
+    if (near?.name === "Wind spire" && !glide)
+      hint.textContent = "E · Ride the wind";
     if (sideWindow())
       hint.textContent = broken.has(sideWindow())
         ? "Space · Vault"

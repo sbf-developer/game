@@ -213,6 +213,7 @@ function chunk(a, b) {
         colors.push(col.r, col.g, col.b);
       }
     }
+  const terrainVertices = pos.length / 3;
   let capital = (a === 0 && b === -1) || hash(a + 137, b) < 0.042;
   let k = province(X + 16, Z + 16);
   if (capital || rand() < 0.085) {
@@ -349,6 +350,8 @@ function chunk(a, b) {
       Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
+  if (capital || (a === -1 && b === 0) || hash(a + 59, b - 26) < 0.04)
+    addSpire(X, Z, objects, add);
   const detailStart = pos.length / 3;
   const meadow = [];
   for (let i = 0; i < 380; i++) {
@@ -392,6 +395,7 @@ function chunk(a, b) {
     }
   }
   const land = mesh(landscape);
+  finishGround(land.geometry, terrainVertices);
   windWeights(land, objects);
   for (let o of objects) {
     o.land = land;

@@ -275,6 +275,11 @@ function steer(dt) {
   let speed = airspeed;
   flight = max(0, flight - dt);
   let rate = down ? -24 : up ? 17 : flight > 0 ? 10 : sin(pitch) * speed;
+  if (windLift > 0) {
+    windLift = max(0, windLift - dt);
+    if (down) windLift = 0;
+    else rate += 24 * smooth(min(1, windLift));
+  }
   vertical = mix(vertical, rate, 1 - Math.exp(-dt * 9));
   speed *= cos(pitch);
   x -= sin(yaw) * speed * dt;
@@ -408,7 +413,11 @@ function wildlifeState(o, dt) {
   if (o.flee > t) {
     let dx = sin(o.escape) * dt * 3.1,
       dz = cos(o.escape) * dt * 3.1;
-    if (ground(o.x + dx, o.z + dz) < 0.32) o.escape += PI * 0.65;
+    if (
+      ground(o.x + dx, o.z + dz) < 0.32 ||
+      obstructed(o.x + dx, o.z + dz, o.y + 0.5)
+    )
+      o.escape += PI * 0.65;
     else {
       o.x += dx;
       o.z += dz;

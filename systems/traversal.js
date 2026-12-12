@@ -40,6 +40,7 @@ function freeDrop(speed, up) {
   vertical = bank = rollAngle = 0;
 }
 function touchdown(h) {
+  windLift=0
   landingDip = min(0.32, abs(vy || vertical) * 0.019);
   y = h;
   glide = falling = false;
