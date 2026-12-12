@@ -13,10 +13,12 @@ grain.needsUpdate = true;
 const field = `uniform sampler2D grain;
 float n(vec2 q){return texture2D(grain,q/256.).r;}
 float fb(vec2 q){return n(q)*.52+n(q*2.08)*.26+n(q*4.25)*.14+n(q*8.15)*.08;}`;
-sky.material.uniforms = { grain: { value: grain }, t: time };
+const rainAmount = { value: 0 },
+  dampGround = { value: 0 };
+sky.material.uniforms = { rain: rainAmount, grain: { value: grain }, t: time };
 sky.material.fragmentShader =
   field +
-  "uniform float t;" +
+  "uniform float t,rain;" +
   sky.material.fragmentShader.replace(
     "gl_FragColor",
     `
@@ -28,8 +30,15 @@ sky.material.fragmentShader =
  c+=vec3(.47,.27,.11)*exp(-9.*r);
 
  c=mix(c,mix(vec3(.53,.626,.735)+.19*lace,vec3(1.,.972,.90),smoothstep(.42,.74,cloud)),smoothstep(.48,.69,cloud)*smoothstep(.005,.15,d.y)*smoothstep(.04,.16,r));
+ float silver=pow(max(0.,1.-r*.87),6.)*smoothstep(.3,.55,cloud);
+ c+=vec3(.56,.41,.25)*silver;
+ float sunset=1.-smoothstep(.03,.34,abs(solar.y));
+ c=mix(c,vec3(1.,.51,.25)+.29*cloud,sunset*.64*(1.-smoothstep(.01,.56,d.y)));
+ vec3 storm=mix(vec3(.18,.24,.31),vec3(.68,.735,.77),clamp(.24+cloud*.62+lace*.25-d.y*.45,0.,1.));
+ c=mix(c,storm,rain*.94);
  gl_FragColor`,
   );
+sea.material.uniforms.rain = rainAmount;
 sea.material.uniforms.grain = { value: grain };
 const wake = { value: new T.Vector4() };
 sea.material.uniforms.wake = wake;
@@ -43,7 +52,7 @@ sea.material.fragmentShader =
  if(uv.x+uv.y>1.){cell+=1.;uv=1.-uv;stepDir=-1.;}
  return dot(vec3(1.-uv.x-uv.y,uv),vec3(depthAt(cell),depthAt(cell+vec2(stepDir,0.)),depthAt(cell+vec2(0.,stepDir))));
  }
- uniform vec4 wake;uniform float t;varying vec3 p;
+ uniform float rain;uniform vec4 wake;uniform float t;varying vec3 p;
 void main(){
  vec3 d=normalize(p-cameraPosition);
  vec2 q=p.xz*vec2(1.2,4.7);
@@ -54,15 +63,21 @@ void main(){
  c+=vec3(1.,.84,.56)*(.16+glint)*smoothstep(.85-glint*.14,1.1,wave);
  float rangeXZ=length(p.xz-cameraPosition.xz);
  float depth=mix(max(0.,sounding(p.xz)),9.,smoothstep(70.,106.,rangeXZ));
- float swell=sin(p.x*.85+p.z*.61+t*1.6+wave)+.5*sin(p.z*1.47-t*.87);
+ float swell=sin(p.x*.85+p.z*.61+t*1.6+wave+2.6*n(p.xz*.19+t*.03))+.5*sin(p.z*1.47-t*.87);
  vec3 ripple=normalize(vec3(.13*(wave-.65),1.,.049*swell+.18*(wave-.71)));
+ vec2 chop=vec2(n(q*.78+t*.32),n(q.yx*1.7-t*.59))-.5;
+ ripple=normalize(ripple+vec3(chop.x,0.,chop.y)*(.105+.17*rain));
+ vec3 skyRay=reflect(d,ripple);
  float spark=pow(max(0.,dot(reflect(d,ripple),normalize(solar))),92.);
  c=mix(c,vec3(.016,.145,.263)+.08*wave,.83*smoothstep(.35,11.,depth));
  c=mix(c,vec3(.24,.77,.68)+.14*wave,.59*(1.-smoothstep(.05,1.9,depth)));
  float breaker=abs(depth-.29-.16*swell-.25*(wave-.56));
  float froth=(1.-smoothstep(.018,.19,breaker))*smoothstep(.38,.86,wave);
  c=mix(c,vec3(.87,.98,.93),.86*froth);
- c+=vec3(1.,.82,.52)*spark*1.27;
+ vec3 skyLight=mix(vec3(.76,.85,.93),vec3(.12,.38,.59),smoothstep(.02,.84,skyRay.y));
+ c=mix(c,skyLight,.08+.65*pow(1.-clamp(dot(-d,ripple),0.,1.),4.));
+ c=mix(c,vec3(.29,.39,.45)+wave*.09,rain*.76);
+ c+=vec3(1.,.82,.52)*spark*1.65*(1.-rain);
  if(wake.w>0.){
  vec2 f=vec2(sin(wake.z),cos(wake.z)), offset=p.xz-wake.xy;
  float aft=dot(offset,f), side=abs(dot(offset,vec2(f.y,-f.x)));
@@ -112,6 +127,7 @@ doorFinish.onBeforeCompile = (s) => {
 };
 const landscape = mat.clone();
 landscape.onBeforeCompile = (s) => {
+  s.uniforms.wetness = dampGround;
   s.uniforms.grain = { value: grain };
   s.uniforms.sunVector = solar;
   s.uniforms.surfaces = { value: surfaces };
@@ -139,7 +155,7 @@ landscape.onBeforeCompile = (s) => {
   );
   s.fragmentShader =
     field +
-    `uniform vec3 sunVector; uniform sampler2D surfaces;
+    `uniform float wetness;uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
     float reliefMap(vec2 uv,vec2 cell){
       vec2 p=abs(fract(.5*uv)*2.-1.);
@@ -168,6 +184,7 @@ landscape.onBeforeCompile = (s) => {
  if(diffuseColor.r<.92)diffuseColor.rgb*=mix(1.,contrast,1.-smoothstep(24.,73.,length(cameraPosition-loc)));
  }else if(kind.x>.08){
  float leaf=n(q*6.2)+.55*n(q*13.);
+ if(kind.x>.36&&leaf<.43)discard;
  diffuseColor.rgb*=mix(vec3(.48,.62,.75),vec3(1.55,1.35,.96),smoothstep(.36,1.16,leaf+.19*kind.x));
  }else if(kind.y<.5 && loc.y>.38){
  float crag=smoothstep(.15,.56,1.-slope.y+.31*(pat-.4));
@@ -224,6 +241,12 @@ landscape.onBeforeCompile = (s) => {
     .replace(
       "#include <opaque_fragment>",
       `
+ float wet=wetness*smoothstep(.04,.7,slope.y)*smoothstep(.04,.48,loc.y)*(1.-smoothstep(24.,36.,loc.y));
+ vec3 eye=normalize(vViewPosition);
+ vec3 lightView=normalize(mat3(viewMatrix)*sunVector);
+ if(diffuseColor.g>diffuseColor.b*1.6)wet*=.27;
+ float sheen=pow(max(0.,dot(normal,normalize(lightView+eye))),32.);
+ outgoingLight=outgoingLight*(1.-.33*wet)+vec3(.29,.36,.44)*wet*(sheen+.41*pow(1.-abs(dot(normal,eye)),3.));
  float backlight=max(0.,dot(normalize(loc-cameraPosition),normalize(sunVector)));
  outgoingLight+=vec3(.25,.135,.054)*pow(backlight,5.)*smoothstep(.02,.4,sunVector.y)*(smoothstep(8.,95.,length(vViewPosition))+.65*kind.x);
  #include <opaque_fragment>`,

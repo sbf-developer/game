@@ -12,6 +12,14 @@ Approach stags at walking pace. Sprinting close to them or riding past at speed 
 
 ![Amberwood houses and meadow](docs/amberwood.jpg)
 
+## Sound and weather
+
+Click **Begin journey** to start audio. **F8** cycles between full volume, low and muted. You can also click the sound setting in the pause menu. The browser synthesizes the soundscape locally, including directional surf, wind, birds, crickets, nearby fires, footsteps and hoofbeats. Diving muffles the world above. Pausing or hiding the tab fades sound out.
+
+Weather fronts move across the coast. Watch for mist at dusk, wet stone after rain and drifting snow in cold regions. Balanced and High add a close layer of grass that bends underfoot. Press **Q** to switch to Economy if needed.
+
+![Alder Crown after a shower](docs/dusk.jpg)
+
 ## From the rooftops to the Dawnstar
 
 Fold the glider with **G**. Steer with the mouse and **WASD**, spread out with **Space** to slow your fall or dive with **C**. Press **G** again to reopen. Approach rooftops and decks from above. A tree impact folds the wing.

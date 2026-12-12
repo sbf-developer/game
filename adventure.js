@@ -435,6 +435,8 @@ function action() {
   if (!hit)
     return say(tool === 3 ? "Face a nearby trunk" : "Move closer to wildlife");
   if (tool === 3) {
+    soundscape?.event(880, 135, 0.4, 0.16, 0, 0, true);
+    soundscape?.event(143, 76, 0.095, 0.2);
     hit.cuts = (hit.cuts || 0) + 1;
     if (hit.cuts < 3) return say("Chopping  ·  " + hit.cuts + "/3");
     fell(hit);

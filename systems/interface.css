@@ -300,3 +300,15 @@
 .focused #hint {
   visibility: hidden;
 }
+#soundControl {
+  background: transparent;
+  color: #ffe8b7;
+  font-size: 11px;
+  padding: 8px 0;
+  margin: 6px 0;
+  letter-spacing: 0.18em;
+}
+#soundControl:hover {
+  color: white;
+  text-decoration: underline;
+}

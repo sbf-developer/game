@@ -230,6 +230,7 @@ function pause() {
   inspecting = false;
   freeCursor = false;
   active = false;
+  setMix();
   keys = {};
   menu.hidden = false;
   hud.hidden = true;
@@ -243,6 +244,7 @@ function lock() {
 start.onclick = () => {
   satchel.hidden = true;
   active = true;
+  enableSound();
   menu.hidden = true;
   hud.hidden = false;
   lock();
@@ -327,6 +329,11 @@ onkeydown = (e) => {
   )
     focusView(false);
   if (e.repeat) return;
+  if (k === "F8") {
+    e.preventDefault();
+    soundControl.click();
+    return;
+  }
   if (k === "KeyQ") quality.onclick();
   if (!active) return;
   if (ascend) {
@@ -749,6 +756,7 @@ function frame(now) {
   if (realm !== "home") updateOrbits(dt);
   constellation.hidden = realm !== "space";
   societyFrame(dt);
+  if (active && soundLevel) soundscape?.mixWorld();
 
   if (realm !== "home") {
     time.value = t;
@@ -822,8 +830,10 @@ function frame(now) {
   contacts(local);
   windFrame(local);
   cycle(active ? dt : 0);
+  weatherFrame(active ? dt : 0);
   cloudsNear();
   atmosphere();
+  meadowFrame();
   cascade();
   sky.position.copy(cam.position);
   sea.position.set(x, 0, z);

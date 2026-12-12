@@ -10,6 +10,8 @@ function handleDoor(o) {
     return say("Approach the south entrance");
   if (abs(d) < 0.34) return say("Step clear of the doorway");
   o.unlatched = !o.unlatched;
+  soundscape?.event(320, 86, 0.19, 0.34, 0, 0, true);
+  soundscape?.event(166, 93, 0.028, 0.29, 0.03);
 }
 function doorFrame(local, dt) {
   const activeDoors = new Set();
