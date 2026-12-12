@@ -19,8 +19,30 @@ const tools = ["Journal", "Spade", "Seeds", "Axe", "Sword", "Bow"],
   plants = [],
   holes = [];
 const levels = ["Economy", "Balanced", "High"];
+bag.Stone = 0;
+let resolutionFactor = 1,
+  elapsed = 0,
+  samples = 0,
+  redraw = true;
+// Adjust slowly and leave High at the selected resolution.
+function adapt(seconds) {
+  if (!active || !atlas.hidden || qualityIndex === 2 || inside || seconds > 0.2)
+    return;
+  elapsed += seconds;
+  samples++;
+  if (elapsed < 3) return;
+  let fps = samples / elapsed,
+    previous = resolutionFactor;
+  elapsed = 0;
+  samples = 0;
+  if (fps < 29) resolutionFactor = max(0.72, resolutionFactor - 0.14);
+  if (fps > 51) resolutionFactor = min(1, resolutionFactor + 0.07);
+  if (previous !== resolutionFactor) resize();
+}
 function resize() {
-  let scale = min(1, [850, 1200, 1800][qualityIndex] / innerWidth);
+  redraw = true;
+  let scale =
+    min(1, [850, 1200, 1800][qualityIndex] / innerWidth) * resolutionFactor;
   renderer.setSize(innerWidth * scale, innerHeight * scale, false);
   canvas.style.width = "100%";
   canvas.style.height = "100%";
@@ -34,15 +56,21 @@ function resize() {
 onresize = resize;
 resize();
 quality.onclick = () => {
+  resolutionFactor = 1;
+  elapsed = 0;
+  samples = 0;
   qualityIndex = (qualityIndex + 1) % 3;
   resize();
   say(levels[qualityIndex]);
 };
+let streamKey = "";
 function stream(initial) {
   let a = floor(x / size),
     b = floor(z / size),
     r = qualityIndex + 4,
     missing = [];
+  let id = [a, b, r].join();
+  if (!initial && id === streamKey) return;
   for (let [key, c] of chunks) {
     if (hypot(a - c.a, b - c.b) > r + 0.8) {
       scene.remove(c.land);
@@ -57,7 +85,8 @@ function stream(initial) {
         missing.push([a + i, b + j, hypot(i, j)]);
     }
   missing.sort((a, b) => a[2] - b[2]);
-  for (let [u, v] of missing.slice(0, initial ? Infinity : 2)) chunk(u, v);
+  if (initial || missing.length <= 1) streamKey = id;
+  for (let [u, v] of missing.slice(0, initial ? Infinity : 1)) chunk(u, v);
 }
 function say(s) {
   msg.textContent = s;
@@ -76,6 +105,8 @@ function journal() {
     (found.size >= 12 ? "<br>✦ Atlas complete" : "");
 }
 function interact() {
+  if (inside) return leave();
+  if (sailing) return board();
   if (climb) {
     climb = null;
     vy = 3;
@@ -89,6 +120,8 @@ function interact() {
   let o = near;
   found.add(o.name);
   journal();
+  if (o.door) return enter(o);
+  if (o.name === "Market") return talk(o);
   if (o.h) {
     let d = hypot(x - o.x, z - o.z) || 1;
     x = o.x + ((x - o.x) * 0.68) / d;
@@ -99,8 +132,7 @@ function interact() {
     vy = 0;
     swim = false;
     say("W / S　 Climb　　 Space　 Leap away");
-  } else if (o.name === "Wayfarer")
-    say("“Look for amber maples in the tiger woods.”");
+  } else if (o.name === "Wayfarer") talk(o);
   else if (o.name === "Hearth cottage")
     say("Warm firelight spills through the shutters.");
   else if (o.body) {
@@ -110,6 +142,8 @@ function interact() {
   else say(o.name + "　 ·　 Recorded");
 }
 function use() {
+  if (!atlas.hidden || sailing) return;
+  if (inside) return inside.mine ? dig() : leave();
   if (!tool) return interact();
   if (swim || climb || glide) return;
   if (tool >= 3) return action();
@@ -191,7 +225,44 @@ onkeydown = (e) => {
   if (e.repeat) return;
   if (k === "KeyQ") quality.onclick();
   if (!active) return;
+  if (k === "KeyM" && !inside) {
+    atlas.hidden = !atlas.hidden;
+    keys = {};
+    if (!atlas.hidden) {
+      survey();
+      chart();
+    }
+    return;
+  }
+  if (!atlas.hidden) {
+    if (k === "Equal" || k === "Minus") {
+      mapScale = max(1, min(4, mapScale * (k === "Minus" ? 2 : 0.5)));
+      chart();
+    }
+    if (k === "Escape") {
+      atlas.hidden = true;
+      pause();
+    }
+    return;
+  }
+  if (k === "KeyH") {
+    guide.hidden = !guide.hidden;
+    return;
+  }
   keys[k] = true;
+  if (inside) {
+    if (k === "Escape" || k === "KeyE") leave();
+    else if (k === "KeyT" && !inside.mine) rest();
+    else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
+    return;
+  }
+  if (k === "KeyB" && !glide && !climb) return board();
+  if (sailing && !["KeyV", "KeyJ", "Escape", "KeyE"].includes(k)) return;
+  if (!glide && !swim && !climb && y <= ground(x, z) + 0.15) {
+    if (k === "KeyL") return kindle();
+    if (k === "KeyN") return construct("hut");
+    if (k === "KeyR") return dig();
+  }
   if (k === "Escape") pause();
   if (k === "KeyE") interact();
   if (k === "KeyF") use();
@@ -219,6 +290,7 @@ onkeydown = (e) => {
 function move(dt, local) {
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
+  if (sailing) return sail(dt);
   if (glide) return travel(dt);
   if (climb) {
     orbit += s * dt * 1.95;
@@ -239,6 +311,16 @@ function move(dt, local) {
   for (let c of local)
     for (let o of c.objects) {
       if (o.gone || !o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
+      if (o.door && !o.mine) {
+        let dx = u - o.x,
+          dz = v - o.z,
+          limit = o.keep ? 5.27 : 2.41;
+        if (abs(dx) < limit && abs(dz) < limit) {
+          if (abs(dx) > abs(dz)) u = o.x + Math.sign(dx) * limit;
+          else v = o.z + Math.sign(dz) * limit;
+        }
+        continue;
+      }
       let d = hypot(u - o.x, v - o.z),
         r = o.r + 0.24;
       if (d < r && d) {
@@ -246,6 +328,8 @@ function move(dt, local) {
         v = o.z + ((v - o.z) * r) / d;
       }
     }
+  if (y <= ground(x, z) + 0.06 && vy <= 0 && !swim)
+    y = max(y - 0.36, ground(u, v));
   x = u;
   z = v;
   let g = ground(x, z);
@@ -283,6 +367,35 @@ function wildlife(c, dt) {
       o.body.rotation.y = angle + PI / 2;
       continue;
     }
+    if (o.name === "Wayfarer") {
+      if (o.wait > t) {
+        o.body.rotation.y = Math.atan2(x - o.x, z - o.z);
+        continue;
+      }
+      if (!o.next || t >= o.next) {
+        o.next = t + 4 + Math.random() * 6;
+        o.goalX = o.ox + Math.random() * 6 - 3;
+        o.goalZ = o.oz + Math.random() * 3;
+      }
+      let dx = o.goalX - o.x,
+        dz = o.goalZ - o.z,
+        d = hypot(dx, dz);
+      if (d > 0.15) {
+        let u = o.x + (dx / d) * dt,
+          v = o.z + (dz / d) * dt;
+        if (
+          ground(u, v) > 0.18 &&
+          !c.objects.some((m) => m.r && hypot(m.x - u, m.z - v) < m.r + 0.27)
+        ) {
+          o.x = u;
+          o.z = v;
+        }
+        o.body.rotation.y = Math.atan2(dx, dz);
+      }
+      o.y = ground(o.x, o.z);
+      o.body.position.set(o.x, o.y, o.z);
+      continue;
+    }
     let bird = o.name === "Gull",
       fly = o.name === "Butterfly",
       p = t * (bird ? 0.45 : fly ? 1.3 : 0.21) + o.phase,
@@ -315,9 +428,21 @@ function wildlife(c, dt) {
   }
 }
 function frame(now) {
+  adapt((now - last) / 1000);
   let dt = min(0.05, (now - last) / 1000);
   last = now;
+  if ((!active && chunks.size && !redraw) || !atlas.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  redraw = false;
   t += dt;
+  belt.hidden = !!inside || sailing;
+  if (inside) {
+    roomFrame(dt);
+    requestAnimationFrame(frame);
+    return;
+  }
   time.value = t;
   stream(!chunks.size);
   let local = [];
@@ -332,10 +457,18 @@ function frame(now) {
     if (d < [58, 78, 100][qualityIndex]) wildlife(c, dt);
     else for (let o of c.actors) o.body.visible = false;
   }
-  if (active) move(dt, local);
+  local.push({ objects: builds, actors: [] });
+  if (active) {
+    let n = Math.ceil(dt * 90);
+    for (let i = 0; i < n; i++) move(dt / n, local);
+    survey();
+  }
+  traffic(dt);
+  burn(dt);
   for (let p of plants) p.m.scale.setScalar(min(1, 0.05 + (t - p.born) * 0.18));
   animateItems(dt);
   cameraView(local);
+  cycle(active ? dt : 0);
   sky.position.copy(cam.position);
   sea.position.set(x, 0, z);
   if (active) {
@@ -349,12 +482,29 @@ function frame(now) {
           d = hypot(dx, dz),
           dot = -(dx * sin(yaw) + dz * cos(yaw)) / (d || 1);
         let score =
-          (o.h ? -1.35 : 0) +
+          (o.name === "Wayfarer" && d < 3
+            ? -3
+            : o.door
+              ? -2
+              : o.h
+                ? -1.35
+                : 0) +
           d * (1.3 - dot) +
           (o.h || o.body || o.r > 2 ? 0 : 1);
         if (
           abs(o.body ? o.body.position.y - y : o.y - y) < 4 &&
-          d < (o.body ? 7 : o.r > 2 ? 4 : 3) &&
+          d <
+            (o.keep
+              ? 8
+              : o.door
+                ? o.r + 2.35
+                : o.name === "Market"
+                  ? 3.7
+                  : o.body
+                    ? 7
+                    : o.r > 2
+                      ? 4
+                      : 3) &&
           dot > 0.28 &&
           score < best
         ) {
@@ -374,6 +524,14 @@ function frame(now) {
             : near
               ? "E " + (near.h ? "Climb " : "") + near.name
               : "";
+    if (sailing) hint.textContent = "W S Sail · A D Turn · B Disembark";
+    else if (!climb && !glide && !dropped && near?.name === "Wayfarer")
+      hint.textContent = "E Talk · " + realms[near.region][0];
+    else if (!climb && !glide && !dropped && near?.door)
+      hint.textContent = "E Enter " + near.name;
+    else if (swim) hint.textContent += " · B Boat";
+    else if (!near && !climb && !glide && !dropped)
+      hint.textContent = "M Map · H Guide";
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
@@ -386,13 +544,24 @@ function frame(now) {
           ? "Frostspires"
           : y < 1
             ? "Golden Strand"
-            : noise(x + 341, z, 60) > 0.67
-              ? "Amberwood"
-              : "Verdant Reach") +
+            : province(x, z) !== 0
+              ? realms[province(x, z)][1]
+              : noise(x + 341, z, 60) > 0.67
+                ? "Amberwood"
+                : "Verdant Reach") +
       "　 ·　 " +
       Math.round(x) +
       " / " +
       Math.round(-z);
+    north.textContent +=
+      "  ·  " +
+      realms[province(x, z)][0] +
+      "  ·  " +
+      seasons[day % 4] +
+      "  " +
+      String(floor(hours)).padStart(2, "0") +
+      ":" +
+      String(floor((hours % 1) * 60)).padStart(2, "0");
     let state = [tool, ...owned, found.size].join();
     if (belt.dataset.state !== state) {
       belt.dataset.state = state;

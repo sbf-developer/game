@@ -46,6 +46,7 @@ landscape.onBeforeCompile = (s) => {
   s.uniforms.grain = { value: grain };
   s.uniforms.clock = time;
   s.uniforms.trunk = treeFade;
+  s.uniforms.season = seasonTint;
   s.vertexShader =
     "varying vec3 loc;\n" +
     s.vertexShader.replace(
@@ -54,14 +55,21 @@ landscape.onBeforeCompile = (s) => {
     );
   s.fragmentShader =
     field +
-    "uniform float clock; uniform vec2 trunk; varying vec3 loc;\n" +
+    "uniform float season;uniform float clock; uniform vec2 trunk; varying vec3 loc;\n" +
     s.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
  if(distance(loc.xz,trunk)<4. && distance(cameraPosition,loc)<2.7 && distance(loc.xz,trunk)>.38)discard;
  vec2 q=loc.xz+loc.y*vec2(.62,.95);
  float pat=fb(q*2.);
+ if(diffuseColor.g>diffuseColor.b*1.6&&diffuseColor.g>diffuseColor.r*.9&&loc.y>1.){
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.22,.038),smoothstep(.2,.8,season)*.76);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.9,1.),smoothstep(.81,1.,season)*smoothstep(.19,.62,pat));
+ }
  diffuseColor.rgb*=.64+.52*pat+.27*n(q*47.);
+ if(diffuseColor.r>.68&&diffuseColor.g>.46&&diffuseColor.b<.28&&loc.y>1.){
+   totalEmissiveRadiance+=vec3(.49,.19,.035);
+ }
  if(loc.y<0.) {
  float light=sin(loc.x*4.+pat*7.+clock)+sin(loc.z*5.+pat*8.-clock*.7);
  diffuseColor.rgb*=vec3(.46,.93,1.)*(1.+.62*smoothstep(1.1,1.98,light));
@@ -159,6 +167,32 @@ function house(x, y, z) {
     wall = [0xedd3a6, 0xc0ad96, 0xf5dfb9][style],
     roof = [0x874737, 0x3c5262, 0x576854][style],
     wood = 0x5c382c;
+  const kingdom = province(x, z);
+  if (kingdom === 3) {
+    box(x, y - 2, z, 4, 5.6, 4, 0xe0b476);
+    box(x, y + 3.46, z, 4.32, 0.23, 4.32, 0xad6d43);
+    round(x, y + 3.61, z, 1.56, 1.34, 1.56, 0x428386, 12);
+    ring(x, y + 4.9, z, 0.12, 0.57, 0, 0xd39837);
+    for (let s of [-1, 1]) {
+      for (let i of [-1, 1])
+        box(x + s * 1.91, y - 1.6, z + i * 1.91, 0.37, 5.63, 0.37, 0xf6d8a4);
+      for (let i of [-1, 0, 1]) {
+        box(x + s * 2.035, y + 1, z + i * 1.14, 0.08, 1.43, 0.5, 0x304c56);
+        box(x + s * 2.087, y + 2.42, z + i * 1.14, 0.21, 0.096, 0.68, 0x985e35);
+      }
+    }
+    box(x, y - 0.8, z + 2.1, 1.38, 3.2, 0.19, wood);
+    box(x, y + 2.45, z + 2.34, 2.67, 0.17, 1.02, 0xc35327);
+    return;
+  }
+  if (kingdom === 2) {
+    wall = 0x9ca9aa;
+    roof = 0xdce7ec;
+  }
+  if (kingdom === 1) {
+    wall = 0xc59367;
+    roof = 0x394857;
+  }
   let e = y + (style === 1 ? 4.65 : 3),
     top = e + 2.35;
   box(x, y - 2, z, 4, e - y + 2, 4, wall);
@@ -208,7 +242,7 @@ function house(x, y, z) {
         0.36,
         0.115,
         5.15,
-        roof + 0x101010,
+        kingdom === 2 ? 0xf8faff : roof + 0x101010,
       );
   }
   for (let w of [e - 0.19, y + 0.48, ...(style === 1 ? [y + 2.55] : [])])

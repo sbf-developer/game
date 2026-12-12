@@ -61,7 +61,18 @@ function noise(x, z, s) {
     v,
   );
 }
+// Cache exact grid samples in a fixed-size rolling window.
+const gridX = new Float64Array(65536).fill(NaN),
+  gridZ = new Float64Array(65536),
+  gridY = new Float64Array(65536);
 function height(x, z) {
+  const slot = ((x >> 1) & 255) + (((z >> 1) & 255) << 8);
+  if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
+  gridX[slot] = x;
+  gridZ[slot] = z;
+  return (gridY[slot] = sampleHeight(x, z));
+}
+function sampleHeight(x, z) {
   let coast =
     sin((z + 13) / 48) +
     0.48 * cos(x / 34 + z / 55) +
@@ -74,6 +85,16 @@ function height(x, z) {
       Math.exp(-((z + 112 + 15 * sin(x / 13)) ** 2) / 550) *
       (0.4 + noise(x, z, 16)) +
     coast * 7 +
+    (province(x, z) === 1
+      ? max(
+          0,
+          1 -
+            abs(((((x + 24 * sin(z / 70) + 288) % 1152) + 1152) % 1152) - 576) /
+              144,
+        ) *
+        noise(x, z, 41) *
+        38
+      : 0) +
     peaks * peaks * 240 +
     noise(x, z, 8) * 1.3 -
     0.6
@@ -186,23 +207,53 @@ function chunk(a, b) {
           col.lerp(new T.Color(0x756f70), min(1, (w - 12 + rough * 4) / 8));
         if (w > 25)
           col.lerp(new T.Color(0xe8ecf1), min(1, (w - 25 + rough * 6) / 9));
+        terrainTint(col, u, l, w);
         pos.push(...v);
         colors.push(col.r, col.g, col.b);
       }
     }
-  if ((a === 0 && b === -1) || rand() < 0.085) {
-    for (let [u, v] of [
-      [6, 17],
-      [15, 9],
-      [24, 18],
-    ]) {
+  let capital = (a === 0 && b === -1) || hash(a + 137, b) < 0.042;
+  let k = province(X + 16, Z + 16);
+  if (capital || rand() < 0.085) {
+    let sites = capital
+      ? [
+          [16, 15, 1],
+          [6, 17],
+          [25, 18],
+          [6, 26],
+          [24, 26],
+        ]
+      : [
+          [6, 17],
+          [15, 9],
+          [24, 18],
+        ];
+    for (let [u, v, keep] of sites) {
       let x = X + u,
         z = Z + v,
         y = ground(x, z);
-      if (y > 1 && y < 17) {
-        house(x, y, z);
-        add("Hearth cottage", x, z, 2.35);
-      }
+      if (
+        y < 0.84 ||
+        y > 23 ||
+        abs(ground(x, z + 3) - y) > 2.5 ||
+        abs(ground(x - 2, z) - ground(x + 2, z)) > 2.65
+      )
+        continue;
+      let name = keep
+        ? realms[k][0] + " Keep"
+        : u === 6
+          ? "Hearth inn"
+          : u === 24
+            ? "Guild hall"
+            : "Weaver’s cottage";
+      if (keep) citadel(x, y, z, k);
+      else house(x, y, z);
+      add(name, x, z, keep ? 5.15 : 2.74);
+      Object.assign(objects.at(-1), { door: true, keep, region: k });
+    }
+    if (capital && objects.length && ground(X + 16, Z + 25) > 0) {
+      stall(X + 16, ground(X + 16, Z + 25), Z + 25, k);
+      add("Market", X + 16, Z + 25, 1.52);
     }
   }
   const full = objects.length > 0;
@@ -225,10 +276,17 @@ function chunk(a, b) {
     } else if (!full && rand() < 0.32 + noise(x, z, 35) * 0.65) {
       let fir = f < 0.48 || y > 12;
       let begin = pos.length;
-      if (fir) pine(x, y, z, h, 0x205851);
+      if (k === 3) palm(x, y, z, h);
+      else if (fir || k === 1 || k === 2) pine(x, y, z, h, 0x205851);
       else maple(x, y, z, h, f > 0.69 ? 0xe47832 : 0x589345);
       add(
-        fir ? "Silver fir" : f > 0.69 ? "Amber maple" : "Green ash",
+        k === 3
+          ? "Date palm"
+          : fir || k === 1 || k === 2
+            ? "Silver fir"
+            : f > 0.69
+              ? "Amber maple"
+              : "Green ash",
         x,
         z,
         0.35,
@@ -242,6 +300,11 @@ function chunk(a, b) {
     let x = X + rand() * 32,
       z = Z + rand() * 32,
       y = ground(x, z);
+    if (
+      full &&
+      objects.some((o) => o.door && hypot(x - o.x, z - o.z) < o.r + 0.4)
+    )
+      continue;
     if (y < -1.7 && i % 5 === 0) {
       for (let j = 0; j < 4; j++)
         tri(
@@ -251,7 +314,7 @@ function chunk(a, b) {
           j % 2 ? 0x43836b : 0x5ca373,
         );
     }
-    if (y < 0.92 || y > 19) continue;
+    if (((k === 3 || k === 2) && i % 12 !== 0) || y < 0.92 || y > 19) continue;
     let h = 0.17 + rand() * 0.32;
     for (let j = 0; j < 5; j++) {
       let a = j * 2.4 + i,
@@ -305,7 +368,14 @@ function chunk(a, b) {
       oz: z,
     });
   }
-  if (full) spawn("Wayfarer", objects[0].x, objects[0].z + 4);
+  if (full)
+    for (let o of objects.filter((o) => o.door).slice(0, capital ? 3 : 1)) {
+      spawn("Wayfarer", o.x + 1, o.z + o.r + 1.6);
+      let npc = actors.at(-1);
+      npc.region = k;
+      npc.body.scale.setScalar(0.91 + 0.14 * hash(o.x, o.z));
+      npc.body.material = regionalCloth(k, npc.body.material);
+    }
   if (a === -1 && b === 0) spawn("Stag", -9, 3);
   for (let i = 0; i < 4; i++) {
     let x = X + rand() * 32,
@@ -361,9 +431,18 @@ sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.normalBias = 0.09;
 sun.shadow.bias = -0.00015;
 function updateLight() {
-  if (sun.target.position.distanceTo(cam.position) > 8 || !sun.shadow.map) {
+  if (
+    sun.target.position.distanceTo(cam.position) > 8 ||
+    !sun.shadow.map ||
+    sun.userData.tick !== floor(hours * 6)
+  ) {
     sun.target.position.copy(cam.position);
-    sun.position.set(45, 55, -55).add(cam.position);
+    sun.userData.tick = floor(hours * 6);
+    sun.position
+      .set(solar.value.x, max(0.28, abs(solar.value.y)), solar.value.z)
+      .normalize()
+      .multiplyScalar(86)
+      .add(cam.position);
     renderer.shadowMap.needsUpdate = true;
   }
 }

@@ -171,6 +171,31 @@
       font-size: 52px;
     }
   }
+  #atlas {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(93vw, 123vh, 900px);
+    height: auto;
+    outline: 1px solid #d5bc83;
+    box-shadow: 0 12px 72px #082126aa;
+  }
+  #guide {
+    position: absolute;
+    top: 15%;
+    left: 5%;
+    max-height: 68%;
+    overflow: auto;
+    background: #102e34ed;
+    padding: 22px;
+    text-align: left;
+    line-height: 1.75;
+    pointer-events: auto;
+  }
+  #north {
+    font-size: clamp(10px, 1vw, 12px);
+    letter-spacing: 0.13em;
+  }
 </style>
 <body>
   <section id="menu">
@@ -185,7 +210,7 @@
     <footer>
       WASD　 Move　　 Mouse　 Look　　 Space　 Jump / swim　　 Shift　 Run　　 E
       Interact　 V Camera　 G Glider　 C Dive　 J Journal　 X Drop　 1–6 Equip　
-      Click Use
+      Click Use　 M Map　 H Guide
     </footer>
   </section>
   <aside id="hud" hidden>
@@ -194,10 +219,20 @@
     <div id="hint"></div>
     <small id="belt"></small>
     <article id="book" hidden></article>
+    <div id="guide" hidden>
+      <b>Traveller’s guide · H</b><br />E　 Enter, exit or speak<br />M　
+      Explore map · + / − zoom<br />B　 Launch boat while swimming<br />W S　
+      Sail · A D　 Turn<br />L　 Light tree or build firepit (1 timber)<br />L　
+      Toggle a nearby firepit<br />N　 Build lodge (3 timber)<br />2 then R　
+      Open mine<br />R　 Excavate inside mine<br />T　 Sleep indoors<br />J　
+      Supplies & journal
+    </div>
+    <canvas id="atlas" hidden width="780" height="560"></canvas>
   </aside>
   <script src="three.min.js"></script>
   <script src="world.js"></script>
   <script src="scenery.js"></script>
   <script src="adventure.js"></script>
+  <script src="realms.js"></script>
   <script src="game.js"></script>
 </body>

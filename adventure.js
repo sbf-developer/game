@@ -131,11 +131,16 @@ function recover(o) {
   say("Equipped " + tools[tool]);
 }
 function cameraView(local) {
-  let moving = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
+  let moving = !sailing && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
   let stride = moving ? sin(t * (keys.ShiftLeft ? 13 : 8)) * 0.57 : 0;
   hero.visible = third;
   hero.position.set(x, y + (swim ? 0.82 : 0), z);
-  hero.rotation.set(swim ? -1.27 : 0, climb ? orbit : yaw, 0, "YXZ");
+  hero.rotation.set(
+    swim ? -1.27 : 0,
+    climb ? orbit : sailing ? boatHeading : yaw,
+    0,
+    "YXZ",
+  );
   wing.visible = glide;
   limbs.forEach((m, i) => {
     let phase = i < 2 ? stride : -stride;
@@ -151,19 +156,19 @@ function cameraView(local) {
   cam.position.set(x, y + 1.66, z);
   if (third) {
     let dir = cam.getWorldDirection(new T.Vector3());
-    for (let i = 0.2; i <= zoom + (glide ? 2 : 0); i += 0.2) {
+    for (let i = 0.2; i <= zoom + (sailing ? 3 : glide ? 2 : 0); i += 0.2) {
       let u = x - dir.x * i,
         v = z - dir.z * i,
-        w = y + 1.66 - dir.y * i + 0.19 * i;
+        w = y + 1.66 - dir.y * i + (sailing ? 0.43 : 0.19) * i;
       if (
         w < ground(u, v) + 0.18 ||
         local.some((c) =>
           c.objects.some(
             (o) =>
               o.r > 2 &&
-              w < o.y + 6 &&
-              abs(u - o.x) < 2.22 &&
-              abs(v - o.z) < 2.22,
+              w < o.y + (o.keep ? 14 : 6) &&
+              abs(u - o.x) < (o.keep ? 5 : 2.22) &&
+              abs(v - o.z) < (o.keep ? 5 : 2.22),
           ),
         )
       )
@@ -179,7 +184,7 @@ function cameraView(local) {
       m.visible = true;
       continue;
     }
-    m.visible = tool === k && !glide && !swim && !climb;
+    m.visible = !sailing && tool === k && !glide && !swim && !climb;
     if (!m.visible) continue;
     if (third && hero.visible) {
       limbs[3].add(m);
