@@ -1,4 +1,5 @@
 // Surface heights use the same local dimensions as drawHouse and citadel.
+let diveBlend = 0;
 let neighbourhood = [],
   falling = false,
   driftX = 0,
@@ -40,7 +41,7 @@ function freeDrop(speed, up) {
   vertical = bank = rollAngle = 0;
 }
 function touchdown(h) {
-  windLift=0
+  windLift = 0;
   landingDip = min(0.32, abs(vy || vertical) * 0.019);
   y = h;
   glide = falling = false;
@@ -60,7 +61,8 @@ function flyStep(dt, local) {
     driftZ = mix(driftZ, -s * sin(yaw) - f * cos(yaw), k);
     x += driftX * dt;
     z += driftZ * dt;
-    vy = max(keys.KeyC ? -47 : keys.Space ? -9 : -21, vy - 16 * dt);
+    const terminal = keys.KeyC ? 47 : keys.Space ? 9 : 21;
+    vy = max(-47, vy - dt * 16 * (1 + (vy * abs(vy)) / (terminal * terminal)));
     y += vy * dt;
   }
   const impact = () => {
@@ -122,10 +124,16 @@ cords.frustumCulled = false;
 wing.add(cords);
 function airbornePose(dt) {
   fallBlend = mix(fallBlend, falling ? 1 : 0, 1 - Math.exp(-dt * 10));
+  diveBlend = mix(
+    diveBlend,
+    falling && keys.KeyC ? 1 : 0,
+    1 - Math.exp(-dt * 5),
+  );
   landingDip *= Math.exp(-dt * 9);
   if (!glide && !swim && !mounted && !climb) {
     hero.position.y += fallBlend * 0.91 - landingDip;
-    hero.rotation.x += fallBlend * (-1.16 + 0.2 * sin(pitch));
+    hero.rotation.x +=
+      fallBlend * (-1.24 + 0.24 * sin(pitch) - 0.91 * diveBlend);
     hero.rotation.z += fallBlend * 0.32 * (+!!keys.KeyA - !!keys.KeyD);
   }
   for (let i = 0; i < 2; i++) {
@@ -133,14 +141,19 @@ function airbornePose(dt) {
       arm = limbs[2 * i + 1],
       leg = limbs[2 * i];
     if (glide) {
-      const pull = max(0, -side * bank);
+      const pull =
+        max(0, -side * bank) +
+        0.13 * max(0, -vertical / 24) +
+        0.038 * sin(t * 3.1 + side);
       arm.rotation.set(
         0.72 + 0.38 * pull,
         0,
         side * (2.25 - 0.82 * pull),
         "ZXY",
       );
-      const hand = new T.Vector3(0, -0.636, -0.024)
+      const hand = new T.Vector3(0, -0.304, -0.024)
+        .applyQuaternion(arm.children[0].quaternion)
+        .add(arm.children[0].position)
         .applyQuaternion(arm.quaternion)
         .add(arm.position);
       for (let j = 0; j < 2; j++) {
@@ -153,10 +166,19 @@ function airbornePose(dt) {
           j ? 0.62 : -0.72,
         );
       }
-      leg.rotation.x = -0.26 + 0.09 * sin(t * 3 + i);
+      leg.rotation.x = -0.26 + 0.09 * sin(t * 3 + i) - 0.19 * side * bank;
+      leg.rotation.z = side * (0.105 + 0.14 * abs(bank));
+      leg.children[0].rotation.x -= 0.21 + 0.13 * cos(t * 2.7 + side);
     } else if (!mounted && !climb && !swim) {
       arm.rotation.order = "XYZ";
-      arm.rotation.z = side * (fallBlend * 1.48 + 0.08);
+      arm.rotation.z =
+        side *
+        (fallBlend *
+          (1.48 -
+            1.25 * diveBlend +
+            0.14 * side * (+!!keys.KeyA - !!keys.KeyD)) +
+          0.08 +
+          min(0.68, max(0, -vy * 0.087)) * (1 - fallBlend));
       arm.rotation.x = mix(
         arm.rotation.x,
         0.15 + side * 0.12 * sin(t * 3),
@@ -164,7 +186,8 @@ function airbornePose(dt) {
       );
       leg.rotation.x +=
         fallBlend * (0.17 + 0.18 * side * sin(t * 3)) + landingDip * 1.7;
-      leg.children[0].rotation.x -= fallBlend * 0.58 + landingDip * 3.5;
+      leg.children[0].rotation.x -=
+        fallBlend * (0.58 - 0.48 * diveBlend) + landingDip * 3.5;
     }
   }
   if (glide) cordPoints.needsUpdate = true;

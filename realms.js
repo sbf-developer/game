@@ -826,7 +826,37 @@ for (let i = 0; i < 16; i++) {
 }
 for (let s of [-1, 1]) box(s * 0.51, 0.43, 0.32, 0.11, 0.08, 2.1, 0x59311f);
 tri([0, 4.2, -0.57], [0, 3.98, -0.57], [0.86, 4.13, -0.45], 0x992d21);
-const vessel = mesh();
+for (let i = -6; i <= 6; i++) {
+  const v = i * 0.265;
+  box(
+    0,
+    0.419,
+    v,
+    1.76 * Math.sqrt(1 - (v / 1.94) ** 2),
+    0.024,
+    0.254,
+    i % 2 ? 0xa26b44 : 0x965c38,
+  );
+}
+for (const s of [-1, 1]) {
+  ring(
+    s * 0.78,
+    0.44,
+    0.47,
+    0.019,
+    3.54,
+    0.014,
+    0x523321,
+    6,
+    1,
+    -s * 0.78,
+    -1.03,
+  );
+  box(s * 0.81, 0.44, 0.06, 0.073, 0.135, 1.54, 0x493226);
+  box(s * 0.81, 0.574, 0.06, 0.078, 0.025, 1.54, 0xd1a561);
+}
+box(0, 0.45, 1.1, 1.33, 0.16, 0.29, 0x603926);
+const vessel = rigCanvas(mesh(), "skiff");
 vessel.visible = false;
 scene.add(vessel);
 function board() {
@@ -867,6 +897,7 @@ function visitor(air) {
   let craft = air ? wing.clone() : vessel.clone();
   craft.visible = true;
   group.add(rider, craft);
+  rider.material = characterMaterial(animatedMaterial("Resting"));
   rider.position.y = air ? 0 : 0.42;
   rider.rotation.y = PI;
   scene.add(group);
@@ -878,6 +909,11 @@ visitor(false);
 function traffic(dt) {
   for (let npc of visitors) {
     let { air, group: g } = npc;
+    if (npc.stop) {
+      passengerStop(npc, g.children[0], dt);
+      if (!npc.stop) npc.angle += PI;
+      continue;
+    }
     if (!npc.ready && npc.delay > t) continue;
     if (!npc.ready || hypot(g.position.x - x, g.position.z - z) > 87) {
       npc.delay = t + 1;
@@ -902,7 +938,9 @@ function traffic(dt) {
       u = g.position.x - sin(a) * l,
       v = g.position.z - cos(a) * l,
       w = ground(u, v);
-    if (!air && w > -1) {
+    if (!air && w > -0.38) {
+      g.rotation.y = a;
+      if (t > (npc.returnAt || 0) && findLanding(npc)) continue;
       npc.angle += dt * 2;
       continue;
     }
@@ -915,5 +953,8 @@ function traffic(dt) {
       v,
     );
     g.rotation.y = npc.angle;
+    g.children[1].rotation.z = air
+      ? 0.26 * sin(t * 0.74 + a)
+      : 0.053 * sin(t * 1.7 + a);
   }
 }

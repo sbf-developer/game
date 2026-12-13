@@ -185,6 +185,38 @@ function drawHouse(u, w, v, name, k) {
     ring(side * 0.84, 2, 1.78, 0.146, 0.11, 0.036, wood, 6);
     box(side * 0.84, 1.76, 1.78, 0.18, 0.05, 0.18, wood);
   }
+  // Deep, staggered entrance stones and a regional enamel crest.
+  for (const side of [-1, 1])
+    for (let i = 0; i < 8; i++) {
+      const w = i % 2 ? 0.157 : 0.196;
+      box(
+        side * (0.61 + w * 0.5),
+        0.016 + i * 0.279,
+        1.533,
+        w,
+        0.27,
+        0.15,
+        i % 2 ? 0x887968 : 0xa29580,
+      );
+    }
+  for (let i = 0; i < 9; i++) {
+    const a = (PI * (i + 0.5)) / 9;
+    ring(
+      0.47 * cos(a),
+      2.447 + 0.24 * sin(a),
+      1.53,
+      0.074,
+      0.113 * sin(a),
+      0.089,
+      0xc3ac87,
+      6,
+      0.86,
+      0.134 * cos(a),
+      0.015,
+    );
+  }
+  ring(0, 2.44, 1.556, 0.16, 0.3, 0.16, realms[k][2], 6, 0.43);
+  round(0, 2.61, 1.638, 0.056, 0.076, 0.035, 0xf5c574);
   // Carved corbels and projecting lintel over the south door.
   for (const side of [-1, 1]) {
     for (let j = 0; j < 5; j++)

@@ -65,7 +65,11 @@ for (let side of [-1, 1]) {
   let shin = part(thigh, 0, -0.38, 0);
   shin.geometry.translate(0, 0.38, 0);
   rangerLimb(side, true);
-  limbs.push(soften(part(hero, side * 0.281, 1.304, 0)));
+  const arm = soften(part(hero, side * 0.281, 1.304, 0));
+  limbs.push(arm);
+  forearm(side);
+  const elbow = soften(part(arm, 0, -0.332, 0));
+  elbow.geometry.translate(0, 0.332, 0);
 }
 for (let s of [-1, 1]) {
   const rib = (u, v) => [
@@ -92,7 +96,7 @@ for (let s of [-1, 1]) {
   }
   ring(s * 0.31, 1.26, 0, 0.025, 0.78, 0.024, leather, 5, 1, s * 1.28, 0.39);
 }
-part(wing, 0, 0, 0);
+rigCanvas(part(wing, 0, 0, 0), "wing");
 hero.add(wing);
 const gear = [null];
 for (let k = 1; k < 6; k++) {
@@ -163,7 +167,10 @@ function cameraView(local, dt = 0.016) {
       : 0,
     1 - Math.exp(-dt * 13),
   );
-  strideClock += dt * (keys.ShiftLeft ? 12.4 : 8.7) * (0.3 + 0.7 * pace);
+  const speed = hypot(forwardPace, sidePace);
+  const run = smooth(min(1, max(0, (speed - 4.3) / 4.3)));
+  strideClock +=
+    dt * (climb || swim ? 7.3 : min(13, speed * (2.03 - 0.59 * run)));
   clothSpeed.value = mix(
     clothSpeed.value,
     glide
@@ -176,7 +183,7 @@ function cameraView(local, dt = 0.016) {
   let stride =
     (forwardPace < -0.5 ? -1 : 1) *
     sin(strideClock) *
-    (keys.ShiftLeft ? 0.72 : 0.51) *
+    (0.53 + 0.31 * run) *
     pace;
   hero.children[0].rotation.y = -stride * 0.21;
   hero.children[0].position.x = 0.024 * stride;
@@ -199,6 +206,11 @@ function cameraView(local, dt = 0.016) {
   }
   hero.position.set(x, y + (swim ? 1.19 : abs(stride) * 0.054), z);
   hero.position.y += lift;
+  if (!mounted && !glide && !swim && !falling && !climb) {
+    const bounce = (0.018 + 0.043 * run) * pace;
+    hero.position.y += bounce * (1 - cos(strideClock * 2)) - 0.018 * pace;
+    hero.children[0].position.y = 0.006 * sin(2.2 * t) * (1 - pace);
+  } else hero.children[0].position.y = 0;
   hero.rotation.set(
     swim ? -1.38 : glide ? pitch - 0.09 : 0,
     climb ? orbit : sailing ? boatHeading : yaw,
@@ -221,9 +233,10 @@ function cameraView(local, dt = 0.016) {
         ? -0.81
         : glide
           ? -0.36
-          : moving
+          : pace > 0.02
             ? -0.08 -
-              0.69 * max(0, (i === 0 ? 1 : -1) * pace * cos(strideClock))
+              (0.72 + 0.42 * run) *
+                max(0, (i === 0 ? 1 : -1) * pace * cos(strideClock))
             : 0;
     m.rotation.x =
       i % 2 ? (climb ? 2.45 + phase : swim ? 1.56 + phase : -phase) : phase;
@@ -236,7 +249,11 @@ function cameraView(local, dt = 0.016) {
     for (const i of [0, 2]) {
       const leg = limbs[i];
       leg.rotation.z = (i === 0 ? 1 : -1) * turn * sin(strideClock);
-      if (vy > 1) leg.rotation.x += i === 0 ? 0.67 : -0.31;
+      const rising = min(1, max(0, vy * 0.23));
+      leg.rotation.x += rising * (i === 0 ? 0.81 : -0.34);
+      if (!tool || i === 0)
+        limbs[i + 1].rotation.x +=
+          rising * (i === 0 ? 0.59 : 1.04) + min(0.57, max(0, -vy * 0.076));
       leg.children[0].rotation.x -= min(0.81, abs(vy) * 0.103);
     }
   }
@@ -248,6 +265,25 @@ function cameraView(local, dt = 0.016) {
   }
   if (carried) limbs[3].rotation.x = 1.27;
   if (tool && !climb && !glide && !swim) limbs[3].rotation.x = 1.02 + swing;
+  for (const i of [1, 3]) {
+    const arm = limbs[i],
+      elbow = arm.children[0];
+    const curl = glide
+      ? 0.24 + 0.43 * max(0, (i === 1 ? 1 : -1) * bank)
+      : falling
+        ? 0.18
+        : climb
+          ? 0.48
+          : swim
+            ? 0.35
+            : mounted
+              ? 0.57
+              : tool && i === 3
+                ? 0.67
+                : 0.14 + run * 0.96 + 0.14 * pace;
+    elbow.rotation.x = mix(elbow.rotation.x, curl, 1 - Math.exp(-dt * 14));
+    if (!glide && !falling) arm.rotation.x -= 0.48 * elbow.rotation.x;
+  }
   airbornePose(dt);
   if (!inspecting || !third || ascend) {
     lookAround =
@@ -325,8 +361,8 @@ function cameraView(local, dt = 0.016) {
     if (!m.visible) continue;
     if (aiming) hero.visible = false;
     if (third && hero.visible) {
-      limbs[3].add(m);
-      m.position.set(0, -0.625, 0);
+      limbs[3].children[0].add(m);
+      m.position.set(0, -0.293, 0);
       m.rotation.set(-1.3, 0, 0);
       m.scale.setScalar(1);
     } else {

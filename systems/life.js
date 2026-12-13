@@ -1,0 +1,187 @@
+// Behaviour state belongs to streamed actors. Only nearby animals receive
+// a private pose uniform. Their mesh and shader program stay shared.
+function animalFrame(o, c, dt) {
+  const stag = o.name === "Stag",
+    m = o.body;
+  if (!o.pose) {
+    o.pose = new T.Vector4(o.phase, 0, 0, 0);
+    o.coat = animatedMaterial(o.name, o.pose);
+    m.material = o.coat;
+    o.until = t + 1 + Math.random() * 5;
+    o.mode = "walk";
+    o.heading = o.phase;
+  }
+  const startX = o.x,
+    startZ = o.z;
+  if (wildlifeState(o, dt) && o.down) return;
+  const fleeing = o.flee > t;
+  const chasing = !fleeing && threat(o, dt);
+  const alarm = fleeing || chasing || hypot(o.x - x, o.z - z) < 2.6;
+  if (alarm && o.mode !== "run") {
+    o.mode = "run";
+    o.until = t + 1.6;
+    o.heading = Math.atan2(o.x - x, o.z - z);
+  }
+  if (!alarm && t > o.until) {
+    const r = Math.random();
+    o.mode =
+      r < 0.24 ? "rest" : r < 0.51 ? "browse" : r < 0.83 ? "walk" : "run";
+    o.until = t + (o.mode === "run" ? 1.5 : 3 + Math.random() * 6);
+    o.heading += Math.random() * 3 - 1.5;
+    if (hypot(o.x - o.ox, o.z - o.oz) > 6)
+      o.heading = Math.atan2(o.ox - o.x, o.oz - o.z);
+  }
+  const running = o.mode === "run",
+    rest = o.mode === "rest";
+  o.pose.z = mix(o.pose.z, rest ? 1 : 0, 1 - Math.exp(-dt * (alarm ? 12 : 4)));
+  o.pose.w = mix(o.pose.w, o.mode === "browse" ? 1 : 0, 1 - Math.exp(-dt * 4));
+  if (!chasing && !fleeing) {
+    const target =
+      (running ? 3.9 : o.mode === "walk" ? 0.74 : 0) * (1 - o.pose.z);
+    o.velocity = mix(o.velocity || 0, target, 1 - Math.exp(-dt * 5));
+    const turn = o.heading - m.rotation.y;
+    m.rotation.y += Math.atan2(sin(turn), cos(turn)) * (1 - Math.exp(-dt * 5));
+    const u = o.x + sin(m.rotation.y) * o.velocity * dt,
+      v = o.z + cos(m.rotation.y) * o.velocity * dt,
+      h = ground(u, v);
+    if (
+      h > 0.12 &&
+      abs(h - o.y) < 0.62 &&
+      !c.objects.some(
+        (p) => p.r && !p.gone && hypot(u - p.x, v - p.z) < p.r + 0.34,
+      )
+    ) {
+      o.x = u;
+      o.z = v;
+      o.y = h;
+    } else if (o.velocity > 0.1) {
+      o.heading = m.rotation.y + PI * 0.78;
+      o.velocity = 0;
+    }
+  }
+  const speed = hypot(o.x - startX, o.z - startZ) / max(0.001, dt);
+  if (speed > 2.9 && t > (o.nextLeap || 0)) {
+    o.leap = t;
+    o.nextLeap = t + 1.6 + Math.random() * 3;
+  }
+  const f = min(1, (t - (o.leap ?? -1)) / 0.58),
+    arc = 4 * f * (1 - f);
+  o.pose.x += dt * min(13, 4.35 * speed);
+  o.pose.y = mix(o.pose.y, min(1.45, speed * 1.12), 1 - Math.exp(-dt * 10));
+  const grade =
+    ground(o.x + 0.39 * sin(m.rotation.y), o.z + 0.39 * cos(m.rotation.y)) -
+    o.y;
+  m.rotation.order = "YXZ";
+  m.rotation.x = mix(
+    m.rotation.x,
+    max(-0.34, min(0.34, -grade * 1.6)) + (f - 0.5) * arc * 0.79,
+    1 - Math.exp(-dt * 11),
+  );
+  m.position.set(o.x, o.y + arc * (stag ? 0.74 : 0.46), o.z);
+}
+
+// Reach the doorstep before turning in. Let players sharing the doorway
+// finish crossing before closing a door opened by its resident.
+function visitHouse(o, dt) {
+  const h = o.home;
+  if (!h || h.gone) return false;
+  if (!o.visit) {
+    if (o.visitAt == null) o.visitAt = t + 3 + Math.random() * 9;
+    if (t < o.visitAt) return false;
+    o.visit = 1;
+  }
+  const stage = o.visit;
+  const u = h.x,
+    v = h.z + [0, 4.24, 2.77, 0.7, 2.77, 4.24][stage];
+  const dx = u - o.x,
+    dz = v - o.z,
+    d = hypot(dx, dz);
+  if ((stage === 3 || stage === 4) && !h.unlatched) {
+    h.unlatched = true;
+    o.opened = true;
+    o.waitDoor = t + 0.39;
+  }
+  if (o.waitDoor > t) return true;
+  if (d > 0.054) {
+    const fraction = min(1, (dt * 1.34) / d);
+    o.x += dx * fraction;
+    o.z += dz * fraction;
+    const s = o.z - h.z;
+    o.y = mix(ground(o.x, o.z), h.deck, min(1, max(0, (3.86 - s) / 1.76)));
+    faceTraveller(o, dx, dz, dt);
+    o.body.material = cloth[o.region];
+    o.body.position.set(o.x, o.y, o.z);
+  } else {
+    if (stage === 3 || stage === 4) {
+      if (o.opened && shelter !== h && hypot(x - h.x, z - h.z - 2.08) > 1.4)
+        h.unlatched = false;
+      o.opened = false;
+    }
+    if (stage === 3) o.wait = t + 5 + Math.random() * 9;
+    o.visit = (stage + 1) % 6;
+    if (!o.visit) {
+      o.visitAt = t + 14 + Math.random() * 30;
+      o.next = 0;
+    }
+  }
+  return true;
+}
+
+// A stop uses carrier-local coordinates, so it remains valid at any heading.
+function passengerStop(trip, rider, dt) {
+  const stop = trip.stop;
+  stop.elapsed += dt;
+  const e = stop.elapsed,
+    a = stop.start,
+    b = stop.end;
+  const direction = e < stop.duration / 2 ? 1 : -1;
+  const progress = min(1, max(0, min(e, stop.duration - e) / 1.82));
+  const step = smooth(progress);
+  rider.position.lerpVectors(a, b, step);
+  rider.position.y += 0.53 * sin(step * PI);
+  rider.rotation.y =
+    step >= 1
+      ? sin(e * 1.1) * 0.86
+      : Math.atan2((a.x - b.x) * direction, (a.z - b.z) * direction);
+  rider.material = step >= 1 ? stop.idle : stop.walk;
+  if (e >= stop.duration) {
+    rider.position.copy(a);
+    rider.material = stop.idle;
+    rider.rotation.y = stop.angle;
+    trip.stop = null;
+    trip.returnAt = t + 12 + Math.random() * 14;
+  }
+}
+function beginStop(trip, rider, end) {
+  trip.stop = {
+    start: rider.position.clone(),
+    end,
+    elapsed: 0,
+    duration: 7 + Math.random() * 5,
+    angle: rider.rotation.y,
+    idle: rider.material,
+    walk: walkingPassenger,
+  };
+}
+const walkingPassenger = characterMaterial(animatedMaterial("Wayfarer"));
+function findLanding(npc) {
+  const g = npc.group;
+  for (const sign of [-1, 1]) {
+    const point = new T.Vector3(sign * 0.61, 0, -3.18);
+    const shore = g.localToWorld(point.clone());
+    const h = ground(shore.x, shore.z);
+    if (h < 0.03 || h > 1.06 || obstructed(shore.x, shore.z, h + 0.45))
+      continue;
+    if (
+      ground(
+        g.position.x - 1.6 * sin(npc.angle),
+        g.position.z - 1.6 * cos(npc.angle),
+      ) > 0.14
+    )
+      continue;
+    point.y = h - g.position.y;
+    beginStop(npc, g.children[0], point);
+    return true;
+  }
+  return false;
+}

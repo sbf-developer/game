@@ -89,6 +89,7 @@ void main(){
  gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(.71,.84,.91),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
+const windPower = { value: 1 };
 const gust = { value: new T.Vector4() };
 // Tag tree vertices at chunk creation. Ground and architecture stay stationary.
 function windWeights(m, trees) {
@@ -134,9 +135,10 @@ landscape.onBeforeCompile = (s) => {
   s.uniforms.clock = time;
   s.uniforms.trunk = treeFade;
   s.uniforms.gust = gust;
+  s.uniforms.windPower = windPower;
   s.uniforms.season = seasonTint;
   s.vertexShader =
-    "uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
+    "uniform float windPower;uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
     s.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -145,7 +147,7 @@ landscape.onBeforeCompile = (s) => {
  vec3 delta=loc-gust.xyz;
  float push=gust.w*(1.-smoothstep(1.,8.,length(delta)));
  float sway=sin(clock*1.7+loc.x*.46+loc.z*.33)*.085+.025*sin(clock*4.+loc.y*2.);
- transformed.xz+=flex*(vec2(sway,.54*sway)+delta.xz*push*.17);
+ transformed.xz+=flex*(vec2(sway,.54*sway)*windPower+delta.xz*push*.17);
  transformed.y-=flex*push*.39;
  }`,
     );
@@ -526,7 +528,7 @@ function makeAnimal(name) {
     }
   }
 }
-function animatedMaterial(name) {
+function animatedMaterial(name, pose) {
   let m = mat.clone();
   let motion =
     name === "Gull" || name === "Butterfly"
@@ -542,15 +544,31 @@ function animatedMaterial(name) {
             "-position.y)*.27;";
   if (["Stag", "Wolf", "Tiger"].includes(name)) {
     motion = `
-    float cycle=beat*3.4+modelMatrix[3].x*.24;
+    float cycle=animalPose.x;
     float foot=cycle+(position.z<0.?1.68:0.)+(position.x<0.?3.14159:0.);
     float limb=(1.-smoothstep(.07,${name === "Stag" ? ".87" : ".55"},position.y))*smoothstep(-.86,-.57,position.z);
-    transformed.z+=sin(foot)*limb*.157;
-    transformed.y+=.078*max(0.,cos(foot))*limb+.016*sin(cycle*2.);
+    transformed.z+=sin(foot)*limb*.184*animalPose.y;
+    transformed.y+=.078*max(0.,cos(foot))*limb*animalPose.y+.016*sin(cycle*2.)*animalPose.y;
     transformed.y+=.039*sin(beat*1.72)*smoothstep(.49,1.07,position.z);
+    float haunch=1.-smoothstep(-.36,.41,position.z);
+ float fold=animalPose.z*${name === "Wolf" ? "haunch" : "1."};
+ float legHeight=${name === "Stag" ? ".78" : ".50"};
+ transformed.y-=fold*min(max(0.,position.y),legHeight)*.86;
+ transformed.z+=fold*limb*sign(position.z)*.21;
+ float head=smoothstep(.35,.99,position.z)*animalPose.w;
+ float nod=head*${name === "Stag" ? "1.22" : ".58"};
+ vec2 neck=transformed.yz-vec2(legHeight+.19,.39);
+ transformed.yz=vec2(legHeight+.19,.39)+mat2(cos(nod),sin(nod),-sin(nod),cos(nod))*neck;
+ transformed.y+=.009*sin(beat*2.7+cycle)*smoothstep(.42,.89,position.y);
     transformed.x+=.21*sin(beat*2.35+position.z*2.)*(1.-smoothstep(-1.16,-.71,position.z));
     `;
   }
+  if (name === "Gull")
+    motion = `
+ float beatPhase=beat*5.9-abs(position.x)*1.3;
+ float flap=smoothstep(-.4,.42,sin(beat*.89+modelMatrix[3].x*.12));
+ transformed.y+=abs(position.x)*(.13+.52*sin(beatPhase)*flap);
+ transformed.z+=.076*abs(position.x)*cos(beatPhase)*flap;`;
   if (name === "Wayfarer")
     motion =
       "float gait=beat*5.45+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.014*sin(gait*2.);";
@@ -564,8 +582,9 @@ function animatedMaterial(name) {
   m.customProgramCacheKey = () => name + motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;
+    s.uniforms.animalPose = { value: pose || new T.Vector4() };
     s.vertexShader =
-      "uniform float beat;\n" +
+      "uniform vec4 animalPose;uniform float beat;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n" + motion,
@@ -611,3 +630,54 @@ hallMaterial.onBeforeCompile = (shader) => {
  `,
     );
 };
+
+// A woven surface for the glider and ships. Vertex weights keep cloth
+// attached to the yards while the centre of each panel catches gusts.
+function rigCanvas(m, kind) {
+  const geo = m.geometry,
+    p = geo.attributes.position,
+    weight = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i),
+      v = p.getY(i),
+      z = p.getZ(i);
+    if (kind === "brig" && v > 4.4) {
+      const billow = (z < -2 ? -3.83 : 1.27) - z;
+      if (billow > 0.01 && billow < 1.17) weight[i] = billow;
+    } else if (kind === "skiff" && v > 1.2)
+      weight[i] = max(0, abs(u) - 0.09) * 0.59;
+    else if (kind === "wing" && v > 1.7) weight[i] = 0.24 * abs(u);
+  }
+  geo.setAttribute("clothWeight", new T.BufferAttribute(weight, 1));
+  const fabric = mat.clone();
+  fabric.customProgramCacheKey = () => "canvas-" + kind;
+  fabric.onBeforeCompile = (s) => {
+    s.uniforms.clock = time;
+    s.uniforms.pressure = windPower;
+    s.uniforms.grain = { value: grain };
+    const vary = "varying vec3 canvasPoint;\n";
+    s.vertexShader =
+      vary +
+      "attribute float clothWeight;uniform float clock,pressure;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+ canvasPoint=position;
+ float gust=pressure*clothWeight*(.075*sin(clock*2.7+position.y*1.61)+.026*sin(7.*clock+position.x*5.));
+ transformed.${kind === "wing" ? "y" : "z"}-=gust;`,
+      );
+    s.fragmentShader =
+      field +
+      vary +
+      s.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+ vec2 clothUV=canvasPoint.xy+vec2(.17,.76)*canvasPoint.z;
+ float fiber=n(clothUV*vec2(31.,121.));
+ diffuseColor.rgb*=.71+.29*fiber+.27*fb(7.*clothUV);
+ `,
+      );
+  };
+  m.material = fabric;
+  return m;
+}

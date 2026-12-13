@@ -8,11 +8,12 @@ const leavesMaterial = new T.ShaderMaterial({
     daylight: sunLevel,
     season: seasonTint,
     wind: gust,
+    windPower,
     reach: { value: 30 },
   },
   vertexShader: `
  uniform float clock,daylight,season,reach;
- uniform vec4 wind;
+ uniform vec4 wind;uniform float windPower;
  attribute vec4 anchor,shape;
  varying vec2 sampleAt;
  varying vec3 tint;
@@ -33,7 +34,8 @@ const leavesMaterial = new T.ShaderMaterial({
  vec2 delta=p.xz-wind.xz;
  float push=wind.w*(1.-smoothstep(0.,6.,distance(wind.xyz,p)));
  float flutter=sin(clock*1.9+p.x*.66+p.z*.34)+.27*sin(clock*4.2+p.z);
- p.xz+=uv.y*(vec2(.09,.044)*flutter+delta*push*.16)*(crown?1.:.52);
+ p.xz+=uv.y*(vec2(.09,.044)*flutter*windPower+delta*push*.16)*(crown?1.:.52);
+ if(crown)p.xz+=windPower*vec2(.082,.043)*sin(clock*1.7+anchor.x*.46+anchor.z*.33);
  p.y-=push*uv.y*.27;
  sampleAt=(vec2(mod(species,2.),1.-floor(species*.5))+.008+.984*uv)*.5;
  opacity=fade;

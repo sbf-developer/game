@@ -78,7 +78,10 @@ function stream(initial) {
       c.land.geometry.dispose();
       c.cover?.geometry.dispose();
       for (let o of c.actors)
-        if (o !== mounted && o !== parked) scene.remove(o.body);
+        if (o !== mounted && o !== parked) {
+          scene.remove(o.body);
+          o.coat?.dispose();
+        }
       chunks.delete(key);
     }
   }
@@ -639,6 +642,10 @@ function wildlife(c, dt) {
       o.flee = t + 2.3;
       o.escape = Math.atan2(o.x - x, o.z - z);
     }
+    if (["Stag", "Wolf", "Tiger"].includes(o.name)) {
+      animalFrame(o, c, dt);
+      continue;
+    }
     if (wildlifeState(o, dt) || threat(o, dt)) continue;
     if (o.name === "Reef fish" || oceanLife.includes(o.name)) {
       let angle = t * 0.61 + o.phase;
@@ -657,6 +664,7 @@ function wildlife(c, dt) {
         o.body.position.set(o.x, o.y, o.z);
         continue;
       }
+      if (visitHouse(o, dt)) continue;
       if (!o.next || t >= o.next) {
         o.next = t + 4 + Math.random() * 6;
         o.goalX = o.ox + Math.random() * 6 - 3;
@@ -682,59 +690,29 @@ function wildlife(c, dt) {
       o.body.position.set(o.x, o.y, o.z);
       continue;
     }
-    let bird = o.name === "Gull",
-      fly = o.name === "Butterfly",
-      p =
-        t * (bird ? 0.45 : fly ? 1.3 : 0.21) +
-        o.phase +
-        (fly ? 0 : 0.32 * sin(t * 0.58 + o.phase)),
-      r = bird ? 10 : fly ? 1.4 : 2;
-    let u = o.ox + r * sin(p),
-      v = o.oz + r * cos(p),
-      g = ground(u, v);
-    if (!o.placed) o.body.position.set(o.x, o.y, o.z);
-    if (g > 0.1 || bird || fly || !o.placed) {
-      if (g <= 0.1 && !bird && !fly) {
-        u = o.ox;
-        v = o.oz;
-        g = ground(u, v);
-      }
-      o.placed = true;
-      if (!bird && !fly) {
-        // Limit recovery speed after a chase or blocked path.
-        const stride = min(
-          1,
-          (dt * 1.35) / max(0.001, hypot(u - o.x, v - o.z)),
-        );
-        u = mix(o.x, u, stride);
-        v = mix(o.z, v, stride);
-        g = ground(u, v);
-        if (
-          g < 0.05 ||
-          c.objects.some(
-            (m) => m.r && !m.gone && hypot(m.x - u, m.z - v) < m.r + 0.3,
-          )
+    const bird = o.name === "Gull",
+      p = t * (bird ? 0.45 : 1.3) + o.phase,
+      r = bird ? 10 : 1.4;
+    const u = o.ox + r * sin(p),
+      v = o.oz + r * cos(p);
+    const clearance = bird ? 9 + sin(p) : 1 + 0.3 * sin(t * 3);
+    const target = max(0, ground(u, v)) + clearance;
+    o.x = u;
+    o.z = v;
+    o.y = o.placed
+      ? max(
+          target - clearance * 0.66,
+          mix(o.y, target, 1 - Math.exp(-dt * 2.4)),
         )
-          continue;
-        const heading = Math.atan2(u - o.x, v - o.z) - o.body.rotation.y;
-        o.body.rotation.y +=
-          Math.atan2(sin(heading), cos(heading)) * (1 - Math.exp(-7 * dt));
-      }
-      o.x = u;
-      o.z = v;
-      o.y = g;
-      o.body.position.set(
-        u,
-        bird
-          ? max(g, 0) + 9 + sin(p)
-          : fly
-            ? max(g, 0) + 1 + sin(t * 3) * 0.3
-            : g + 0.03 * abs(sin(t * 5)),
-        v,
-      );
-      if (bird || fly) o.body.rotation.y = PI / 2 + p;
-      if (fly || bird) o.body.rotation.z = sin(t * (fly ? 18 : 4)) * 0.14;
-    }
+      : target;
+    o.placed = true;
+    o.body.position.set(u, o.y, v);
+    o.body.rotation.set(
+      0,
+      PI / 2 + p,
+      bird ? -0.28 + 0.14 * sin(t * 0.9 + o.phase) : sin(t * 18) * 0.14,
+      "YXZ",
+    );
   }
 }
 function frame(now) {

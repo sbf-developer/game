@@ -114,7 +114,7 @@ function createSoundscape(ctx) {
     const flightSpeed = air ? min(1, (glide ? airspeed : abs(vy)) / 26) : 0;
     wind(
       open
-        ? 0.09 + 0.058 * gust + flightSpeed * 0.35
+        ? 0.065 + 0.044 * windPower.value + 0.058 * gust + flightSpeed * 0.35
         : realm === "city"
           ? 0.09
           : 0.014,
@@ -186,6 +186,16 @@ function createSoundscape(ctx) {
             ((o.x - x) * cos(yaw) - (o.z - z) * sin(yaw)) / (distance || 1),
             true,
           );
+      }
+    }
+    if (open && now > (coach.clopAt || 0) && !coach.stop) {
+      const p = coach.draft.position,
+        d = hypot(p.x - x, p.y - y, p.z - z);
+      if (d < 18) {
+        const pan = ((p.x - x) * cos(yaw) - (p.z - z) * sin(yaw)) / (d || 1);
+        event(390, 104, 0.19 / (1 + 0.24 * d), 0.14, 0, pan, true);
+        event(256, 91, 0.15 / (1 + 0.24 * d), 0.12, 0.097, pan, true);
+        coach.clopAt = now + 0.37;
       }
     }
     if (now < nextCall) return;

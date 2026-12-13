@@ -12,6 +12,18 @@ Approach stags at walking pace. Sprinting close to them or riding past at speed 
 
 ![Amberwood houses and meadow](docs/amberwood.jpg)
 
+## Life around Alder Crown
+
+Watch from a few metres away. Some residents open their front doors, spend time indoors and walk back outside. The coach driver takes short breaks on the meadow circuit. Travelling skippers can step ashore on a low bank before sailing on. These routines run while the area is loaded.
+
+Stags, wolves and tigers alternate between browsing, resting and moving. Give them space to settle. Wolves sit back on their haunches, while stags and tigers fold their legs beneath them.
+
+![A resting stag near the meadow](docs/resting.jpg)
+
+In freefall, hold **C** to tuck into a dive or **Space** to spread out and slow down. Air resistance changes gradually. Allow room to recover before landing.
+
+![Banking over the Dawnstar](docs/crosswind.jpg)
+
 ## Sound and weather
 
 Click **Begin journey** to start audio. **F8** cycles between full volume, low and muted. You can also click the sound setting in the pause menu. The browser synthesizes the soundscape locally, including directional surf, wind, birds, crickets, nearby fires, footsteps and hoofbeats. Diving muffles the world above. Pausing or hiding the tab fades sound out.

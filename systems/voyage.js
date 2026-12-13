@@ -120,7 +120,7 @@ function buildBrig() {
       0,
     );
   }
-  brig.add(mesh());
+  brig.add(rigCanvas(mesh(), "brig"));
   for (let i = 0; i < 2; i++) {
     const sailor = villager(i + 1);
     sailor.material = characterMaterial(animatedMaterial("Resting"));
@@ -311,13 +311,18 @@ function makeCoach() {
       cart.add(m);
     }
   scene.add(cart, draft);
-  return { cart, draft, wheels, phase: 0 };
+  return { cart, draft, wheels, driver, phase: 0, returnAt: 6 };
 }
 const coach = makeCoach();
 function coachFrame(dt) {
   const { cart, draft, wheels } = coach;
   cart.visible = draft.visible = hypot(x + 3, z + 8) < 58;
   if (!cart.visible) return;
+  if (coach.stop) {
+    passengerStop(coach, coach.driver, dt);
+    canter(draft, coach.phase * 15, 0);
+    return;
+  }
   const p = draft.position;
   if (hypot(p.x - x, p.z - z) > 2.1 || abs(p.y - y) > 3)
     coach.phase += dt * 0.47;
@@ -331,5 +336,12 @@ function coachFrame(dt) {
   }
   cart.rotation.x = Math.atan2(cart.position.y - p.y, 2.67);
   for (const w of wheels) w.rotation.x = (a * 5) / 0.55;
-  canter(draft, a * 15, 0.64);
+  canter(draft, a * 15, hypot(p.x - x, p.z - z) > 2.1 ? 0.64 : 0);
+  if (t > coach.returnAt) {
+    const point = new T.Vector3(-1.85, 0, 0.49);
+    const world = cart.localToWorld(point.clone());
+    world.y = ground(world.x, world.z);
+    if (world.y > 0 && !obstructed(world.x, world.z, world.y + 0.4))
+      beginStop(coach, coach.driver, cart.worldToLocal(world));
+  }
 }

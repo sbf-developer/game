@@ -435,6 +435,7 @@ function chunk(a, b) {
       spawn("Wayfarer", o.x + 1, o.z + o.r + 1.6);
       let npc = actors.at(-1);
       npc.region = k;
+      if (o.open) npc.home = o;
       npc.body.scale.multiplyScalar(0.91 + 0.14 * hash(o.x, o.z));
       npc.body.material = regionalCloth(k, npc.body.material);
     }

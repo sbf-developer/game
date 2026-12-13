@@ -18,7 +18,7 @@ function threat(o, dt) {
     return false;
   if (person) o.body.material = cloth[o.region];
   const angle = Math.atan2(x - o.x, z - o.z);
-  o.body.rotation.y = angle;
+  o.body.rotation.y = angle + (person ? PI : 0);
   if (d > 1.45) {
     const speed = person ? 3.7 : 5.7;
     const u = o.x + sin(angle) * dt * speed,
