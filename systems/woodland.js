@@ -33,13 +33,17 @@ const leavesMaterial = new T.ShaderMaterial({
  p.y+=corner.y*shape.x*(crown?1.:fade);
  vec2 delta=p.xz-wind.xz;
  float push=wind.w*(1.-smoothstep(0.,6.,distance(wind.xyz,p)));
+ float breeze=.73+.34*sin(clock*.81+anchor.x*.15+anchor.z*.08);
  float flutter=sin(clock*1.9+p.x*.66+p.z*.34)+.27*sin(clock*4.2+p.z);
- p.xz+=uv.y*(vec2(.09,.044)*flutter*windPower+delta*push*.16)*(crown?1.:.52);
+ p.xz+=uv.y*(vec2(.09,.044)*flutter*windPower*breeze+delta*push*.16)*(crown?1.:.52);
  if(crown)p.xz+=windPower*vec2(.082,.043)*sin(clock*1.7+anchor.x*.46+anchor.z*.33);
  p.y-=push*uv.y*.27;
+ p.y+=flutter*windPower*.031*uv.x*uv.y;
+
  sampleAt=(vec2(mod(species,2.),1.-floor(species*.5))+.008+.984*uv)*.5;
  opacity=fade;
- tint=vec3(.88,.96,.78)*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
+ float dapple=.94+.085*sin(anchor.x*2.7+anchor.z*1.84+flutter*.45);
+ tint=mix(vec3(.69,.85,.77),vec3(1.04,1.04,.78),uv.y)*dapple*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
  if(species==2.)tint*=vec3(.76,1.,.84);
  if(species==4.){
  sampleAt.y=(.008+.984*uv.y)*.5;

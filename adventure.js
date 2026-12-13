@@ -285,6 +285,7 @@ function cameraView(local, dt = 0.016) {
     if (!glide && !falling) arm.rotation.x -= 0.48 * elbow.rotation.x;
   }
   airbornePose(dt);
+  bodyMotion(dt, run);
   if (!inspecting || !third || ascend) {
     lookAround =
       Math.atan2(sin(lookAround), cos(lookAround)) * Math.exp(-dt * 11);
@@ -376,6 +377,7 @@ function cameraView(local, dt = 0.016) {
     }
   }
   if (aiming) hero.visible = false;
+  gearMotion();
   sky.visible = !below;
   scene.background = below ? deep : null;
   scene.fog.color.set(below ? 0x064253 : 0xb5d6e8);
@@ -402,9 +404,7 @@ function launch() {
 }
 const targets = ["Wayfarer", "Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
 const bolts = [];
-function action() {
-  if (swing > 0) return;
-  swing = 1.1;
+function resolveAction() {
   let best = Infinity,
     hit;
   const ray = new T.Ray(
@@ -453,8 +453,14 @@ function action() {
     let origin = new T.Vector3(x, y + 1.43, z),
       dir = point.clone().sub(origin).normalize();
     let m = new T.Mesh(
-      new T.ConeGeometry(0.047, 0.81, 5),
-      new T.MeshBasicMaterial({ color: 0xffdfa0 }),
+      new T.ConeGeometry(
+        tool === 5 ? 0.031 : 0.024,
+        tool === 5 ? 0.81 : 0.38,
+        6,
+      ),
+      new T.MeshBasicMaterial({
+        color: performanceClips[tool].tint ?? 0xffdfa0,
+      }),
     );
     m.position.copy(origin);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
@@ -463,6 +469,7 @@ function action() {
       m,
       dir,
       hit,
+      tint: m.material.color.getHex(),
       damage: tool === 5 ? 2 : 3,
       left: origin.distanceTo(point),
     });
@@ -476,12 +483,20 @@ function action() {
     hit.cuts = (hit.cuts || 0) + 1;
     if (hit.cuts < 3) return say("Chopping  ·  " + hit.cuts + "/3");
     fell(hit);
-  } else wound(hit, 1);
+  } else {
+    strokeEffects.burst(hit.x, hit.body.position.y + 0.82, hit.z, 0xffe6ae, 8);
+    wound(hit, 1);
+  }
 }
 function animateItems(dt) {
-  swing = max(0, swing - dt * 4);
-  for (let b of [...bolts]) {
-    let step = min(b.left, dt * 48);
+  const previous = bolts.length;
+  const releaseTime = gesture.pending
+    ? max(0, gesture.age + dt - performanceClips[gesture.slot].cue)
+    : dt;
+  advanceGesture(dt);
+  strokeEffects.frame(dt);
+  for (let [i, b] of [...bolts].entries()) {
+    let step = min(b.left, (i < previous ? dt : releaseTime) * 48);
     b.left -= step;
     b.m.position.addScaledVector(b.dir, step);
     let p = b.m.position;
@@ -497,6 +512,7 @@ function animateItems(dt) {
         (b.hit.name === "Gull" || hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.85)
       )
         wound(b.hit, b.damage);
+      strokeEffects.burst(p.x, p.y, p.z, b.tint, 10);
       remove(b.m);
       b.m.material.dispose();
       bolts.splice(bolts.indexOf(b), 1);

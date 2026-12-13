@@ -86,6 +86,8 @@
   swing = 0;
   cameraView([]);
   use();
+  test(!bolts.length, "bow draw");
+  animateItems(0.49);
   test(bolts.length === 1, "bow");
   animateItems(2);
   test(!bolts.length, "projectile disposed");

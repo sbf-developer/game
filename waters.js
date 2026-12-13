@@ -159,22 +159,36 @@ const spray = new T.Mesh(
   }),
 );
 for (let i = 0; i < 28; i++) foam.add(spray.clone());
-const motes = new T.BufferGeometry(),
-  bits = [];
-for (let j = 0; j < 310; j++)
-  bits.push(hash(j, 8) * 28 - 14, hash(j, 3) * 18 - 9, hash(j, 4) * 28 - 14);
-motes.setAttribute("position", new T.Float32BufferAttribute(bits, 3));
-const plankton = new T.Points(
-  motes,
-  new T.PointsMaterial({
-    color: 0xaffbec,
-    size: 0.044,
-    opacity: 0.72,
+// Camera-relative suspended sediment, with world-space phases to avoid
+// attaching the particles to the camera. One underwater draw call.
+const plankton = (() => {
+  const g = new T.BufferGeometry(),
+    p = new Float32Array(360 * 3);
+  for (let i = 0; i < p.length; i++) p[i] = hash(i, 411) * 18;
+  g.setAttribute("position", new T.BufferAttribute(p, 3));
+  const m = new T.ShaderMaterial({
+    uniforms: { clock: time, day: { value: 1 } },
     transparent: true,
     depthWrite: false,
-  }),
-);
-scene.add(plankton);
+    vertexShader: `uniform float clock,day;varying float alpha;
+    void main(){
+      vec3 flow=vec3(.32*clock+.35*sin(position.z+clock),.08*clock,.14*clock);
+      vec3 delta=mod(position+flow-cameraPosition+9.,18.)-9.;
+      vec4 eye=viewMatrix*vec4(cameraPosition+delta,1.);
+      gl_Position=projectionMatrix*eye;
+      gl_PointSize=clamp(7./max(.1,-eye.z),1.,4.);
+      alpha=(.11+.32*day)*smoothstep(.45,1.6,-eye.z)*(1.-smoothstep(5.,9.,length(delta)));
+      alpha*=1.-smoothstep(-.4,.0,delta.y+cameraPosition.y);
+    }`,
+    fragmentShader: `varying float alpha;
+    void main(){gl_FragColor=vec4(.69,.94,1.,alpha*(1.-smoothstep(.12,.5,length(gl_PointCoord-.5))));}`,
+  });
+  const points = new T.Points(g, m);
+  points.frustumCulled = false;
+  points.visible = false;
+  scene.add(points);
+  return points;
+})();
 function cascade() {
   let [a, b] = basin(x, z);
   foam.visible = abs(a) < 122 && abs(b) < 128;
@@ -196,10 +210,7 @@ function cascade() {
     });
   }
   plankton.visible = cam.position.y < 0;
-  if (plankton.visible) {
-    plankton.position.set(x, y + sin(t * 0.56), z);
-    plankton.rotation.y = t * 0.025;
-  }
+  plankton.material.uniforms.day.value = sunLevel.value;
 }
 function grotto(u, w, v) {
   for (let side of [-1, 1])

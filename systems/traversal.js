@@ -56,13 +56,27 @@ function flyStep(dt, local) {
   else {
     const f = keys.KeyS ? 0 : keys.KeyW ? 17 : 8,
       s = (+!!keys.KeyD - !!keys.KeyA) * 9,
-      k = 1 - Math.exp(-dt * 3.4);
+      k =
+        1 -
+        Math.exp(
+          -dt *
+            (keys.KeyC
+              ? 1.25
+              : keys.Space
+                ? 4
+                : keys.KeyA || keys.KeyD
+                  ? 4.8
+                  : 2.45),
+        );
     driftX = mix(driftX, s * cos(yaw) - f * sin(yaw), k);
     driftZ = mix(driftZ, -s * sin(yaw) - f * cos(yaw), k);
     x += driftX * dt;
     z += driftZ * dt;
     const terminal = keys.KeyC ? 47 : keys.Space ? 9 : 21;
-    vy = max(-47, vy - dt * 16 * (1 + (vy * abs(vy)) / (terminal * terminal)));
+    // Stable drag even when changing from a steep dive to a spread pose.
+    const gravityStep = vy - 16 * dt;
+    vy =
+      gravityStep / (1 + (dt * 16 * abs(gravityStep)) / (terminal * terminal));
     y += vy * dt;
   }
   const impact = () => {
@@ -98,7 +112,10 @@ function flyStep(dt, local) {
   if (falling && y < -0.99 && ground(x, z) < -1.03) {
     falling = false;
     swim = true;
-    y = max(-1.9, ground(x, z));
+    waterSpeed = max(-6, vy * 0.29);
+    travelX = driftX * 0.24;
+    travelZ = driftZ * 0.24;
+    y = max(y, -1.9, ground(x, z));
     vy = 0;
   }
   if (falling && y <= ground(x, z)) touchdown(ground(x, z));

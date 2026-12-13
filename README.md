@@ -133,6 +133,9 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | W/S and A/D while climbing | Climb and circle the trunk. Space jumps off, G launches |
 | I | Inventory or local trade |
 | 7–9 | Additional purchased equipment |
+| R with slots 7–9 | Reload charges in the home world. Empty slots recharge automatically while equipped |
+| 6 then click | Begin a short draw. Release is automatic. Switching tools cancels the draw |
+| Shift while swimming | Swim faster. Stop moving to tread water |
 | 1–6 | Select journal, spade, seeds, axe, sword or bow |
 | Click or F / X | Use or drop selected equipment |
 | L | Ignite a selected tree, toggle a nearby pit or build a firepit for one timber |

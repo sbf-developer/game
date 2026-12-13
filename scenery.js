@@ -85,7 +85,16 @@ void main(){
  float foam=(1.-smoothstep(.05,.46+.044*max(aft,0.),rim))*smoothstep(-.4,.7,aft)*(1.-smoothstep(2.,14.,aft));
  c=mix(c,vec3(.85,1.,1.),clamp(foam*wave*wake.w,0.,1.));
  }
- if(cameraPosition.y<0.)c=mix(vec3(.02,.23,.33),vec3(.49,.95,.89),smoothstep(.24,1.22,wave*d.y+.26*d.y));
+ if(cameraPosition.y<0.){
+   float incidence=clamp(dot(d,ripple),0.,1.);
+   float windowLight=smoothstep(.57,.74,incidence);
+   float radiance=pow(max(0.,dot(normalize(d+.45*ripple),normalize(solar))),38.);
+   vec3 lagoon=mix(vec3(.024,.23,.31),vec3(.11,.56,.63),incidence*wave);
+   vec3 skylight=vec3(.54,.91,.94)+vec3(1.,.92,.68)*radiance;
+   c=mix(lagoon,skylight,windowLight*.83);
+   c+=vec3(.17,.28,.28)*smoothstep(.76,1.09,wave)*incidence;
+   c=mix(vec3(.025,.25,.32),c,exp(-.037*length(p-cameraPosition)));
+ }
  gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(.71,.84,.91),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
@@ -545,7 +554,12 @@ function animatedMaterial(name, pose) {
   if (["Stag", "Wolf", "Tiger"].includes(name)) {
     motion = `
     float cycle=animalPose.x;
-    float foot=cycle+(position.z<0.?1.68:0.)+(position.x<0.?3.14159:0.);
+    float gallop=smoothstep(.86,1.42,animalPose.y);
+    float foot=cycle+(position.z<0.?mix(1.68,3.04,gallop):0.)+(position.x<0.?mix(3.14159,.82,gallop):0.);
+    float flex=sin(cycle+.72)*gallop;
+    transformed.z+=flex*.048*position.z;
+    transformed.y+=flex*.036*smoothstep(.27,.75,position.y);
+    transformed.x+=.028*sin(beat*1.25+cycle)*smoothstep(.42,.88,position.z)*(1.-gallop);
     float limb=(1.-smoothstep(.07,${name === "Stag" ? ".87" : ".55"},position.y))*smoothstep(-.86,-.57,position.z);
     transformed.z+=sin(foot)*limb*.184*animalPose.y;
     transformed.y+=.078*max(0.,cos(foot))*limb*animalPose.y+.016*sin(cycle*2.)*animalPose.y;
@@ -565,7 +579,7 @@ function animatedMaterial(name, pose) {
   }
   if (name === "Gull")
     motion = `
- float beatPhase=beat*5.9-abs(position.x)*1.3;
+ float beatPhase=beat*5.9-abs(position.x)*1.3+modelMatrix[3].z*.18;
  float flap=smoothstep(-.4,.42,sin(beat*.89+modelMatrix[3].x*.12));
  transformed.y+=abs(position.x)*(.13+.52*sin(beatPhase)*flap);
  transformed.z+=.076*abs(position.x)*cos(beatPhase)*flap;`;

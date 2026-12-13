@@ -77,7 +77,20 @@ function animalFrame(o, c, dt) {
     max(-0.34, min(0.34, -grade * 1.6)) + (f - 0.5) * arc * 0.79,
     1 - Math.exp(-dt * 11),
   );
-  m.position.set(o.x, o.y + arc * (stag ? 0.74 : 0.46), o.z);
+  const crossSlope =
+    ground(o.x + 0.25 * cos(m.rotation.y), o.z - 0.25 * sin(m.rotation.y)) -
+    o.y;
+  m.rotation.z = mix(
+    m.rotation.z,
+    max(-0.19, min(0.19, crossSlope * 2.3)) * (1 - arc),
+    1 - Math.exp(-dt * 6),
+  );
+  const compression = max(0, 1 - abs(t - (o.leap ?? -1) - 0.61) / 0.09);
+  m.position.set(
+    o.x,
+    o.y + arc * (stag ? 0.74 : 0.46) - compression * 0.045,
+    o.z,
+  );
 }
 
 // Reach the doorstep before turning in. Let players sharing the doorway

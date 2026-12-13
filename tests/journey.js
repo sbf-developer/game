@@ -94,6 +94,8 @@
   yaw = 0;
   cameraView([]);
   use();
+  animateItems(0.47);
+  check(!bird.down, "wait for draw");
   animateItems(0.25);
   check(bird.down && bird.body.visible, "bird remains");
   return "PASS";

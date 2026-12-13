@@ -442,6 +442,7 @@ onkeydown = (e) => {
     if (k === "Escape") design = false;
     if (!["KeyV", "Space"].includes(k)) return;
   }
+  if (k === "KeyR" && tool >= 6 && !sailing) return refill();
   if (k === "KeyB" && !glide && !climb) return board();
   if (sailing && !["KeyV", "KeyJ", "Escape", "KeyE"].includes(k)) return;
   if (!glide && !swim && !climb && y <= ground(x, z) + 0.15) {
@@ -517,7 +518,7 @@ function move(dt, local) {
         ? 17
         : 8
       : swim
-        ? 3.9
+        ? (keys.ShiftLeft ? 4.7 : 3.55) * (1 + 0.095 * sin(strokeTime * 2))
         : carried
           ? 3.5
           : keys.ShiftLeft && energy >= 12
@@ -530,7 +531,9 @@ function move(dt, local) {
     dz = -f * cos(yaw) - s * sin(yaw);
   const response =
     1 -
-    Math.exp(-dt * (swim ? 6 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24));
+    Math.exp(
+      -dt * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
+    );
   const rate = dt > 0 ? speed / dt : 0;
   travelX = mix(travelX, dx * rate, response);
   travelZ = mix(travelZ, dz * rate, response);
@@ -600,9 +603,7 @@ function move(dt, local) {
   if (g < -1.03 && y <= -0.99 && vy <= 0) {
     swim = true;
     vy = 0;
-    let dive = keys.KeyC || keys.ControlLeft;
-    let rate = dive ? -3.8 : keys.Space ? 4.8 : y < -1.17 ? 0 : 0.45;
-    y = max(g, min(-1.05 + sin(t * 3) * 0.035, y + rate * dt));
+    swimDepth(dt, g);
   } else {
     swim = false;
     vy -= 18 * dt;
@@ -730,6 +731,8 @@ function frame(now) {
   redraw = false;
   t += dt;
   hudFrame();
+  gestureHUD();
+  if (inside || ascend || realm !== "home") resetGesture();
   if (ascend) ascentFrame(dt);
   if (realm !== "home") updateOrbits(dt);
   constellation.hidden = realm !== "space";
