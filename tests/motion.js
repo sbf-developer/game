@@ -30,7 +30,8 @@
   z = -24;
   y = -1.05;
   swim = true;
-  keys = { KeyW: true, KeyC: true };
+  pitch = -1.2;
+  keys = { KeyW: true };
   for (let i = 0; i < 19; i++) {
     move(0.04, []);
     cameraView([], 0.04);

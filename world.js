@@ -216,7 +216,8 @@ function chunk(a, b) {
   const terrainVertices = pos.length / 3;
   let capital = (a === 0 && b === -1) || hash(a + 137, b) < 0.042;
   let k = province(X + 16, Z + 16);
-  if (capital || rand() < 0.085) {
+  const rural = !capital && hash(a + 194, b - 70) < 0.076;
+  if (capital || rand() < 0.085 || rural) {
     let sites = capital
       ? [
           [16, 15, 1],
@@ -230,6 +231,13 @@ function chunk(a, b) {
           [15, 9],
           [24, 18],
         ];
+    if (capital && (a !== 0 || b !== -1)) {
+      sites.push([5, 6], [14, 5], [24, 6]);
+    } else if (rural)
+      sites = [
+        [6, 12],
+        [24, 11],
+      ];
     for (let [u, v, keep] of sites) {
       let x = X + u,
         z = Z + v,
@@ -256,6 +264,10 @@ function chunk(a, b) {
           Math.floor(hash(a + 55, b) * 4)
         ];
       if (u === 24) name = "Guild armoury";
+      if (rural) name = u === 6 ? "Farmstead" : "Granary";
+      if (capital && v <= 6)
+        name =
+          u === 5 ? "Cloth market" : u === 14 ? "Royal library" : "Sun chapel";
       const masonryStart = pos.length;
       if (keep) citadel(x, y, z, k);
       else drawHouse(x, deck(x, z), z, name, k);
@@ -274,6 +286,7 @@ function chunk(a, b) {
       add("Market", X + 16, Z + 25, 1.52);
     }
   }
+  if (rural) orchard(X, Z, objects, add, k);
   const full = objects.length > 0;
   let [du, dv] = basin(X + 7, Z + 16);
   if (du === 7 && dv === 16) {
@@ -304,7 +317,16 @@ function chunk(a, b) {
       let fir = f < 0.48 || y > 12;
       let begin = pos.length;
       if (k === 3) palm(x, y, z, h);
-      else if (fir || k === 1 || k === 2) pine(x, y, z, h, 0x205851);
+      else if (fir || k === 1 || k === 2)
+        pine(
+          x,
+          y,
+          z,
+          h,
+          [0x205851, 0x355d42, 0x1b4c42][
+            floor(hash(floor(x * 7), floor(z * 3)) * 3)
+          ],
+        );
       else maple(x, y, z, h, f > 0.69 ? 0xe47832 : 0x589345);
       add(
         k === 3
@@ -443,19 +465,31 @@ function chunk(a, b) {
   for (let i = 0; i < 4; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32;
-    if (i === 0) spawn("Gull", x, z);
+    if (i === 0)
+      spawn(a === -1 && b === 0 ? "Gull" : skySpecies(k, x, z), x, z);
     else if (ground(x, z) > 1)
       spawn(
         i > 1
           ? "Butterfly"
-          : noise(x + 341, z, 60) > 0.67
-            ? "Tiger"
-            : rand() < 0.5
-              ? "Stag"
-              : "Wolf",
+          : k === 3
+            ? "Dune oryx"
+            : k === 1 && ground(x, z) > 7
+              ? "Alpine ibex"
+              : k === 2
+                ? "Wolf"
+                : noise(x + 341, z, 60) > 0.67
+                  ? "Tiger"
+                  : rand() < 0.5
+                    ? "Stag"
+                    : "Wolf",
         x,
         z,
       );
+  }
+  const offshore = ground(X + 16, Z + 16),
+    sighting = hash(a + 655, b + 95);
+  if (offshore < -16 && sighting < 0.67) {
+    spawn(pelagic[floor((3 * sighting) / 0.67)], X + 16, Z + 16);
   }
   if (ground(X + 16, Z + 16) < -2) spawn("Reef fish", X + 16, Z + 16);
   for (let i = 0; i < 7; i++) {
@@ -484,12 +518,17 @@ const models = {};
 function creature(name) {
   if (!models[name]) {
     if (name === "Wayfarer") outfit(2);
+    else if (pelagic.includes(name)) marineGiant(name);
+    else if (raptors.includes(name)) raptorMesh(name);
     else if (oceanLife.includes(name)) marine(name);
     else makeAnimal(name);
     models[name] = soften(mesh(animatedMaterial(name)));
     models[name].castShadow = false;
   }
-  return models[name].clone();
+  const specimen = models[name].clone();
+  if (name === "Blue whale") specimen.scale.setScalar(3.35);
+  if (name === "Alpine ibex") specimen.scale.set(1.05, 0.78, 0.85);
+  return specimen;
 }
 sun.castShadow = true;
 scene.add(sun.target);

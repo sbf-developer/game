@@ -314,11 +314,12 @@ function boulder(x, y, z, r) {
   );
 }
 function pine(x, y, z, h, c) {
+  const spread = 0.77 + 0.46 * hash(floor(x * 4), floor(z * 7));
   ring(x, y - 0.5, z, 0.29, h, 0.06, 0x604238);
   for (let j = 0; j < 7; j++) {
-    let r = h * (0.228 - j * 0.023);
+    let r = h * spread * (0.228 - j * 0.023);
     for (let i = 0; i < 10; i++) {
-      let a = (i * tau) / 10 + j * 2.4,
+      let a = (i * tau) / 10 + j * 2.4 + spread * 6,
         b = a + tau / 10,
         w = y + h * (0.2 + j * 0.106);
       let tip = [
@@ -366,7 +367,10 @@ function maple(x, y, z, h, c) {
   ring(x, y - 0.5, z, 0.32, h * 0.82, 0.095, 0x57382b);
   for (let i = 0; i < 10; i++) {
     let a = i * 2.4 + h,
-      r = h * (0.255 - 0.014 * i),
+      r =
+        h *
+        (0.255 - 0.014 * i) *
+        (0.7 + 0.59 * hash(floor(x * 5) + i, floor(z * 3))),
       u = sin(a) * r,
       v = cos(a) * r,
       w = h * (0.55 + i * 0.047);
@@ -437,9 +441,18 @@ function makeAnimal(name) {
       oval(0.067 * s, 0.045, 0.23, 0.022, 0.022, 0.022, dark);
     return;
   }
-  let stag = name === "Stag",
+  let stag = name === "Stag" || uplandGame.includes(name),
     wolf = name === "Wolf",
-    c = stag ? 0x9d613a : wolf ? 0x6a6561 : 0xdd7826,
+    c =
+      name === "Dune oryx"
+        ? 0xd4b185
+        : name === "Alpine ibex"
+          ? 0x755b49
+          : stag
+            ? 0x9d613a
+            : wolf
+              ? 0x6a6561
+              : 0xdd7826,
     h = stag ? 1.06 : 0.71,
     head = h + (stag ? 0.67 : 0.27);
   torso(h, c, stag, wolf);
@@ -505,7 +518,34 @@ function makeAnimal(name) {
       );
     }
     for (let k of [-1, 1]) paws(s, k, h, c, stag, wolf);
-    if (stag) {
+    if (uplandGame.includes(name)) {
+      const ibex = name === "Alpine ibex";
+      let u = s * 0.097,
+        w = head + 0.117,
+        v = 0.79;
+      for (let j = 0; j < 9; j++) {
+        const angle = ibex ? 0.22 + j * 0.21 : 0.45;
+        const dh = cos(angle) * 0.095,
+          dz = -sin(angle) * 0.095;
+        ring(
+          u,
+          w,
+          v,
+          (9 - j) * (ibex ? 0.009 : 0.004),
+          dh,
+          (8 - j) * (ibex ? 0.009 : 0.004),
+          j % 2 ? 0x463b32 : 0x625043,
+          7,
+          1,
+          s * 0.016,
+          dz,
+        );
+        u += s * 0.016;
+        w += dh;
+        v += dz;
+      }
+      round(s * 0.106, head - 0.012, 0.992, 0.024, 0.048, 0.12, 0x403229);
+    } else if (stag) {
       for (let j = 0; j < 3; j++) {
         ring(
           s * (0.116 + j * 0.097),
@@ -538,6 +578,7 @@ function makeAnimal(name) {
   }
 }
 function animatedMaterial(name, pose) {
+  if (uplandGame.includes(name)) name = "Stag";
   let m = mat.clone();
   let motion =
     name === "Gull" || name === "Butterfly"
@@ -577,7 +618,8 @@ function animatedMaterial(name, pose) {
     transformed.x+=.21*sin(beat*2.35+position.z*2.)*(1.-smoothstep(-1.16,-.71,position.z));
     `;
   }
-  if (name === "Gull")
+  if (pelagic.includes(name)) motion = deepMotion(name);
+  if (name === "Gull" || raptors.includes(name))
     motion = `
  float beatPhase=beat*5.9-abs(position.x)*1.3+modelMatrix[3].z*.18;
  float flap=smoothstep(-.4,.42,sin(beat*.89+modelMatrix[3].x*.12));

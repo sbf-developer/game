@@ -273,7 +273,45 @@ function drawHouse(u, w, v, name, k) {
     box(-0.8, 2.86, -0.87, 0.42, 1.55, 0.42, 0x887568);
     box(-0.8, 4.39, -0.87, 0.53, 0.133, 0.53, wood);
   }
-  if (name === "Sun chapel") {
+  if (name === "Granary") {
+    // Banded grain bins, trestle shelves and folded sacks flank a central aisle.
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const a = side * 1.03,
+          b = -0.95 + j * 0.81;
+        ring(a, 0, b, 0.31, 0.89, 0.34, wood, 12);
+        for (const h of [0.11, 0.72])
+          ring(a, h, b, 0.346, 0.057, 0.346, 0x35373b, 12);
+        oval(a, 0.86, b, 0.33, 0.15, 0.33, 0xddaa52, 10);
+      }
+      box(side * 0.98, 1.3, -0.25, 0.78, 0.08, 2.55, wood);
+      for (let j = 0; j < 5; j++)
+        round(
+          side * 0.98,
+          1.51,
+          -1.15 + j * 0.45,
+          0.31,
+          0.18,
+          0.21,
+          j % 2 ? 0xc99d6d : 0xac774f,
+        );
+      box(side * 1.28, 0.05, 1.62, 0.12, 2.61, 0.12, wood);
+    }
+    for (let i = 0; i < 5; i++)
+      ring(
+        (i - 2) * 0.083,
+        2.5,
+        1.87,
+        0.016,
+        0.32,
+        0.045,
+        0xecc06e,
+        6,
+        1,
+        (i - 2) * 0.072,
+        0,
+      );
+  } else if (name === "Sun chapel") {
     for (let s of [-1, 1])
       for (let i = 0; i < 3; i++) {
         box(s * 0.89, 0.35, i * 0.72 - 0.5, 0.88, 0.13, 0.33, wood);

@@ -13,7 +13,7 @@ function initOutfitters() {
     "Pulse carbine",
   ].entries()) {
     tools.push(name);
-    owned.push(false);
+    owned.push(i === 0);
     box(0, -0.28, 0, 0.1, 0.76, 0.14, [0x724427, 0x263e5b, 0x354854][i]);
     ring(0, 0.39, 0, 0.041, 0.44, 0.038, 0x60687a, 8);
     box(0, 0.13, 0.08, 0.102, 0.21, 0.08, i ? 0x59e5ff : 0xc39c5d);

@@ -143,7 +143,7 @@ function createSoundscape(ctx) {
       !air &&
       !climb &&
       !sailing &&
-      pace > 0.65 &&
+      (mounted ? abs(horseSpeed) > 1 : pace > 0.65) &&
       now > nextStep &&
       (swim || vy === 0)
     ) {
@@ -151,7 +151,12 @@ function createSoundscape(ctx) {
       const wood = shelter || shipFloor(x, z) > 0,
         stone = y > 18;
       nextStep =
-        now + (swim ? 0.63 : mounted ? 0.23 : max(0.24, 0.48 - pace * 0.025));
+        now +
+        (swim
+          ? 0.63
+          : mounted
+            ? max(0.19, 0.42 - abs(horseSpeed) * 0.015)
+            : max(0.24, 0.48 - pace * 0.025));
       event(
         swim ? 1100 : wood ? 410 : stone ? 900 : 730,
         swim ? 270 : 130,

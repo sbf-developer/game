@@ -7,6 +7,8 @@
   y = ground(x, z);
   onkeydown({ code: "KeyI" });
   check(shop === states[0], "market");
+  check(owned[6], "starter Crown rifle");
+  trade(10, false);
   let initial = crowns;
   trade(10, true);
   check(

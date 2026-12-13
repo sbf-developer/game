@@ -198,10 +198,20 @@ let waterSpeed = 0,
   strokeMix = 0,
   airWeight = 0,
   wasSwimming = false;
+// Looking just below the horizon should still allow an easy surface crossing.
+function swimPitch() {
+  const elevation = sin(pitch);
+  return Math.sign(elevation) * max(0, (abs(elevation) - 0.14) / 0.86);
+}
 function swimDepth(dt, g) {
   const limit = -1.05 + sin(t * 3) * 0.035;
-  const down = keys.KeyC || keys.ControlLeft;
-  const target = down ? -3.8 : keys.Space ? 4.8 : y > -1.32 ? 0.43 : 0;
+  const drive = +!!keys.KeyW - !!keys.KeyS;
+  const verticalInput = swimPitch() * drive;
+  const target = verticalInput
+    ? verticalInput * (keys.ShiftLeft ? 4.7 : 3.55)
+    : y > -1.32
+      ? 0.43
+      : 0;
   waterSpeed = mix(waterSpeed, target, 1 - Math.exp(-dt * (target ? 6 : 3.5)));
   y = max(g, min(limit, y + waterSpeed * dt));
   if (y === g || y === limit) waterSpeed = 0;
@@ -278,7 +288,18 @@ function bodyMotion(dt, run) {
   wasSwimming = false;
   strokeMix = 0;
   waterSpeed = 0;
-  if (glide || climb || mounted || sailing) return;
+  if (mounted) {
+    hero.rotation.x = saddlePitch * 0.64;
+    hero.rotation.z = saddleLean * 0.83;
+    hero.position.y += horseSeat;
+    body.rotation.x -= 0.21 * horseTuck;
+    for (const i of [0, 2]) {
+      limbs[i].rotation.x += 0.12 * horseTuck;
+      limbs[i + 1].rotation.x += 0.11 * sin(gait) + 0.14 * saddleLean * (i - 1);
+    }
+    return;
+  }
+  if (glide || climb || sailing) return;
   const rise = max(0, min(1, vy / 6.9)),
     drop = min(1, max(0, -vy / 22));
   body.rotation.y += 0.055 * sin(strideClock) * pace * (1 - airWeight);

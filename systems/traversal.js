@@ -41,6 +41,7 @@ function freeDrop(speed, up) {
   vertical = bank = rollAngle = 0;
 }
 function touchdown(h) {
+  wristLine.release();
   windLift = 0;
   landingDip = min(0.32, abs(vy || vertical) * 0.019);
   y = h;
@@ -52,7 +53,8 @@ function flyStep(dt, local) {
   const ox = x,
     oy = y,
     oz = z;
-  if (glide) steer(dt);
+  if (wristLine.active) wristLine.pull(dt);
+  else if (glide) steer(dt);
   else {
     const f = keys.KeyS ? 0 : keys.KeyW ? 17 : 8,
       s = (+!!keys.KeyD - !!keys.KeyA) * 9,
@@ -80,6 +82,7 @@ function flyStep(dt, local) {
     y += vy * dt;
   }
   const impact = () => {
+    wristLine.release();
     x = ox;
     z = oz;
     if (falling) {
@@ -110,6 +113,7 @@ function flyStep(dt, local) {
   const deck = shipFloor(x, z);
   if (deck >= y && oy >= deck - 0.24) return touchdown(deck);
   if (falling && y < -0.99 && ground(x, z) < -1.03) {
+    wristLine.release();
     falling = false;
     swim = true;
     waterSpeed = max(-6, vy * 0.29);

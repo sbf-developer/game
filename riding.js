@@ -153,6 +153,14 @@ function saddle(o) {
     parked = null;
   }
   parked = null;
+  horseSpeed =
+    saddlePitch =
+    saddleLean =
+    horseTuck =
+    horseSeat =
+    rideWeight =
+      0;
+  travelX = travelZ = 0;
   mounted = o;
   priorView = third;
   third = true;
@@ -164,8 +172,10 @@ function saddle(o) {
   say("WASD Ride · Shift Gallop · E Dismount");
 }
 function dismount() {
-  if (!mounted) return;
+  if (!mounted || vy !== 0) return;
+  travelX = travelZ = forwardPace = sidePace = 0;
   parked = mounted;
+  parked.body.rotation.set(0, yaw + PI, 0);
   mounted = null;
   third = priorView;
   parked.x = x;
@@ -188,16 +198,75 @@ function dismount() {
 function rideFrame(dt) {
   if (parked) parked.body.visible = hypot(x - parked.x, z - parked.z) < 100;
   if (!mounted) return;
-  let fast = keys.ShiftLeft && energy >= 12,
-    moving = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
-  rideWeight = mix(
-    rideWeight,
-    moving ? (fast ? 1 : 0.7) : 0,
+  const speed = hypot(travelX, travelZ);
+  const pivot = abs(+!!keys.KeyA - !!keys.KeyD) * (1 - min(1, speed / 3));
+  const gallop = smooth(min(1, max(0, (speed - 6) / 9)));
+  const airborne = vy !== 0;
+  const follow = 1 - Math.exp(-dt * 10);
+  rideWeight = mix(rideWeight, min(1, speed * 0.17 + 0.28 * pivot), follow);
+  if (!airborne)
+    gait +=
+      dt *
+      min(13, speed * (1.6 - 0.81 * gallop) + 4 * pivot) *
+      (horseSpeed < 0 ? -1 : 1);
+  horseTuck = mix(horseTuck, airborne ? 1 : 0, follow);
+  const bounce = mix(abs(sin(gait)), 0.5 - 0.5 * cos(gait), gallop);
+  horseSeat =
+    (0.048 + 0.073 * gallop) * rideWeight * bounce * (1 - horseTuck) -
+    landingDip * 0.48;
+  const m = mounted.body;
+  m.visible = true;
+  m.rotation.set(-saddlePitch, yaw + PI, -saddleLean, "YXZ");
+  m.position.set(x, y, z);
+  canter(m, gait, rideWeight);
+  m.children[0].position.y = horseSeat;
+  m.children[0].rotation.x = 0.036 * rideWeight * cos(gait) * (1 - horseTuck);
+  m.children[1].rotation.z += saddleLean * 0.8;
+  for (let i = 0; i < 4; i++) {
+    const leg = m.children[2 + i],
+      front = i % 2,
+      side = i < 2 ? -1 : 1;
+    const phase = gait + (front ? 0 : PI) + side * 0.37;
+    const reach = 1 - side * saddleLean;
+    leg.rotation.x = mix(
+      mix(leg.rotation.x, 0.71 * sin(phase), gallop) * reach,
+      front ? -0.86 : 0.58,
+      horseTuck,
+    );
+    const knee = leg.children[0];
+    knee.rotation.x = mix(
+      mix(knee.rotation.x, max(0, cos(phase)) * 1.07, gallop),
+      front ? 1.36 : 0.73,
+      horseTuck,
+    );
+  }
+}
+let horseSpeed = 0,
+  saddlePitch = 0,
+  saddleLean = 0,
+  horseTuck = 0,
+  horseSeat = 0;
+function horseDrive(forward, turn, dt) {
+  const airborne = vy !== 0;
+  const quick = min(1, abs(horseSpeed) / 17);
+  const bend = -turn * (2.35 - quick * 1.12) * (airborne ? 0.16 : 1);
+  yaw += dt * bend;
+  const slope =
+    (ground(x - sin(yaw), z - cos(yaw)) - ground(x + sin(yaw), z + cos(yaw))) *
+    0.5;
+  const targetPitch = airborne ? vy * 0.046 : Math.atan(slope);
+  saddlePitch = mix(
+    saddlePitch,
+    max(-0.49, min(0.49, targetPitch)),
     1 - Math.exp(-dt * 8),
   );
-  gait += dt * (fast ? 12 : 7.6) * min(1, rideWeight * 2);
-  mounted.body.visible = true;
-  mounted.body.rotation.y = yaw + PI;
-  mounted.body.position.set(x, y, z);
-  canter(mounted.body, gait, rideWeight);
+  saddleLean = mix(saddleLean, bend * quick * 0.21, 1 - Math.exp(-dt * 6));
+  if (!airborne) {
+    const effort = max(0, slope * forward) * 1.6 + abs(slope) * 0.34;
+    const top = forward < 0 ? 3.2 : keys.ShiftLeft && energy >= 12 ? 17 : 7.6;
+    const desired = (forward * top * (1 - 0.26 * abs(turn))) / (1 + effort);
+    const step = dt * (abs(desired) < abs(horseSpeed) ? 13 : 8.6);
+    horseSpeed += max(-step, min(step, desired - horseSpeed));
+  }
+  return horseSpeed;
 }

@@ -31,14 +31,16 @@
   z = -24;
   y = -1.05;
   vy = 0;
-  keys = { KeyC: true };
+  pitch = -1.24;
+  keys = { KeyW: true };
   for (let i = 0; i < 20; i++) move(0.05, []);
   cameraView([]);
   test(
     cam.position.y < 0 && y >= ground(x, z) && swim && !sky.visible,
     "underwater",
   );
-  keys = { Space: true };
+  pitch = 1.24;
+  keys = { KeyW: true };
   for (let i = 0; i < 30; i++) move(0.05, []);
   test(y > -1.2, "surface");
   keys = {};

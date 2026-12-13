@@ -129,6 +129,7 @@ function interact() {
   if (!near || near.gone)
     return say("Move closer to a plant, animal or building");
   let o = near;
+  if (recordSpecies(o)) return;
   found.add(o.name);
   journal();
   if (o.name === "Wind spire") return rideWind();
@@ -149,6 +150,7 @@ function interact() {
   }
   if (o.keep || o.open || o.cave) return handleDoor(o);
   if (o.door) return enter(o);
+  if (o.crop) return gather(o, "Provisions", 2);
   if (o.name === "Berry bush") return gather(o, "Provisions", 2);
   if (o.name === "Market") return packKey("KeyI");
   if (o.h) {
@@ -229,6 +231,7 @@ function remove(m) {
   m.geometry.dispose();
 }
 function pause() {
+  wristLine.release();
   focusView(false);
   inspecting = false;
   freeCursor = false;
@@ -263,12 +266,17 @@ let inspecting = false,
   lookElevation = 0;
 canvas.oncontextmenu = (e) => e.preventDefault();
 onmouseup = (e) => {
+  if (e.button === 1) wristLine.release();
   if (e.button === 2) {
     inspecting = false;
     focusView(false);
   }
 };
 canvas.onmousedown = (e) => {
+  if (e.button === 1) {
+    e.preventDefault();
+    return wristLine.hook();
+  }
   if (
     e.button === 2 &&
     active &&
@@ -323,7 +331,10 @@ canvas.onwheel = (e) => {
     ((closeView = false),
       (zoom = max(0.65, min(10, zoom + Math.sign(e.deltaY) * 0.65))));
 };
-onkeyup = (e) => (keys[e.code] = false);
+onkeyup = (e) => {
+  keys[e.code] = false;
+  if (e.code === "KeyU") wristLine.release();
+};
 onkeydown = (e) => {
   let k = e.code;
   if (
@@ -394,6 +405,7 @@ onkeydown = (e) => {
     return;
   }
   if (k === "KeyE" && deckAction(true)) return;
+  if (k === "KeyE" && nearbySkiff()) return board();
   if (helm.active && k !== "KeyV" && k !== "Escape") return;
   if (k === "KeyO") return beginAscent();
 
@@ -442,6 +454,13 @@ onkeydown = (e) => {
     if (k === "Escape") design = false;
     if (!["KeyV", "Space"].includes(k)) return;
   }
+  if (k === "KeyU") return wristLine.hook();
+  if (wristLine.active && k === "KeyE") return;
+  if (k === "Space" && wristLine.active) {
+    wristLine.release();
+    vy = max(6.9, vy + 3);
+    return;
+  }
   if (k === "KeyR" && tool >= 6 && !sailing) return refill();
   if (k === "KeyB" && !glide && !climb) return board();
   if (sailing && !["KeyV", "KeyJ", "Escape", "KeyE"].includes(k)) return;
@@ -479,7 +498,7 @@ onkeydown = (e) => {
       z += 1.3 * cos(orbit);
     }
     climb = null;
-    vy = 6.9;
+    vy = mounted ? 6.3 + min(1.7, abs(horseSpeed) * 0.12) : 6.9;
   }
 };
 let travelX = 0,
@@ -512,11 +531,14 @@ function move(dt, local) {
     }
     return;
   }
+  if (swim) f *= Math.sqrt(1 - swimPitch() ** 2);
+  if (mounted) {
+    f = horseDrive(f, s, dt);
+    s = 0;
+  }
   let speed =
     ((mounted
-      ? keys.ShiftLeft && energy >= 12
-        ? 17
-        : 8
+      ? 1
       : swim
         ? (keys.ShiftLeft ? 4.7 : 3.55) * (1 + 0.095 * sin(strokeTime * 2))
         : carried
@@ -525,15 +547,16 @@ function move(dt, local) {
             ? 9
             : 5) *
       dt) /
-    max(1, hypot(f, s));
+    (mounted ? 1 : max(1, hypot(f, s)));
   // Exponential response keeps braking stable across physics substeps.
   const dx = s * cos(yaw) - f * sin(yaw),
     dz = -f * cos(yaw) - s * sin(yaw);
-  const response =
-    1 -
-    Math.exp(
-      -dt * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
-    );
+  const response = mounted
+    ? 1
+    : 1 -
+      Math.exp(
+        -dt * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
+      );
   const rate = dt > 0 ? speed / dt : 0;
   travelX = mix(travelX, dx * rate, response);
   travelZ = mix(travelZ, dz * rate, response);
@@ -581,7 +604,9 @@ function move(dt, local) {
         v = o.z + ((v - o.z) * r) / d;
       }
     }
+  if (mounted && hypot(u - x, v - z) < dt * 0.05) horseSpeed = 0;
   if (mounted && ground(u, v) < 0.12) {
+    horseSpeed = 0;
     u = x;
     v = z;
   }
@@ -606,7 +631,7 @@ function move(dt, local) {
     swimDepth(dt, g);
   } else {
     swim = false;
-    vy -= 18 * dt;
+    vy -= (mounted ? 20 : 18) * dt;
     y += vy * dt;
     if (y <= g) {
       if (vy < -3) landingDip = min(0.21, -vy * 0.017);
@@ -643,7 +668,14 @@ function wildlife(c, dt) {
       o.flee = t + 2.3;
       o.escape = Math.atan2(o.x - x, o.z - z);
     }
-    if (["Stag", "Wolf", "Tiger"].includes(o.name)) {
+    if (pelagic.includes(o.name)) {
+      deepFrame(o);
+      continue;
+    }
+    if (
+      uplandGame.includes(o.name) ||
+      ["Stag", "Wolf", "Tiger"].includes(o.name)
+    ) {
       animalFrame(o, c, dt);
       continue;
     }
@@ -691,7 +723,7 @@ function wildlife(c, dt) {
       o.body.position.set(o.x, o.y, o.z);
       continue;
     }
-    const bird = o.name === "Gull",
+    const bird = o.name === "Gull" || raptors.includes(o.name),
       p = t * (bird ? 0.45 : 1.3) + o.phase,
       r = bird ? 10 : 1.4;
     const u = o.ox + r * sin(p),
@@ -808,6 +840,7 @@ function frame(now) {
   if (!glide) rollAngle = 0;
   rideFrame(dt);
   cameraView(local, dt);
+  wristLine.show();
   contacts(local);
   windFrame(local);
   cycle(active ? dt : 0);
@@ -843,7 +876,8 @@ function frame(now) {
           d * (1.3 - dot) +
           (o.h || o.body || o.r > 2 ? 0 : 1);
         if (
-          abs(o.body ? o.body.position.y - y : o.y - y) < 4 &&
+          abs(o.body ? o.body.position.y - y : o.y - y) <
+            (raptors.includes(o.name) ? 13 : 4) &&
           d <
             (o.keep
               ? 8
@@ -852,7 +886,9 @@ function frame(now) {
                 : o.name === "Market"
                   ? 3.7
                   : o.body
-                    ? 7
+                    ? fieldBounty.has(o.name)
+                      ? 12
+                      : 7
                     : o.r > 2
                       ? 4
                       : 3) &&
@@ -883,7 +919,8 @@ function frame(now) {
         : dropped
           ? "E Recover " + tools[dropped.k]
           : swim
-            ? "C Dive · Space Rise" + (near ? " · E " + near.name : "")
+            ? "WASD · Look up or down to swim" +
+              (near ? " · E " + near.name : "")
             : near
               ? "E " + (near.h ? "Climb " : "") + near.name
               : "";
@@ -892,7 +929,7 @@ function frame(now) {
       hint.textContent = "E Talk · " + realms[near.region][0];
     else if (!climb && !glide && !dropped && near?.door)
       hint.textContent = "E Enter " + near.name;
-    else if (swim) hint.textContent += " · B Boat";
+    else if (swim && nearbySkiff()) hint.textContent = "B · Take helm";
     else if (!near && !climb && !glide && !dropped) hint.textContent = "";
     if (near?.down) hint.textContent = "E Gather · " + near.name;
     if (near?.cave) hint.textContent = "Walk into the grotto";
@@ -911,7 +948,8 @@ function frame(now) {
       hint.textContent += " · I Trade";
     if (near?.name === "Horse" && !glide && !swim)
       hint.textContent = "E Mount horse";
-    if (mounted) hint.textContent = "Shift Gallop · E Dismount";
+    if (mounted)
+      hint.textContent = "A/D Turn · Shift Gallop · Space Jump · E Dismount";
     if (glide && y >= 145) hint.textContent = "O  Orbit";
     else if (glide) hint.textContent = "";
     if (shopInterior()) hint.textContent = shelter.name + " · I Trade";
@@ -927,7 +965,10 @@ function frame(now) {
         : "Click · Break glass";
     if (heldProp) hint.textContent = "Click · Throw";
     else if (closestProp()) hint.textContent = "Y · Pick up pot";
-    if (falling) hint.textContent = "G · Open glider";
+    if (falling)
+      hint.textContent = wristLine.active
+        ? "Release · Coast    G · Glide"
+        : "G · Open glider";
     if (near?.down && near.name === "Wayfarer")
       hint.textContent = "E · Take purse";
     const shipHint = deckAction(false);

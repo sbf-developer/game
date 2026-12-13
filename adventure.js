@@ -189,7 +189,7 @@ function cameraView(local, dt = 0.016) {
   hero.children[0].position.x = 0.024 * stride;
 
   hero.visible = third && !shelter;
-  let lift = mounted ? 0.95 + rideWeight * (0.055 * sin(gait * 2) + 0.04) : 0;
+  let lift = mounted ? 0.95 + rideWeight * 0.035 : 0;
   const fov = aiming
     ? 29
     : 69 +
@@ -301,7 +301,12 @@ function cameraView(local, dt = 0.016) {
   else treeFade.value.set(1e8, 1e8);
   let below = y + 1.66 < 0;
   const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock);
-  cam.position.set(x, y + 1.66 + lift + bob, z);
+  cam.position.set(
+    x,
+    y + 1.66 + lift + bob + (mounted ? horseSeat * 0.48 : 0),
+    z,
+  );
+  if (mounted) cam.rotation.z += saddleLean * 0.16;
   if (
     shipFloor(x, z) > 0 &&
     abs(deckPoint()[1] - 5.5) < 1.72 &&
@@ -385,9 +390,12 @@ function cameraView(local, dt = 0.016) {
 }
 const deep = new T.Color(0x064253);
 function launch() {
+  wristLine.release();
   windLift = 0;
   if (swim) return;
   if (glide) return freeDrop(airspeed * cos(pitch), min(5, vertical));
+  const carryY = vy,
+    carry = falling ? hypot(driftX, driftZ) : 0;
   falling = false;
   glide = true;
 
@@ -395,9 +403,9 @@ function launch() {
   if (glide) {
     climb = null;
     vy = 0;
-    flight = 1.1;
-    airspeed = 12;
-    vertical = 8;
+    flight = carry > 10 ? 0.16 : 1.1;
+    airspeed = max(12, carry);
+    vertical = carry > 10 ? max(-8, carryY) : 8;
     bank = 0;
     until = 0;
   }

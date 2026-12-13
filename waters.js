@@ -11,6 +11,19 @@ function sculpt(u, v, h) {
     const scree = noise(u + 83, v, 3.8);
     h += smooth(min(1, (h - 21) / 16)) * (7.2 * ridge + 2.7 * scree - 3.1);
   }
+  // Blend remote dunes and long ocean shelves outside the starting coast.
+  const remote = smooth(min(1, max(0, (hypot(u, v) - 150) / 130)));
+  if (remote && province(u, v) === 3 && h > 1)
+    h +=
+      remote *
+      min(1, (h - 1) * 0.25) *
+      1.56 *
+      sin(0.33 * u + 0.13 * v + noise(u, v, 22) * 3);
+  if (remote)
+    h -=
+      remote *
+      13 *
+      smooth(min(1, max(0, (noise(u + 951, v, 245) - 0.56) * 3.2)));
   if (h < -4) h -= min(82, (-h - 4) ** 2 * 0.81);
   let [a, b] = basin(u, v);
   if (abs(a) > 39 || b > 42 || b < -148) return h;

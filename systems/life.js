@@ -1,7 +1,7 @@
 // Behaviour state belongs to streamed actors. Only nearby animals receive
 // a private pose uniform. Their mesh and shader program stay shared.
 function animalFrame(o, c, dt) {
-  const stag = o.name === "Stag",
+  const stag = o.name === "Stag" || uplandGame.includes(o.name),
     m = o.body;
   if (!o.pose) {
     o.pose = new T.Vector4(o.phase, 0, 0, 0);

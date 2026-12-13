@@ -87,7 +87,10 @@ function understory(c) {
       for (let j = 0; j < (fir ? 30 : 36); j++) {
         const a = j * 2.4 + h,
           t = j / (fir ? 30 : 36);
-        const r = h * (fir ? 0.215 - 0.159 * t : 0.36 - 0.17 * t);
+        const width = fir
+          ? 0.77 + 0.46 * hash(floor(o.x * 4), floor(o.z * 7))
+          : 0.77 + 0.45 * hash(floor(o.x * 5) + j, floor(o.z * 3));
+        const r = h * width * (fir ? 0.215 - 0.159 * t : 0.36 - 0.17 * t);
         const w = h * (fir ? 0.36 - 0.21 * t : 0.33);
         const level = fir ? 0.155 + 0.814 * t : 0.38 + 0.51 * t;
         add(

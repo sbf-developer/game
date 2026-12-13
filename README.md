@@ -54,7 +54,9 @@ Press **V** to cycle between first person, shoulder and wide chase views. Hold r
 
 ## From the meadow to orbit
 
-Face the white horse near the starting meadow and press **E** to ride. Use WASD to move, Shift to gallop and E to dismount. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
+Face the white horse near the starting meadow and press **E** to ride. Use W/S to advance or back up, A/D to turn, Shift to gallop, Space to jump and E to dismount on the ground. Steep grades and tight turns slow the horse. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
+
+Hold **U** or the middle mouse button to pull toward solid scenery within 54 metres. Release to coast, press Space to vault, or open the glider with G. In build mode U still undoes a placement.
 
 Launch with **G**. Skim deep water at a shallow angle to leave a wake. Dive steeply or hold C at the surface to plunge underwater. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. In third person, hold the right mouse button and drag to look around without changing direction.
 
@@ -86,9 +88,13 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 ![Trading at the Alder bazaar](docs/pack.jpg)
 
-The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
+The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns and the Crown rifle in slot 7. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
 
 Four fantasy kingdoms and four Lumen states simulate production, alliances, conflict, occupation and independence. Every 15 seconds of play, neighbouring states exchange supplies or resolve disputes. Watch for changing banners and patrols at fantasy markets, lower air traffic in contested city districts, and differences in local stock and prices. Battles resolve at the state level.
+
+## Regional discoveries
+
+Look for oryx in the dunes, ibex on alpine slopes and birds of prey inland. Swim beneath deep offshore waters to find blue whales, sharks and giant octopuses. Face a new species at close range and press E to receive a one-time field journal reward. Use E on a ripe row of barley or millet for provisions. Distant regions can feature farmsteads, crowded capital districts, dunes and open ocean shelves.
 
 ## Your first expedition
 
@@ -97,7 +103,7 @@ Four fantasy kingdoms and four Lumen states simulate production, alliances, conf
 1. Press **M** to see your position. North is up. Walk northeast to the market. Gather flowers with E and speak with a traveller. Press E again to accept a trade.
 2. Approach from the south. Press E to open a door, then walk through. In the keep, pass through the side arches to find the royal chamber and council room. Walk into caves directly. Use T to rest until morning. A day lasts ten minutes of outdoor simulation. Seasons advance daily.
 3. Travel east through Skeld's highlands to the polar coast of Isenreach, or head west into the Saffron Court's dunes. Regions repeat farther out with different terrain and settlements.
-4. Swim out from shore and press B to launch a sailboat. Use W/S for speed, A/D to turn and the mouse to look around.
+4. Look where you want to swim and hold W. Swim alongside the moored skiff at **45 W, 24 N** or a passing skiff and press B. Disembark with B to leave the boat at that location. Use W/S for speed, A/D to turn and the mouse to look around.
 
 5. Walk into the domed Star Archive east of the keep. Read the chart with E for a lead on a hidden grotto.
 
@@ -118,8 +124,9 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | WASD / mouse | Move / look |
 | Left Shift / Space | Sprint / jump |
 | V / scroll wheel | Switch perspective / adjust third-person distance |
-| C or left Ctrl / Space in water | Dive / rise |
-| B | Board at the surface / disembark |
+| W/S and mouse in water | Follow your gaze forward or backward. A/D swim sideways |
+| B | Board a nearby skiff at the surface / disembark |
+| Hold U or middle mouse | Reel in toward scenery. Release to coast |
 | G | Open or fold glider |
 | Space / C in flight | Climb / dive. Look up or down for fine altitude control |
 | A / D in flight | Bank left / right. W accelerates, Shift boosts, S slows |
@@ -132,7 +139,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | E | Open or close doors, ride lifts, interact, gather flowers, climb or recover equipment |
 | W/S and A/D while climbing | Climb and circle the trunk. Space jumps off, G launches |
 | I | Inventory or local trade |
-| 7–9 | Additional purchased equipment |
+| 7–9 | Starter Crown rifle and two purchasable items |
 | R with slots 7–9 | Reload charges in the home world. Empty slots recharge automatically while equipped |
 | 6 then click | Begin a short draw. Release is automatic. Switching tools cancels the draw |
 | Shift while swimming | Swim faster. Stop moving to tread water |

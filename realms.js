@@ -782,7 +782,7 @@ function talk(o) {
     [
       "“Bring a flower and I’ll trade for timber.”",
       "“Sleep at the inn to see the season turn.”",
-      "“The coast is clear. Press B in deep water to sail.”",
+      "“There’s a skiff at 45 W, 24 N. Swim alongside and press B.”",
       "“Welcome to " + realms[k][0] + ". Look for our banners.”",
     ][floor(Math.random() * 4)],
   );
@@ -857,37 +857,94 @@ for (const s of [-1, 1]) {
 }
 box(0, 0.45, 1.1, 1.33, 0.16, 0.29, 0x603926);
 const vessel = rigCanvas(mesh(), "skiff");
-vessel.visible = false;
+// A permanent mooring west of the Dawnstar. Other skiffs belong to the
+// existing traffic simulation. A borrowed hull stays where it was left.
+vessel.position.set(-45, 0, -24);
 scene.add(vessel);
+let commanded = null,
+  skiffSpeed = 0;
+function nearbySkiff() {
+  if (!swim || y < -1.85 || sailing) return null;
+  let best = 3.15,
+    choice = null;
+  function consider(hull) {
+    const d = hypot(x - hull.position.x, z - hull.position.z);
+    if (d < best) {
+      best = d;
+      choice = hull;
+    }
+  }
+  consider(vessel);
+  for (const trip of visitors)
+    if (!trip.air && trip.ready && trip.group.visible) consider(trip.group);
+  return choice;
+}
 function board() {
-  if (!sailing && (!swim || y < -1.65))
-    return say("Swim at the surface to launch a boat");
-  sailing = !sailing;
-  boatHeading = yaw;
   if (sailing) {
-    priorThird = third;
-    third = true;
-    pitch = -0.29;
-  } else third = priorThird;
-  vessel.visible = sailing;
-  swim = !sailing;
-  y = sailing ? 0.45 : -1.05;
-  vy = 0;
+    for (const angle of [PI / 2, -PI / 2, PI, 0]) {
+      const u = x + 2.35 * sin(boatHeading + angle),
+        v = z + 2.35 * cos(boatHeading + angle);
+      if (ground(u, v) > -1.08 || shipWall(u, v)) continue;
+      x = u;
+      z = v;
+      y = -1.05;
+      swim = true;
+      sailing = false;
+      third = priorThird;
+      commanded = null;
+      vy = travelX = travelZ = waterSpeed = 0;
+      return;
+    }
+    return say("Move into open water to disembark");
+  }
+  const boat = nearbySkiff();
+  if (!boat) return say("Swim alongside a skiff to board");
+  const crew = visitors.find((n) => n.group === boat);
+  if (crew) {
+    crew.moored = true;
+    if (crew.stop) boat.children[0].material = crew.stop.idle;
+    crew.stop = null;
+    const rider = boat.children[0];
+    rider.position.set(0.32, 0.43, 0.98);
+  }
+  commanded = boat;
+  skiffSpeed = 0;
+  boatHeading = yaw = boat.rotation.y;
+  x = boat.position.x;
+  z = boat.position.z;
+  y = 0.45;
+  vy = travelX = travelZ = waterSpeed = 0;
+  sailing = true;
+  swim = false;
+  priorThird = third;
+  third = true;
+  pitch = -0.29;
 }
 function sail(dt) {
   let turn = dt * 1.55 * (+!!keys.KeyA - !!keys.KeyD);
   boatHeading += turn;
   yaw += turn;
-  let speed = (keys.KeyS ? -4 : keys.KeyW ? 11 : 0) * dt;
+  const target = keys.KeyS ? -4 : keys.KeyW ? 11 : 0;
+  skiffSpeed = mix(
+    skiffSpeed,
+    target,
+    1 - Math.exp(-dt * (target ? 1.4 : 0.82)),
+  );
+  const speed = skiffSpeed * dt;
   let u = x - speed * sin(boatHeading),
     v = z - speed * cos(boatHeading);
-  if (ground(u, v) < -0.86) {
+  if (ground(u, v) < -0.86 && !shipWall(u, v)) {
     x = u;
     z = v;
-  }
+  } else skiffSpeed = 0;
   let bob = sin(t * 1.77) * 0.062;
-  vessel.position.set(x, bob, z);
-  vessel.rotation.set(0, boatHeading, 0.04 * cos(t * 1.5), "YXZ");
+  commanded.position.set(x, bob, z);
+  commanded.rotation.set(
+    0.025 * sin(t * 1.77),
+    boatHeading,
+    0.04 * cos(t * 1.5) + 0.011 * skiffSpeed * (+!!keys.KeyD - !!keys.KeyA),
+    "YXZ",
+  );
   y = 0.45 + bob;
 }
 const visitors = [];
@@ -895,6 +952,7 @@ function visitor(air) {
   let group = new T.Group(),
     rider = creature("Wayfarer");
   let craft = air ? wing.clone() : vessel.clone();
+  if (!air) craft.position.set(0, 0, 0);
   craft.visible = true;
   group.add(rider, craft);
   rider.material = characterMaterial(animatedMaterial("Resting"));
@@ -907,8 +965,16 @@ visitor(true);
 visitor(false);
 visitor(false);
 function traffic(dt) {
+  if (commanded !== vessel) {
+    vessel.position.y = 0.058 * sin(t * 1.77);
+    vessel.rotation.z = 0.034 * cos(t * 1.5);
+  }
   for (let npc of visitors) {
     let { air, group: g } = npc;
+    if (npc.moored) {
+      if (g !== commanded) g.position.y = 0.054 * sin(t * 1.67 + npc.angle);
+      continue;
+    }
     if (npc.stop) {
       passengerStop(npc, g.children[0], dt);
       if (!npc.stop) npc.angle += PI;
