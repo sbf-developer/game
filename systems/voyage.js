@@ -239,6 +239,10 @@ function steerBrig(dt) {
         helm.speed = 0;
         return;
       }
+  if (hullBlocked(brig, u, v, r)) {
+    helm.speed = 0;
+    return;
+  }
   brig.position.set(u, 0, v);
   brig.rotation.y = r;
   yaw += change;

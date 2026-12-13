@@ -107,90 +107,40 @@ const pilot = new Vec(),
   homeLook = {};
 const astro = new T.Group(),
   jets = [];
-const ivorySuit = 0xd6e0e5,
-  carbon = 0x202c42;
-round(0, 1.58, 0, 0.248, 0.273, 0.245, ivorySuit, 14);
-round(0, 1.58, -0.114, 0.219, 0.184, 0.198, 0x202f4a, 16);
-ring(0, 1.296, 0, 0.224, 0.066, 0.217, 0xe98849, 12);
-ring(0, 0.761, 0, 0.236, 0.53, 0.296, ivorySuit, 12, 0.78);
-box(0, 0.784, 0.231, 0.46, 0.526, 0.206, carbon);
-box(0, 0.873, 0.35, 0.321, 0.341, 0.07, 0xa2b4c6);
-box(0, 1.09, 0.393, 0.25, 0.041, 0.016, 0x6efbff);
-for (let s of [-1, 1]) {
-  ring(s * 0.224, 0.72, 0.242, 0.085, 0.561, 0.087, ivorySuit);
-  ring(s * 0.224, 0.705, 0.242, 0.095, 0.102, 0.087, carbon);
-  for (let j = 0; j < 3; j++)
-    ring(
-      s * 0.224,
-      0.82 + j * 0.17,
-      0.242,
-      0.091,
-      0.028,
-      0.091,
-      j === 1 ? 0xffac55 : carbon,
-      12,
+// Keep the ranger's skin, embroidered mantle and joint geometry across realms.
+astro.scale.copy(hero.scale);
+const orbitTorso = hero.children[0].clone();
+const suitArms = [limbs[1].clone(), limbs[3].clone()];
+astro.add(orbitTorso, limbs[0].clone(), limbs[2].clone(), ...suitArms);
+const astralKit = new T.Group();
+orbitTorso.add(astralKit);
+const starBrass = 0xe6b763,
+  nightSteel = 0x20364a;
+round(0, 1.52, -0.151, 0.154, 0.139, 0.108, nightSteel, 14);
+for (const s of [-1, 1]) {
+  round(s * 0.074, 1.588, -0.21, 0.084, 0.057, 0.044, starBrass, 12);
+  round(s * 0.074, 1.59, -0.222, 0.068, 0.043, 0.041, 0x39ccd1, 12);
+  for (let i = 0; i < 3; i++)
+    box(s * 0.054, 1.49 - i * 0.027, -0.25, 0.069, 0.009, 0.012, starBrass);
+  const a = s * 0.224;
+  ring(a, 0.74, 0.312, 0.127, 0.53, 0.105, nightSteel, 12);
+  for (let i = 0; i < 4; i++)
+    ring(a, 0.74 + 0.16 * i, 0.312, 0.136, 0.038, 0.129, starBrass, 12);
+  round(a, 1.275, 0.312, 0.105, 0.147, 0.105, starBrass, 12);
+  ring(a, 0.68, 0.312, 0.121, 0.09, 0.082, 0x35d5e0, 12);
+  for (let i = 0; i < 4; i++) {
+    const u = a + s * 0.079 * i;
+    tri(
+      [a, 1.23 - i * 0.08, 0.31],
+      [u + s * 0.29, 1.55 - i * 0.116, 0.32],
+      [u + s * 0.09, 1.06 - i * 0.065, 0.29],
+      i % 2 ? 0x259c9d : starBrass,
     );
-  ring(s * 0.224, 0.665, 0.242, 0.082, 0.048, 0.095, 0x697b92, 12);
-  round(s * 0.235, 1.58, 0, 0.043, 0.115, 0.108, carbon, 12);
-  round(s * 0.263, 1.58, 0, 0.021, 0.081, 0.078, 0xe68c46, 12);
-  ring(
-    s * 0.219,
-    1.27,
-    0.254,
-    0.026,
-    0.249,
-    0.032,
-    carbon,
-    8,
-    1,
-    -0.037 * s,
-    -0.138,
-  );
+  }
 }
-for (let j = 0; j < 5; j++)
-  box(
-    0,
-    0.92 + j * 0.049,
-    0.39,
-    0.255,
-    0.029,
-    0.017,
-    j === 4 ? 0x73ffff : carbon,
-  );
-ring(0, 1.33, 0, 0.227, 0.05, 0.22, carbon, 20);
-ring(0, 1.542, 0, 0.253, 0.023, 0.255, 0xb9773e, 24);
-ring(0, 0.787, 0, 0.26, 0.092, 0.259, carbon, 16, 0.86);
-round(0, 1.155, -0.218, 0.203, 0.157, 0.073, carbon, 14);
-box(0, 1.13, -0.29, 0.243, 0.054, 0.014, 0x80e8ff);
-const enamel = new T.MeshPhongMaterial({
-  vertexColors: true,
-  side: T.DoubleSide,
-  shininess: 38,
-  specular: 0x414851,
-});
-soften(part(astro, 0, 0, 0)).material = enamel;
-for (let s of [-1, 1]) {
-  ring(0, -0.685, 0, 0.102, 0.716, 0.12, ivorySuit, 10);
-  ring(0, -0.465, 0, 0.119, 0.122, 0.114, carbon);
-  round(0, -0.704, -0.025, 0.112, 0.104, 0.172, carbon);
-  ring(0, -0.644, 0, 0.119, 0.042, 0.113, 0xe49e42, 12);
-  round(0, -0.386, -0.086, 0.092, 0.115, 0.051, 0x98aabc, 12);
-  soften(part(astro, s * 0.134, 0.79, 0)).material = enamel;
-}
-const suitArms = [];
-for (const side of [-1, 1]) {
-  round(0, 0, 0, 0.142, 0.135, 0.15, ivorySuit, 14);
-  ring(0, -0.285, 0, 0.082, 0.262, 0.111, ivorySuit, 12);
-  ring(0, -0.107, 0, 0.128, 0.059, 0.139, 0xe68839, 12);
-  round(0, -0.286, 0, 0.098, 0.105, 0.097, carbon);
-  ring(0, -0.52, -0.088, 0.086, 0.206, 0.103, ivorySuit, 12, 1, 0, 0.088);
-  ring(0, -0.517, -0.088, 0.092, 0.049, 0.097, carbon, 12);
-  round(0, -0.583, -0.107, 0.078, 0.099, 0.085, carbon);
-  round(-side * 0.065, -0.562, -0.161, 0.031, 0.064, 0.039, 0x8693a4);
-  const arm = soften(part(astro, side * 0.319, 1.223, 0));
-  arm.material = enamel;
-  suitArms.push(arm);
-}
+round(0, 1.079, 0.383, 0.172, 0.182, 0.061, starBrass, 10);
+round(0, 1.079, 0.421, 0.123, 0.135, 0.06, 0x30bec8, 10);
+part(astralKit, 0, 0, 0);
 let thrustBlend = 0,
   spaceLean = 0;
 
@@ -204,7 +154,7 @@ for (let s of [-1, 1]) {
     }),
   );
   astro.add(flare);
-  flare.position.set(s * 0.224, 0.7, 0.242);
+  flare.position.set(s * 0.224, 0.7, 0.312);
   jets.push(flare);
 }
 function starfield() {
@@ -486,6 +436,12 @@ function advanceSpace(dt) {
 }
 function astronaut(dt, flying) {
   astro.visible = spaceView;
+  astralKit.visible = flying || realm === "space" || realm === "surface";
+  clothSpeed.value = mix(
+    clothSpeed.value,
+    flying ? 0.78 : 0.12,
+    1 - Math.exp(-dt * 5),
+  );
   for (let m of gear) if (m?.parent === astro) m.visible = false;
   awayEquipment();
   const moving = flying || keys.KeyW || keys.KeyS || keys.KeyD || keys.KeyA;
@@ -494,6 +450,8 @@ function astronaut(dt, flying) {
   for (let i = 0; i < 2; i++) {
     const arm = suitArms[i],
       side = i ? 1 : -1;
+    arm.children[0].rotation.x = flying ? 0.36 : 0.52;
+    astro.children[1 + i].children[0].rotation.x = flying ? -0.55 : 0.0;
     arm.rotation.z =
       side *
       (0.14 + (flying ? 0.28 + 0.35 * thrustBlend : 0) + 0.025 * sin(t * 3));
@@ -535,6 +493,40 @@ function showCruise() {
   }
   trailPoints.needsUpdate = true;
 }
+// Local drifting crystals form a second depth layer in front of the remote sky.
+const skyIce = new T.InstancedMesh(
+  new T.IcosahedronGeometry(1, 0),
+  new T.MeshPhongMaterial({ color: 0x7094ae, flatShading: true }),
+  96,
+);
+const icePivot = new T.Object3D(),
+  iceOffset = new Vec(),
+  icePrevious = new Vec();
+skyIce.frustumCulled = false;
+cosmos.add(skyIce);
+function orbitalDepth(dt) {
+  const shift = pilot.clone().sub(icePrevious);
+  icePrevious.copy(pilot);
+  iceOffset.addScaledVector(shift.normalize(), dt * thrustBlend * 26);
+  for (let i = 0; i < skyIce.count; i++) {
+    const wrap = (v) => v - 132 * floor((v + 66) / 132);
+    const p = icePivot.position;
+    p.set(
+      wrap(hash(i, 71) * 132 - iceOffset.x),
+      wrap(hash(i, 19) * 132 - iceOffset.y),
+      wrap(hash(i, 31) * 132 - iceOffset.z),
+    );
+    const edge = max(abs(p.x), abs(p.y), abs(p.z));
+    const r =
+      (0.018 + 0.25 * hash(i, 8) ** 4) *
+      min(1, (66 - edge) * 0.15, max(0, (p.length() - 6) / 5));
+    icePivot.scale.set(r, r * 0.61, r * 1.52);
+    icePivot.rotation.set(i + t * 0.24, i * 0.27, t * 0.11);
+    icePivot.updateMatrix();
+    skyIce.setMatrixAt(i, icePivot.matrix);
+  }
+  skyIce.instanceMatrix.needsUpdate = true;
+}
 function spaceFrame(dt) {
   if (realm !== "city" || tower) belt.hidden = true;
   lens.aspect = cam.aspect;
@@ -572,6 +564,7 @@ function spaceFrame(dt) {
   astro.rotateZ(spaceLean);
   astro.rotateX(-0.17 - 0.62 * thrustBlend);
   astronaut(dt, true);
+  orbitalDepth(dt);
   for (let b of bodies) {
     let direction = b.at.clone().sub(pilot),
       distance = direction.length();

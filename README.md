@@ -56,7 +56,7 @@ Press **V** to cycle between first person, shoulder and wide chase views. Hold r
 
 Face the white horse near the starting meadow and press **E** to ride. Use W/S to advance or back up, A/D to turn, Shift to gallop, Space to jump and E to dismount on the ground. Steep grades and tight turns slow the horse. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
 
-Hold **U** or the middle mouse button to pull toward solid scenery within 54 metres. Release to coast, press Space to vault, or open the glider with G. In build mode U still undoes a placement.
+Hold **F** or the middle mouse button to pull toward solid scenery within 54 metres. Keep holding to hang at the claw. Release to coast or drop, press Space to vault, or open the glider with G. In build mode U still undoes a placement.
 
 Launch with **G**. Skim deep water at a shallow angle to leave a wake. Dive steeply or hold C at the surface to plunge underwater. Steer with the mouse, bank with A/D and hold Shift with A or D to roll continuously. Pull through a loop with the mouse. Space climbs and C dives. In third person, hold the right mouse button and drag to look around without changing direction.
 
@@ -126,7 +126,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | V / scroll wheel | Switch perspective / adjust third-person distance |
 | W/S and mouse in water | Follow your gaze forward or backward. A/D swim sideways |
 | B | Board a nearby skiff at the surface / disembark |
-| Hold U or middle mouse | Reel in toward scenery. Release to coast |
+| Hold F or middle mouse | Reel in toward scenery. Hold to hang, release to drop |
 | G | Open or fold glider |
 | Space / C in flight | Climb / dive. Look up or down for fine altitude control |
 | A / D in flight | Bank left / right. W accelerates, Shift boosts, S slows |
@@ -144,7 +144,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | 6 then click | Begin a short draw. Release is automatic. Switching tools cancels the draw |
 | Shift while swimming | Swim faster. Stop moving to tread water |
 | 1–6 | Select journal, spade, seeds, axe, sword or bow |
-| Click or F / X | Use or drop selected equipment |
+| Click / X | Use or drop selected equipment |
 | L | Ignite a selected tree, toggle a nearby pit or build a firepit for one timber |
 | N | Build a lodge on clear, level land for three timber |
 | 2 then R | Open a mine using the spade |

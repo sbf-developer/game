@@ -53,8 +53,10 @@ function flyStep(dt, local) {
   const ox = x,
     oy = y,
     oz = z;
-  if (wristLine.active) wristLine.pull(dt);
-  else if (glide) steer(dt);
+  if (wristLine.active) {
+    wristLine.pull(dt);
+    if (wristLine.hanging || (oy === y && x === ox && z === oz)) return;
+  } else if (glide) steer(dt);
   else {
     const f = keys.KeyS ? 0 : keys.KeyW ? 17 : 8,
       s = (+!!keys.KeyD - !!keys.KeyA) * 9,
@@ -82,7 +84,13 @@ function flyStep(dt, local) {
     y += vy * dt;
   }
   const impact = () => {
-    wristLine.release();
+    if (wristLine.active) {
+      x = ox;
+      y = oy;
+      z = oz;
+      wristLine.latch();
+      return;
+    }
     x = ox;
     z = oz;
     if (falling) {
@@ -105,6 +113,7 @@ function flyStep(dt, local) {
         return impact();
       const h = roof(o, x, z);
       if (h > y && Number.isFinite(h)) {
+        if (wristLine.active) return impact();
         if (oy >= h - 0.27 && y <= oy) return touchdown(h);
         if (y > o.y - 3) return impact();
       }

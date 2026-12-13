@@ -199,6 +199,19 @@ function cityBlock(block) {
     box(s * 10.6, 0, 0, 0.12, 0.02, 24, 0xcfffff);
     box(0, 0, s * 10.6, 24, 0.02, 0.12, 0xcfffff);
   }
+  // Light rails and planted street furniture are baked into the block batch.
+  const accent = [0x58eeed, 0xffbb60, 0xd18cfa, 0xb5ffa1][district];
+  for (const s of [-1, 1]) {
+    for (let i = -2; i <= 2; i++)
+      box(11.9 * s, 0.006, i * 4.8, 0.087, 0.015, 2.1, accent);
+    if (hash(a + s, b) < 0.44) {
+      box(8.83 * s, 0.02, 3, 0.8, 0.39, 3, 0x283949);
+      box(8.83 * s, 0.41, 3, 1, 0.095, 3.2, tone);
+      for (const q of [-1, 1])
+        ring(8.85 * s, 0.48, 3 + q * 1.32, 0.08, 2.18, 0.06, 0x284352);
+      box(8.85 * s, 2.66, 3, 2.03, 0.12, 3.5, accent);
+    }
+  }
   if (a * a + b * b > 33 && hash(a + 87, b) < 0.31) {
     for (let j = 0; j < 3; j++) {
       const v = -6 + j * 5.2;
@@ -285,6 +298,25 @@ function cityBlock(block) {
     ring(0, y, 0, size, 0.46, size, tone, sides);
     ring(0, y + 0.44, 0, size, 0.25, size, 0x3e8462, sides);
   }
+  for (let j = 0; j < sides; j++) {
+    const theta = ((j + 0.5) * tau) / sides,
+      dx = cos(theta),
+      dz = sin(theta);
+    ring(
+      dx * r,
+      0,
+      dz * r,
+      0.105,
+      h,
+      0.064,
+      j % 3 ? 0x486076 : accent,
+      4,
+      1,
+      -0.25 * r * dx,
+      -0.25 * r * dz,
+    );
+  }
+  ring(0, h + 0.25, 0, r * 0.78, 0.22, r * 0.78, accent, sides);
   ring(0, h, 0, r * 0.8, 0.3, 0, tone, sides);
   if (district === 2) ring(0, h, 0, 1.2, 12, 0.06, 0xfce6be);
   worldPiece(group);

@@ -333,7 +333,7 @@ canvas.onwheel = (e) => {
 };
 onkeyup = (e) => {
   keys[e.code] = false;
-  if (e.code === "KeyU") wristLine.release();
+  if (e.code === "KeyF") wristLine.release();
 };
 onkeydown = (e) => {
   let k = e.code;
@@ -454,7 +454,7 @@ onkeydown = (e) => {
     if (k === "Escape") design = false;
     if (!["KeyV", "Space"].includes(k)) return;
   }
-  if (k === "KeyU") return wristLine.hook();
+  if (k === "KeyF") return wristLine.hook();
   if (wristLine.active && k === "KeyE") return;
   if (k === "Space" && wristLine.active) {
     wristLine.release();
@@ -471,7 +471,7 @@ onkeydown = (e) => {
   }
   if (k === "Escape") pause();
   if (k === "KeyE") interact();
-  if (k === "KeyF") use();
+
   if (k === "KeyJ") {
     journal();
     book.hidden = !book.hidden;
@@ -564,7 +564,8 @@ function move(dt, local) {
     v = z + travelZ * dt;
   for (let c of local)
     for (let o of c.objects) {
-      if (o.gone || !o.r || y > o.y + (o.h || (o.r > 2 ? 6 : 1))) continue;
+      if (o.gone || !o.r || y > o.y + (o.h || (o.keep ? 14 : o.r > 2 ? 7 : 1)))
+        continue;
       if (
         mounted &&
         o.door &&
@@ -579,7 +580,7 @@ function move(dt, local) {
       if ((o.keep || o.cave) && stepThrough(o, u, v)) return;
       if (o.open) {
         if (blocked(u, z, o)) u = x;
-        if (blocked(x, v, o)) v = z;
+        if (blocked(u, v, o)) v = z;
         continue;
       }
       if (o.door && !o.mine) {
@@ -610,10 +611,10 @@ function move(dt, local) {
     u = x;
     v = z;
   }
-  if (shipWall(u, z)) u = x;
-  if (shipWall(x, v)) v = z;
+  if (shipWall(u, z) || skiffWall(u, z)) u = x;
+  if (shipWall(u, v) || skiffWall(u, v)) v = z;
   if (solidPiece(u, z)) u = x;
-  if (solidPiece(x, v)) v = z;
+  if (solidPiece(u, v)) v = z;
   if (abs(u - x) < 0.00001) travelX = 0;
   if (abs(v - z) < 0.00001) travelZ = 0;
   forwardPace = -travelX * sin(yaw) - travelZ * cos(yaw);
@@ -698,6 +699,7 @@ function wildlife(c, dt) {
         continue;
       }
       if (visitHouse(o, dt)) continue;
+      residentPatrol(o, c);
       if (!o.next || t >= o.next) {
         o.next = t + 4 + Math.random() * 6;
         o.goalX = o.ox + Math.random() * 6 - 3;
@@ -728,7 +730,9 @@ function wildlife(c, dt) {
       r = bird ? 10 : 1.4;
     const u = o.ox + r * sin(p),
       v = o.oz + r * cos(p);
-    const clearance = bird ? 9 + sin(p) : 1 + 0.3 * sin(t * 3);
+    const clearance =
+      (bird ? 9 + sin(p) : 1 + 0.3 * sin(t * 3)) +
+      max(0, (o.startled || 0) - t) * 2;
     const target = max(0, ground(u, v)) + clearance;
     o.x = u;
     o.z = v;
@@ -926,7 +930,10 @@ function frame(now) {
               : "";
     if (sailing) hint.textContent = "W S Sail · A D Turn · B Disembark";
     else if (!climb && !glide && !dropped && near?.name === "Wayfarer")
-      hint.textContent = "E Talk · " + realms[near.region][0];
+      hint.textContent =
+        "E Talk · " +
+        (near.role ? near.role + " · " : "") +
+        realms[near.region][0];
     else if (!climb && !glide && !dropped && near?.door)
       hint.textContent = "E Enter " + near.name;
     else if (swim && nearbySkiff()) hint.textContent = "B · Take helm";
@@ -967,7 +974,9 @@ function frame(now) {
     else if (closestProp()) hint.textContent = "Y · Pick up pot";
     if (falling)
       hint.textContent = wristLine.active
-        ? "Release · Coast    G · Glide"
+        ? wristLine.hanging
+          ? "Release F · Drop    G · Glide"
+          : "Release · Coast    G · Glide"
         : "G · Open glider";
     if (near?.down && near.name === "Wayfarer")
       hint.textContent = "E · Take purse";

@@ -64,5 +64,6 @@ function fitRegalia() {
   });
   const plate = soften(mesh(alloy));
   hero.children[0].add(plate);
+  orbitTorso.add(plate.clone());
 }
 fitRegalia();

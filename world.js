@@ -460,7 +460,31 @@ function chunk(a, b) {
       if (o.open) npc.home = o;
       npc.body.scale.multiplyScalar(0.91 + 0.14 * hash(o.x, o.z));
       npc.body.material = regionalCloth(k, npc.body.material);
+      dressResident(
+        npc,
+        rural
+          ? "Farmer"
+          : o.keep
+            ? "Princess"
+            : ["Wizard", "Dwarf", "Beggar"][floor(hash(o.x + 83, o.z) * 3)],
+      );
     }
+  if (capital && objects.some((o) => o.keep)) {
+    for (let i = -1; i <= 1; i++) {
+      const u = X + 16 + i * 1.35,
+        v = Z + 22.4;
+      if (
+        ground(u, v) < 0.2 ||
+        objects.some((o) => o.r && hypot(o.x - u, o.z - v) < o.r + 0.3)
+      )
+        continue;
+      spawn("Wayfarer", u, v);
+      const guard = actors.at(-1);
+      guard.region = k;
+      guard.body.material = regionalCloth(k, guard.body.material);
+      dressResident(guard, "Knight");
+    }
+  }
   if (a === -1 && b === 0) spawn("Stag", -9, 3);
   for (let i = 0; i < 4; i++) {
     let x = X + rand() * 32,

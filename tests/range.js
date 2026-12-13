@@ -53,17 +53,29 @@
   pitch = -0.78;
   yaw = 0;
   cameraView([]);
-  onkeydown({ code: "KeyU" });
+  onkeydown({ code: "KeyF" });
   check(wristLine.active && falling, "attach");
-  for (let i = 0; i < 15; i++) move(0.01, []);
+  for (let i = 0; i < 36; i++) move(0.01, []);
   cameraView([]);
   wristLine.show();
-  check(z < 9 && driftZ < 0, "pull");
-  onkeyup({ code: "KeyU" });
+  check(
+    z < 9 && driftZ < 0,
+    "pull " + [x, y, z, driftZ, wristLine.active, wristLine.hanging],
+  );
+  onkeyup({ code: "KeyF" });
   check(!wristLine.active && falling && driftZ < 0, "coast");
-  onkeydown({ code: "KeyU" });
+  onkeydown({ code: "KeyF" });
   check(wristLine.active, "reattach");
   onkeydown({ code: "KeyG" });
   check(!wristLine.active && glide && !falling, "deploy");
+  launch();
+  pitch = -0.95;
+  cameraView([]);
+  onkeydown({ code: "KeyF" });
+  for (let i = 0; i < 560; i++) move(0.01, []);
+  check(wristLine.hanging && vy === 0, "hang indefinitely");
+  onkeyup({ code: "KeyF" });
+  move(0.01, []);
+  check(vy < 0 && !wristLine.active, "release to drop");
   return "PASS range";
 };

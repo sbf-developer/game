@@ -422,24 +422,56 @@ function resolveAction() {
   let point = ray.at(46, new T.Vector3());
   for (let c of [
     ...chunks.values(),
-    { a: floor(x / 32), b: floor(z / 32), objects: plants, actors: [] },
+    {
+      a: floor(x / 32),
+      b: floor(z / 32),
+      objects: plants,
+      actors: movingCast(),
+    },
   ]) {
     if (hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z) > 72) continue;
-    for (let o of tool === 3 ? c.objects : c.actors) {
-      if (o.down || o.gone || (tool === 3 ? !o.h : !targets.includes(o.name)))
+    for (let o of tool === 3
+      ? c.objects
+      : c.actors.concat(c.objects.filter((item) => item.h || item.r))) {
+      if (
+        o.down ||
+        o.gone ||
+        (tool === 3 && !o.h) ||
+        o === mounted ||
+        o.body?.visible === false
+      )
         continue;
       let dx = o.x - x,
         dz = o.z - z,
         d = hypot(dx, dz);
       if (tool >= 5) {
-        let p = o.body.position.clone();
-        if (!["Gull", "Reef fish"].includes(o.name))
+        let p = o.body
+          ? o.body.getWorldPosition(new Vec())
+          : new Vec(o.x, o.y, o.z);
+        if (o.h) {
+          const along = ray.direction.dot(p.clone().sub(ray.origin));
+          p.y = max(
+            o.y,
+            min(o.y + o.h, ray.origin.y + along * ray.direction.y),
+          );
+        } else if (
+          !["Gull", "Reef fish"].includes(o.name) &&
+          !raptors.includes(o.name) &&
+          !pelagic.includes(o.name)
+        )
           p.y += o.name === "Stag" ? 1 : 0.71;
         let range = p.distanceTo(cam.position);
         if (
           range < best &&
           range < 46 &&
-          ray.distanceToPoint(p) < (o.name === "Gull" ? 1.25 : 0.77) &&
+          ray.distanceToPoint(p) <
+            (o.h
+              ? 0.42
+              : o.name === "Blue whale"
+                ? 2
+                : o.name === "Gull"
+                  ? 1.25
+                  : 0.77) &&
           ray.direction.dot(p.clone().sub(cam.position)) > 0
         ) {
           best = range;
@@ -448,7 +480,7 @@ function resolveAction() {
         }
       } else if (
         d < 3 &&
-        abs((o.body ? o.body.position.y : o.y) - y) < 2.6 &&
+        abs((o.body && !o.guest ? o.body.position.y : o.y) - y) < 2.6 &&
         -(dx * sin(yaw) + dz * cos(yaw)) > 0.32 * d &&
         d < best
       ) {
@@ -492,8 +524,8 @@ function resolveAction() {
     if (hit.cuts < 3) return say("Chopping  ·  " + hit.cuts + "/3");
     fell(hit);
   } else {
-    strokeEffects.burst(hit.x, hit.body.position.y + 0.82, hit.z, 0xffe6ae, 8);
-    wound(hit, 1);
+    strokeEffects.burst(hit.x, hit.y + 0.82, hit.z, 0xffe6ae, 8);
+    contactEvent(hit, 1);
   }
 }
 function animateItems(dt) {
@@ -509,6 +541,8 @@ function animateItems(dt) {
     b.m.position.addScaledVector(b.dir, step);
     let p = b.m.position;
     if (obstructed(p.x, p.z, p.y)) {
+      if (b.hit?.h && hypot(p.x - b.hit.x, p.z - b.hit.z) < b.hit.r + 0.09)
+        contactEvent(b.hit, 1);
       b.left = 0;
       b.hit = null;
     }
@@ -519,7 +553,7 @@ function animateItems(dt) {
         !b.hit.gone &&
         (b.hit.name === "Gull" || hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.85)
       )
-        wound(b.hit, b.damage);
+        contactEvent(b.hit, b.damage);
       strokeEffects.burst(p.x, p.y, p.z, b.tint, 10);
       remove(b.m);
       b.m.material.dispose();

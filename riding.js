@@ -129,7 +129,9 @@ function graze(o, dt) {
     o.body.position.set(o.x, o.y, o.z);
   }
   let d = hypot(o.x - x, o.z - z);
-  let moving = d > 3.4 && sin(a) > 0.16;
+  const startled = o.startled > t;
+  let moving = startled || (d > 3.4 && sin(a) > 0.16);
+  if (startled) a = Math.atan2(o.x - x, o.z - z);
   if (moving) {
     let u = o.ox + 2.6 * sin(a),
       v = o.oz + 2.6 * cos(a),

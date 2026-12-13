@@ -1,0 +1,111 @@
+// Overlapping circles along each keel give continuous hulls at every heading.
+function hullBlocked(self, u, v, angle, walker = false) {
+  function against(other) {
+    if (self === other || !other.visible) return false;
+    const dx = u - other.position.x,
+      dz = v - other.position.z;
+    if (dx * dx + dz * dz > 256) return false;
+    const large = self === brig,
+      big = other === brig;
+    const n = walker ? 0 : large ? 3 : 1,
+      m = big ? 3 : 1;
+    const radius = (walker ? 0.26 : large ? 3.05 : 1.04) + (big ? 3.05 : 1.04);
+    for (let i = -n; i <= n; i++)
+      for (let j = -m; j <= m; j++) {
+        const a = i * (large ? 1.99 : 1.1),
+          b = j * (big ? 1.99 : 1.1);
+        const du = dx + a * sin(angle) - b * sin(other.rotation.y);
+        const dv = dz + a * cos(angle) - b * cos(other.rotation.y);
+        if (du * du + dv * dv < radius * radius) return true;
+      }
+    return false;
+  }
+  if ((!walker && against(brig)) || against(vessel)) return true;
+  for (const trip of visitors)
+    if (!trip.air && trip.ready && against(trip.group)) return true;
+  return false;
+}
+function skiffWall(u, v) {
+  return y > -2.35 && y < 0.49 && hullBlocked(null, u, v, 0, true);
+}
+
+// Ferry passengers are children of moving groups, unlike streamed actors.
+function movingCast() {
+  const cast = [];
+  function add(body, trip) {
+    if (!body.visible) return;
+    const p = body.getWorldPosition(new Vec());
+    cast.push({
+      body,
+      trip,
+      x: p.x,
+      z: p.z,
+      y: p.y,
+      guest: true,
+      name: "Wayfarer",
+    });
+  }
+  for (const sailor of crew) add(sailor, null);
+  for (const trip of visitors)
+    if (trip.ready && trip.group.visible && !trip.crashing)
+      add(trip.group.children[0], trip);
+  return cast;
+}
+function guestImpact(o) {
+  const m = o.body;
+  m.userData.stunned = t + 1.6;
+  soundscape?.event(260, 97, 0.14, 0.26);
+  if (o.trip?.air) {
+    o.trip.crashing = true;
+    o.trip.sink = 0;
+    o.trip.group.children[1].visible = false;
+  }
+}
+function recoverPassenger(m) {
+  if (!m.userData.stunned) return;
+  const left = max(0, m.userData.stunned - t);
+  m.rotation.x = -0.76 * min(1, left * 3);
+  if (!left) delete m.userData.stunned;
+}
+function visitorFall(trip, dt) {
+  const g = trip.group;
+  trip.sink += dt * 15;
+  g.position.y -= trip.sink * dt;
+  g.children[0].rotation.x = -1;
+  g.rotation.z += dt * 1.4;
+  if (g.position.y <= max(0, ground(g.position.x, g.position.z))) {
+    strokeEffects.burst(
+      g.position.x,
+      g.position.y,
+      g.position.z,
+      0xd7e9ef,
+      14,
+      true,
+    );
+    g.visible = trip.ready = trip.crashing = false;
+    trip.delay = t + 14;
+    g.children[1].visible = true;
+    g.rotation.z = g.children[0].rotation.x = 0;
+  }
+}
+function sceneryImpact(o, amount) {
+  if (o.gone) return;
+  if (o.h) {
+    o.cuts = (o.cuts || 0) + amount;
+    soundscape?.event(710, 141, 0.16, 0.12, 0, 0, true);
+    if (o.cuts >= 3) fell(o);
+  } else if (o.body) {
+    o.startled = t + 2;
+    o.phase += 0.6;
+    if (uplandGame.includes(o.name)) {
+      o.flee = t + 2;
+      o.escape = Math.atan2(o.x - x, o.z - z);
+    }
+    soundscape?.event(470, 186, 0.14, 0.21);
+  } else soundscape?.event(420, 98, 0.12, 0.17, 0, 0, true);
+}
+function contactEvent(o, damage) {
+  if (o.guest) return guestImpact(o);
+  if (o.h || !targets.includes(o.name)) return sceneryImpact(o, 1);
+  wound(o, damage);
+}

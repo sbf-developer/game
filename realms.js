@@ -778,6 +778,7 @@ function talk(o) {
       return say("A traveller shares a meal · +1 provisions");
     }
   }
+  if (o.role) return say(o.role + " · " + greetings[o.role]);
   say(
     [
       "“Bring a flower and I’ll trade for timber.”",
@@ -884,7 +885,12 @@ function board() {
     for (const angle of [PI / 2, -PI / 2, PI, 0]) {
       const u = x + 2.35 * sin(boatHeading + angle),
         v = z + 2.35 * cos(boatHeading + angle);
-      if (ground(u, v) > -1.08 || shipWall(u, v)) continue;
+      if (
+        ground(u, v) > -1.08 ||
+        shipWall(u, v) ||
+        hullBlocked(null, u, v, 0, true)
+      )
+        continue;
       x = u;
       z = v;
       y = -1.05;
@@ -933,10 +939,14 @@ function sail(dt) {
   const speed = skiffSpeed * dt;
   let u = x - speed * sin(boatHeading),
     v = z - speed * cos(boatHeading);
-  if (ground(u, v) < -0.86 && !shipWall(u, v)) {
+  if (ground(u, v) < -0.86 && !hullBlocked(commanded, u, v, boatHeading)) {
     x = u;
     z = v;
-  } else skiffSpeed = 0;
+  } else {
+    skiffSpeed = 0;
+    boatHeading -= turn;
+    yaw -= turn;
+  }
   let bob = sin(t * 1.77) * 0.062;
   commanded.position.set(x, bob, z);
   commanded.rotation.set(
@@ -969,7 +979,13 @@ function traffic(dt) {
     vessel.position.y = 0.058 * sin(t * 1.77);
     vessel.rotation.z = 0.034 * cos(t * 1.5);
   }
+  for (const sailor of crew) recoverPassenger(sailor);
   for (let npc of visitors) {
+    if (npc.crashing) {
+      visitorFall(npc, dt);
+      continue;
+    }
+    recoverPassenger(npc.group.children[0]);
     let { air, group: g } = npc;
     if (npc.moored) {
       if (g !== commanded) g.position.y = 0.054 * sin(t * 1.67 + npc.angle);
@@ -989,7 +1005,7 @@ function traffic(dt) {
         let a = Math.random() * tau,
           u = x + 54 * sin(a),
           v = z + 54 * cos(a);
-        if (air || ground(u, v) < -2) {
+        if (air || (ground(u, v) < -2 && !hullBlocked(g, u, v, a))) {
           g.position.set(u, air ? max(ground(u, v), 0) + 16 : 0, v);
           npc.ready = true;
           npc.angle = a;
@@ -1004,6 +1020,14 @@ function traffic(dt) {
       u = g.position.x - sin(a) * l,
       v = g.position.z - cos(a) * l,
       w = ground(u, v);
+    if (
+      !air &&
+      (hullBlocked(g, u, v, a) ||
+        (!sailing && y > -2.35 && y < 0.49 && hypot(u - x, v - z) < 2.42))
+    ) {
+      npc.angle += dt * 2.3;
+      continue;
+    }
     if (!air && w > -0.38) {
       g.rotation.y = a;
       if (t > (npc.returnAt || 0) && findLanding(npc)) continue;
