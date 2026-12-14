@@ -134,6 +134,23 @@ function portrait(style, skin, hair) {
       );
     }
     round(0, 1.607, 0.158, 0.092, 0.097, 0.083, hair, 12);
+    if (style === 2) {
+      // Braided locks on the second female portrait.
+      for (const s of [-1, 1])
+        for (let i = 0; i < 8; i++) {
+          const w = 0.026 - 0.0014 * i;
+          round(
+            s * (0.116 + 0.009 * sin(i * 2)),
+            1.57 - i * 0.043,
+            0.025 + i * 0.018,
+            w,
+            0.042,
+            w,
+            i === 7 ? 0xd4a851 : hair,
+            7,
+          );
+        }
+    }
     if (style === 3) ring(0, 1.56, 0.158, 0.091, 0.012, 0.097, 0xc58b49, 14);
   }
   if (style === 4)

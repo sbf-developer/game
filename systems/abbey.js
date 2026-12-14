@@ -1,0 +1,97 @@
+function sacred(name) {
+  return ["Sun chapel", "Dawn cathedral", "Hill monastery"].includes(name);
+}
+function bellTowers(name, h) {
+  const stone = 0xbba58c,
+    brass = 0xe6b150;
+  for (const s of [-1, 1]) {
+    const u = s * 1.52;
+    if (name === "Dawn cathedral") {
+      box(u, 2.4, 1.43, 0.88, h + 1, 0.88, stone);
+      for (let i = 0; i < 3; i++)
+        box(u, 3.3 + i * 1.3, 1.43, 1, 0.12, 1, 0x645666);
+      for (let j = -1; j <= 1; j++)
+        box(u + j * 0.2, h + 2.03, 1.881, 0.105, 0.95, 0.03, 0x292333);
+      ring(u, h + 3.4, 1.43, 0.74, 2.87, 0.024, 0x274465, 8);
+      round(u, h + 6.27, 1.43, 0.086, 0.14, 0.086, brass);
+    } else {
+      box(u, 2.65, -1.45, 0.78, 1.93, 0.78, stone);
+      ring(u, 4.58, -1.45, 0.81, 0.94, 0.045, 0x844635, 4);
+      box(u, 3.62, -1.04, 0.26, 0.63, 0.03, 0x443028);
+    }
+    for (let j = 0; j < 5; j++)
+      box(
+        s * (0.55 + j * 0.224),
+        1.2,
+        -1.89,
+        0.12,
+        1.15 - 0.15 * j,
+        0.11,
+        brass,
+      );
+  }
+  box(0, 0.026, -0.66, 1.05, 0.049, 0.96, 0x493523);
+  for (let i = -1; i <= 1; i++)
+    box(i * 0.32, 0.076, -0.66, 0.034, 0.028, 0.97, brass);
+}
+let hymnAt = 0,
+  hymnBeat = 0;
+function hymn() {
+  if (!active || !soundscape || !sacred(shelter?.name) || t < hymnAt) return;
+  hymnAt = t + 1.23;
+  const n = hymnBeat++ % 8,
+    root = [146.83, 130.81, 116.54, 110, 146.83, 174.61, 130.81, 146.83][n];
+  for (const r of [1, 1.5, 2, 2 * [1.5, 1.67, 1.5, 1.33, 1.2, 1, 1.12, 1][n]]) {
+    soundscape.event(root * r, root * r, 0.032, 4.5, 0);
+    soundscape.event(root * r * 1.003, root * r * 1.003, 0.015, 4, 0.09, 0.38);
+  }
+}
+function descendCrypt() {
+  const exits = [];
+  for (const c of chunks.values())
+    for (const p of c.objects)
+      if (p.open && p !== shelter && !p.gone) exits.push(p);
+  const cost = (p) => hypot(p.x - x, p.z - z) + (sacred(p.name) ? 0 : 80);
+  exits.sort((a, b) => cost(a) - cost(b));
+  if (!exits.length) return say("The passage is sealed");
+  enter({ name: "Pilgrim’s undercroft", crypt: true, outlet: exits[0] });
+}
+function vaultGallery() {
+  for (let i = 0; i < 10; i++) {
+    const v = 3 - i * 3;
+    box(0, -0.22, v, 4, 0.22, 3, 0x62545a);
+    box(0, 3.45, v, 4, 0.2, 3, 0x292332);
+    for (const s of [-1, 1]) {
+      box(2 * s, 0, v, 0.23, 3.5, 3, 0x504956);
+      ring(1.7 * s, 0, v, 0.25, 2.1, 0.22, 0x8e7560, 8);
+      for (let j = 0; j < 5; j++)
+        box(
+          s * (1.73 - j * 0.174),
+          2 + j * 0.29,
+          v,
+          0.51 + j * 0.33,
+          0.3,
+          0.43,
+          0x937963,
+        );
+      if ((i % 2 ? 1 : -1) === s) {
+        ring(s * 1.42, 0.96, v, 0.053, 0.68, 0.093, 0x492824);
+        oval(s * 1.42, 1.79, v, 0.115, 0.25, 0.115, 0xff8835);
+        oval(s * 1.42, 1.73, v, 0.129, 0.125, 0.129, 0xffdb72);
+      }
+    }
+  }
+}
+function cryptExit() {
+  const p = inside.outlet;
+  leave();
+  x = p.x;
+  z = p.z + 0.46;
+  y = p.deck;
+  shelter = p;
+  p.unlatched = true;
+  travelX = travelZ = 0;
+  yaw = PI;
+  pitch = 0;
+  say(p.name);
+}

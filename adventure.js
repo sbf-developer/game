@@ -319,7 +319,8 @@ function cameraView(local, dt = 0.016) {
     for (
       let i = 0.2;
       i <=
-      (closeView ? 1.54 : zoom) + (sailing ? 3 : mounted ? 1.8 : glide ? 2 : 0);
+      (closeView ? 1.54 : zoom) +
+        (sailing ? 3 : mounted ? 1.8 : wyrm.riding ? 6 : glide ? 2 : 0);
       i += 0.2
     ) {
       let u = x - dir.x * i,

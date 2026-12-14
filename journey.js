@@ -272,7 +272,7 @@ let bank = 0,
   vertical = 0;
 function steer(dt) {
   let turns = +!!keys.KeyA - !!keys.KeyD;
-  if (keys.ShiftLeft && turns) {
+  if (!wyrm.riding && keys.ShiftLeft && turns) {
     rollAngle += turns * dt * 4.6;
     turns = 0;
   } else
@@ -283,13 +283,13 @@ function steer(dt) {
     1 - Math.exp(-dt * 8),
   );
   mouseBank *= Math.exp(-dt * 5);
-  yaw += turns * dt * 2.26;
+  yaw += turns * dt * (wyrm.riding ? 1.45 : 2.26);
   let up = keys.Space,
     down = keys.KeyC || keys.ControlLeft;
   let target = keys.KeyS ? 3 : keys.ShiftLeft ? 32 : keys.KeyW ? 23 : 13;
   airspeed = mix(
     airspeed,
-    target + max(0, -sin(pitch)) * 7,
+    target * (wyrm.riding ? 1.32 : 1) + max(0, -sin(pitch)) * 7,
     1 - Math.exp(-dt * 3.2),
   );
   let speed = airspeed;
@@ -300,7 +300,7 @@ function steer(dt) {
     if (down) windLift = 0;
     else rate += 24 * smooth(min(1, windLift));
   }
-  vertical = mix(vertical, rate, 1 - Math.exp(-dt * 9));
+  vertical = mix(vertical, rate, 1 - Math.exp(-dt * (wyrm.riding ? 3 : 9)));
   speed *= cos(pitch);
   x -= sin(yaw) * speed * dt;
   z -= cos(yaw) * speed * dt;

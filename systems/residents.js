@@ -1,6 +1,8 @@
 // Costumes share geometry across streamed towns.
 const costumes = new Map();
 const greetings = {
+  Monk: "Beyond the altar, the old road still runs beneath the hills.",
+  Courier: "I came over the ridge on the morning wind.",
   Farmer: "The granary is full. Let the rain come.",
   Knight: "Keep the market road clear, traveller.",
   Princess: "Have you seen the valley from the battlements?",
@@ -14,7 +16,11 @@ function dressResident(o, role) {
   if (!costumes.has(role)) {
     const gold = 0xf2bc59,
       metal = 0x65768a;
-    if (role === "Knight") {
+    if (role === "Monk") {
+      ring(0, 0.12, 0, 0.32, 1.14, 0.24, 0x684431, 14, 0.86);
+      ring(0, 1.23, 0, 0.36, 0.19, 0.167, 0x503225, 14, 0.81);
+      ring(0, 0.91, 0, 0.27, 0.034, 0.27, 0xd4b478, 12, 0.87);
+    } else if (role === "Knight") {
       ring(0, 1.02, 0, 0.225, 0.31, 0.303, metal, 12, 0.82);
       ring(0, 1.32, 0, 0.31, 0.032, 0.29, gold, 12, 0.8);
       for (const s of [-1, 1])
@@ -84,4 +90,194 @@ function residentPatrol(o, c) {
     soundscape?.event(1870, 820, 0.045 * (1 - d / 10), 0.094, 0, 0, true);
     soundscape?.event(1275, 1120, 0.021 * (1 - d / 10), 0.12, 0.04);
   }
+}
+
+// Plans advance with the world clock. A shared pause lets two walkers
+// actually meet before either moves on to their next errand.
+function routine(o, c, dt) {
+  if (o.role === "Knight") return false;
+  if (o.peer) {
+    const p = o.peer;
+    if (t < o.chatEnd && !p.down && !p.gone && !(p.hostile > t)) {
+      faceTraveller(o, p.x - o.x, p.z - o.z, dt);
+      o.body.position.set(o.x, o.y, o.z);
+      return true;
+    }
+    o.peer = null;
+  }
+  if (o.visit) return visitHouse(o, dt);
+  if (o.residence) o.home = o.residence;
+  const supper =
+    hours >= 18 &&
+    hours < 20 &&
+    o.familyHome &&
+    o.kin &&
+    !o.kin.down &&
+    !o.kin.gone;
+  if (supper && o.supperDay !== day) {
+    o.supperDay = day;
+    o.planDay = day;
+    o.plan = "Family visit";
+    o.next = t + (20 - hours) * 25;
+    o.destination = null;
+    o.goalX = o.familyHome.x + (o.familyHome === o.home ? -0.68 : 0.68);
+    o.goalZ = o.familyHome.z + 4.4;
+    o.socialAt = t;
+  }
+  if (t >= (o.socialAt || 0)) {
+    o.socialAt = t + 2;
+    const p = c.actors.find(
+      (p) =>
+        p !== o &&
+        p.name === "Wayfarer" &&
+        p.role !== "Knight" &&
+        !p.visit &&
+        !p.down &&
+        !p.gone &&
+        !p.peer &&
+        !(p.hostile > t) &&
+        !(p.wait > t) &&
+        !(p.socialAt > t + 2) &&
+        hypot(p.x - o.x, p.z - o.z, p.y - o.y) < 2.7,
+    );
+    if (p) {
+      for (const [a, b] of [
+        [p, o],
+        [o, p],
+      ]) {
+        a.peer = b;
+        a.chatEnd = t + (a.kin === b ? 6.5 : 3.4);
+        a.socialAt = t + 24;
+        a.familiar = (a.familiar || 0) + 1;
+      }
+      if (hypot(x - o.x, z - o.z) < 7) soundscape?.event(222, 164, 0.047, 0.32);
+      return true;
+    }
+  }
+  if (!o.plan || t >= o.next || day !== o.planDay) {
+    const off = hash(o.ox + day, o.oz) < 0.25;
+    const church = c.objects.find((p) => sacred(p.name)),
+      shop = c.objects.find(
+        (p) =>
+          p.name === "Market" ||
+          p.name.includes("market") ||
+          p.name.includes("inn"),
+      );
+    const roll = Math.random();
+    let site =
+      hours < 7 || hours >= 20
+        ? o.home
+        : church && (o.role === "Monk" || roll < 0.21)
+          ? church
+          : shop && (off || roll < 0.49)
+            ? shop
+            : !off && o.role === "Farmer"
+              ? o.home
+              : null;
+    o.planDay = day;
+    o.next = t + 19 + Math.random() * 12;
+    o.completed = false;
+    o.plan = !site
+      ? "Stroll"
+      : site === church
+        ? "Worship"
+        : site === shop
+          ? "Shopping"
+          : hours >= 7 && hours < 20
+            ? "Tending crops"
+            : "Home";
+    o.destination = site;
+    o.goalX = site ? site.x : o.ox + Math.random() * 6 - 3;
+    o.goalZ = site
+      ? site.z + (site.open ? 4.24 : site.r + 1)
+      : o.oz + Math.random() * 2;
+    if (o.plan === "Tending crops") {
+      const rows = c.objects.filter((p) => p.crop && !p.gone);
+      const row = rows[floor(Math.random() * rows.length)];
+      if (row) {
+        o.goalX = row.x;
+        o.goalZ = row.z - 1.6;
+      } else o.goalX += Math.random() * 5 - 2.5;
+    }
+  }
+  if (hypot(o.x - o.goalX, o.z - o.goalZ) < 0.24) {
+    if (!o.completed) {
+      const supply = administration(o.region).stock;
+      if (o.plan === "Tending crops" && o.harvestDay !== day) {
+        supply[0] = min(30, supply[0] + 2);
+        o.harvestDay = day;
+      }
+      if (o.plan === "Shopping" && supply[0] > 0 && o.shoppingDay !== day) {
+        supply[0]--;
+        o.shoppingDay = day;
+      }
+      o.completed = true;
+    }
+    if (o.destination?.open && o.plan !== "Tending crops") {
+      o.residence ??= o.home;
+      o.home = o.destination;
+      o.visitAt = t;
+      o.destination = null;
+      o.next = t + 15;
+      return visitHouse(o, dt);
+    }
+    if (o.plan === "Tending crops")
+      o.body.rotation.x = 0.24 + 0.23 * sin(t * 2.7);
+  }
+  return false;
+}
+
+function pilotMotion(n, dt, u, v) {
+  const g = n.group,
+    p = g.position;
+  const ahead = ground(u - 7 * sin(n.angle), v - 7 * cos(n.angle));
+  const h = ground(u, v);
+  const landingTile = chunks.get([floor(u / 32), floor(v / 32)].join());
+  const flat =
+    landingTile &&
+    !landingTile.actors.some((o) => o.courier) &&
+    !landingTile.objects.some(
+      (o) => o.r && hypot(o.x - u, o.z - v) < o.r + 1,
+    ) &&
+    h > 0.6 &&
+    abs(h - ahead) < 1.9 &&
+    !obstructed(u, v, h + 0.6);
+  n.phase ??= n.angle;
+  if (!n.landAt) n.landAt = t + 9 + Math.random() * 14;
+  const approach = t > n.landAt && flat;
+  const turn = approach ? 0 : 0.34 * sin(t * 0.4 + n.phase);
+  n.angle += dt * turn;
+  const target = approach ? h : max(h, ahead, 0) + 10 + 3 * sin(t * 0.4);
+  n.lift = mix(
+    n.lift || 0,
+    max(-4, min(9, (target - p.y) * 1.6 - 0.42)),
+    1 - Math.exp(-dt * 3),
+  );
+  p.set(u, max(h + 0.03, p.y + n.lift * dt), v);
+  g.rotation.set(Math.atan2(n.lift, 10), n.angle, turn * 0.85, "YXZ");
+  g.children[1].rotation.z = 0.04 * sin(t * 2);
+  if (!approach || p.y > h + 0.28) return;
+  const c = landingTile;
+  const k = province(u, v);
+  const body = g.children[0].clone();
+  body.position.set(u, h, v);
+  body.rotation.y = n.angle + PI;
+  body.material = regionalCloth(k, walkingPassenger);
+  scene.add(body);
+  c.actors.push({
+    body,
+    x: u,
+    y: h,
+    z: v,
+    ox: u,
+    oz: v,
+    region: k,
+    name: "Wayfarer",
+    role: "Courier",
+    courier: true,
+    id: c.a + "," + c.b + ":courier",
+    phase: n.phase,
+  });
+  g.visible = n.ready = false;
+  n.delay = t + 44;
 }

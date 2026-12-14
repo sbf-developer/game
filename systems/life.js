@@ -68,31 +68,67 @@ function animalFrame(o, c, dt) {
     arc = 4 * f * (1 - f);
   o.pose.x += dt * min(13, 4.35 * speed);
   o.pose.y = mix(o.pose.y, min(1.45, speed * 1.12), 1 - Math.exp(-dt * 10));
-  const grade =
-    ground(o.x + 0.39 * sin(m.rotation.y), o.z + 0.39 * cos(m.rotation.y)) -
-    o.y;
-  m.rotation.order = "YXZ";
-  m.rotation.x = mix(
-    m.rotation.x,
-    max(-0.34, min(0.34, -grade * 1.6)) + (f - 0.5) * arc * 0.79,
-    1 - Math.exp(-dt * 11),
-  );
-  const crossSlope =
-    ground(o.x + 0.25 * cos(m.rotation.y), o.z - 0.25 * sin(m.rotation.y)) -
-    o.y;
-  m.rotation.z = mix(
-    m.rotation.z,
-    max(-0.19, min(0.19, crossSlope * 2.3)) * (1 - arc),
-    1 - Math.exp(-dt * 6),
-  );
   const compression = max(0, 1 - abs(t - (o.leap ?? -1) - 0.61) / 0.09);
-  m.position.set(
-    o.x,
-    o.y + arc * (stag ? 0.74 : 0.46) - compression * 0.045,
-    o.z,
-  );
+  m.position.set(o.x, o.y, o.z);
+  terrainStance(m, 0.485, stag ? 0.145 : 0.174, dt, arc, o.pose);
+  m.position.y += arc * (stag ? 0.74 : 0.46) - compression * 0.025;
 }
 
+// Fit the body to the support plane, then sample the rotated hoof positions.
+// Keep simulation height independent of visual clearance and stride.
+const hoofPoint = new T.Vector3();
+function terrainStance(m, length, width, dt, arc = 0, pose = null) {
+  const { x: u, y: h, z: v } = m.position,
+    a = m.rotation.y,
+    s = sin(a),
+    c = cos(a);
+  const slope =
+    (ground(u + s * length, v + c * length) -
+      ground(u - s * length, v - c * length)) /
+    (2 * length);
+  const cross =
+    (ground(u + c * width, v - s * width) -
+      ground(u - c * width, v + s * width)) /
+    (2 * width);
+  const blend = 1 - Math.exp(-dt * 17);
+  m.rotation.order = "YXZ";
+  m.rotation.x = mix(m.rotation.x, -Math.atan(slope) + arc * 0.23, blend);
+  m.rotation.z = mix(
+    m.rotation.z,
+    Math.atan(cross / Math.hypot(1, slope)) * (1 - arc),
+    blend,
+  );
+  let raise = -0.08;
+  for (let i = 0; i < 5; i++) {
+    const p = hoofPoint;
+    if (i === 4) p.set(0, length * 1.35, length * 2.35);
+    else if (pose) {
+      // Match the diagonal stride and gallop blend in animatedMaterial.
+      const speed = pose.y,
+        gallop = smooth(max(0, min(1, (speed - 0.86) / 0.56)));
+      const phase =
+        pose.x +
+        (i >= 2 ? mix(1.68, 3.04, gallop) : 0) +
+        (i % 2 ? 0 : mix(PI, 0.82, gallop));
+      p.set(
+        i % 2 ? width : -width,
+        0.078 * max(0, cos(phase)) * speed,
+        (i < 2 ? length : -length) + 0.024 + sin(phase) * 0.184 * speed,
+      );
+    } else {
+      const leg = m.children[2 + i],
+        shin = leg.children[0];
+      p.set(0, -0.615, 0.069)
+        .applyQuaternion(shin.quaternion)
+        .add(shin.position)
+        .applyQuaternion(leg.quaternion)
+        .add(leg.position);
+    }
+    p.applyQuaternion(m.quaternion);
+    raise = max(raise, ground(u + p.x, v + p.z) - p.y - h);
+  }
+  m.position.y += raise;
+}
 // Reach the doorstep before turning in. Let players sharing the doorway
 // finish crossing before closing a door opened by its resident.
 function visitHouse(o, dt) {

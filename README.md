@@ -173,3 +173,11 @@ The woodland atlas supplies grass, flowering plants, oak foliage and spruce boug
 The systems folder separates orbital navigation, streamed districts, state simulation, trade and visual effects. Horses are in riding.js, spaceflight in cosmos.js and landing zones in beyond.js. World generation is in world.js, waters.js and scenery.js. Character design, wildlife and flight are in journey.js. Construction is in craft.js. Movement and equipment are in game.js and adventure.js. Regions, the atlas, settlements, interiors, sailing, fire and time are in realms.js.
 
 For browser regression checks, load the game, start a session, and run tests/adventure.js followed by tests/smoke.js with Playwright page.evaluate. Run tests/realms.js, tests/orbit.js, tests/systems.js, tests/flight.js, tests/journey.js, tests/places.js, tests/portraits.js and tests/woodland.js each in a fresh session. Tests change game state. Three.js r160 is bundled under MIT. See THREE-LICENSE.
+
+### Sky riders and pilgrim roads
+
+While gliding, come within about five metres of a dragon and press **E** to ride. Use the usual flight controls. **E** or **G** returns you to the glider. The first dragon circles near you after around half a minute outdoors. Later sightings are several minutes apart.
+
+Look for the paired spires of a Dawn cathedral or the towers of a Hill monastery. Walk to the altar and press **E** at the hatch. Follow the torchlit passage to the far end to emerge in a nearby building, or press **E** to turn back.
+
+Nearby residents meet, visit buildings and vary their routines by time of day. Farmers can add provisions to local stocks and shoppers can buy them. Glider pilots look for landing sites and continue as couriers.

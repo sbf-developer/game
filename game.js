@@ -404,6 +404,9 @@ onkeydown = (e) => {
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
+  if (k === "KeyE" && (wyrm.riding || dragonNear())) return rideDragon();
+  if (wyrm.riding && k === "KeyG") return rideDragon();
+  if (wyrm.riding && ["KeyO", "KeyF"].includes(k)) return;
   if (k === "KeyE" && deckAction(true)) return;
   if (k === "KeyE" && nearbySkiff()) return board();
   if (helm.active && k !== "KeyV" && k !== "Escape") return;
@@ -419,7 +422,8 @@ onkeydown = (e) => {
   if (k === "Space" && sideWindow()) return vault();
   if (k === "KeyZ") return eat();
   if (k === "KeyT" && shelter) return rest();
-  if (k === "KeyE" && shelter?.name === "Sun chapel") {
+  if (k === "KeyE" && sacred(shelter?.name)) {
+    if (z < shelter.z - 0.32) return descendCrypt();
     energy = 100;
     return say("Sun blessing · Health restored");
   }
@@ -698,7 +702,8 @@ function wildlife(c, dt) {
         o.body.position.set(o.x, o.y, o.z);
         continue;
       }
-      if (visitHouse(o, dt)) continue;
+      o.body.rotation.x = 0;
+      if (routine(o, c, dt)) continue;
       residentPatrol(o, c);
       if (!o.next || t >= o.next) {
         o.next = t + 4 + Math.random() * 6;
@@ -709,17 +714,26 @@ function wildlife(c, dt) {
         dz = o.goalZ - o.z,
         d = hypot(dx, dz);
       if (d > 0.15) {
-        let u = o.x + (dx / d) * dt,
-          v = o.z + (dz / d) * dt;
-        if (
-          ground(u, v) > 0.18 &&
-          !c.objects.some((m) => m.r && hypot(m.x - u, m.z - v) < m.r + 0.27)
-        ) {
+        // Slide around stalls and trunks, keeping the chosen side at corners.
+        const heading = Math.atan2(dx, dz),
+          side = o.phase < PI ? 1 : -1;
+        for (const offset of [0, 0.82, -0.82, 1.56, -1.56]) {
+          const a = heading + side * offset,
+            u = o.x + sin(a) * dt,
+            v = o.z + cos(a) * dt;
+          if (
+            c.objects.some(
+              (m) => m.r && !m.gone && hypot(m.x - u, m.z - v) < m.r + 0.27,
+            ) ||
+            ground(u, v) <= 0.18
+          )
+            continue;
+          faceTraveller(o, u - o.x, v - o.z, dt);
           o.x = u;
           o.z = v;
           o.body.material = cloth[o.region];
+          break;
         }
-        faceTraveller(o, dx, dz, dt);
       }
       o.y = ground(o.x, o.z);
       o.body.position.set(o.x, o.y, o.z);
@@ -832,6 +846,7 @@ function frame(now) {
         y < o.deck + 2.7
       )
         shelter = o;
+  hymn();
   if (active) metabolism(dt);
   traffic(dt);
   burn(dt);
@@ -844,6 +859,7 @@ function frame(now) {
   if (!glide) rollAngle = 0;
   rideFrame(dt);
   cameraView(local, dt);
+  dragonFrame(dt);
   wristLine.show();
   contacts(local);
   windFrame(local);
@@ -960,8 +976,11 @@ function frame(now) {
     if (glide && y >= 145) hint.textContent = "O  Orbit";
     else if (glide) hint.textContent = "";
     if (shopInterior()) hint.textContent = shelter.name + " · I Trade";
-    if (shelter?.name === "Sun chapel")
-      hint.textContent = "E · Receive blessing";
+    if (sacred(shelter?.name))
+      hint.textContent =
+        z < shelter.z - 0.32
+          ? "E · Lift the crypt hatch"
+          : "E · Receive blessing";
     if (shelter?.name === "Royal library")
       hint.textContent = "E · Read chronicles";
     if (near?.name === "Wind spire" && !glide)
@@ -1013,6 +1032,8 @@ function frame(now) {
       ":" +
       String(floor((hours % 1) * 60)).padStart(2, "0");
   }
+  if (wyrm.riding) hint.textContent = "E · Return to glider";
+  else if (dragonNear()) hint.textContent = "E · Mount dragon";
   if (ascend) flightHUD();
   updateLight();
   renderer.render(scene, cam);

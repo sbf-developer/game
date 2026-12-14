@@ -231,7 +231,7 @@ function chunk(a, b) {
           [15, 9],
           [24, 18],
         ];
-    if (capital && (a !== 0 || b !== -1)) {
+    if (capital) {
       sites.push([5, 6], [14, 5], [24, 6]);
     } else if (rural)
       sites = [
@@ -268,6 +268,12 @@ function chunk(a, b) {
       if (capital && v <= 6)
         name =
           u === 5 ? "Cloth market" : u === 14 ? "Royal library" : "Sun chapel";
+      if (name === "Sun chapel")
+        name = capital
+          ? "Dawn cathedral"
+          : hash(x, z) < 0.51
+            ? "Hill monastery"
+            : name;
       const masonryStart = pos.length;
       if (keep) citadel(x, y, z, k);
       else drawHouse(x, deck(x, z), z, name, k);
@@ -426,7 +432,7 @@ function chunk(a, b) {
   land.castShadow = land.receiveShadow = true;
   scene.add(land);
   let actors = [];
-  function spawn(name, x, z) {
+  function spawn(name, x, z, style) {
     let body =
       name === "Horse"
         ? horse(
@@ -435,7 +441,7 @@ function chunk(a, b) {
               : [0x935237, 0x523731, 0xe8ddc8][floor(hash(a, b) * 3)],
           )
         : name === "Wayfarer"
-          ? villager(1 + floor(hash(floor(x * 2), floor(z)) * 4))
+          ? villager(style || 1 + floor(hash(floor(x * 2), floor(z)) * 4))
           : creature(name);
     scene.add(body);
     actors.push({
@@ -453,8 +459,14 @@ function chunk(a, b) {
   if (full)
     for (let o of objects
       .filter((o) => o.door && !o.cave)
-      .slice(0, capital ? 3 : 1)) {
-      spawn("Wayfarer", o.x + 1, o.z + o.r + 1.6);
+      .sort((p, q) => Number(sacred(q.name)) - Number(sacred(p.name)))
+      .slice(0, capital ? 4 : 2)) {
+      spawn(
+        "Wayfarer",
+        o.x + 1,
+        o.z + o.r + 1.6,
+        o.keep ? 3 : actors.length === 1 ? 2 : undefined,
+      );
       let npc = actors.at(-1);
       npc.region = k;
       if (o.open) npc.home = o;
@@ -462,13 +474,21 @@ function chunk(a, b) {
       npc.body.material = regionalCloth(k, npc.body.material);
       dressResident(
         npc,
-        rural
-          ? "Farmer"
-          : o.keep
-            ? "Princess"
-            : ["Wizard", "Dwarf", "Beggar"][floor(hash(o.x + 83, o.z) * 3)],
+        sacred(o.name)
+          ? "Monk"
+          : rural
+            ? "Farmer"
+            : o.keep
+              ? "Princess"
+              : ["Wizard", "Dwarf", "Beggar"][floor(hash(o.x + 83, o.z) * 3)],
       );
     }
+  if (rural && actors.length === 2) {
+    // Both residents of a farm share an evening meeting point.
+    actors[0].kin = actors[1];
+    actors[1].kin = actors[0];
+    actors[0].familyHome = actors[1].familyHome = actors[0].home;
+  }
   if (capital && objects.some((o) => o.keep)) {
     for (let i = -1; i <= 1; i++) {
       const u = X + 16 + i * 1.35,

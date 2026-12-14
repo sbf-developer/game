@@ -569,7 +569,8 @@ function spaceFrame(dt) {
     let direction = b.at.clone().sub(pilot),
       distance = direction.length();
     // Compress depth only for rendering. Preserve each apparent angular radius.
-    let range = 90 + 240 * Math.log10(1 + distance / b.r);
+    // Keep the near limb behind the chase rig, preserving angular size.
+    let range = orbitalRange(distance, b.r);
     b.m.position.copy(direction.normalize()).multiplyScalar(range);
     b.m.scale.setScalar((range * b.r) / distance);
     b.m.visible = distance / b.r < 4500;
@@ -615,4 +616,9 @@ function spaceFrame(dt) {
   beacon.style.top = 50 - 50 * target.y + "%";
   if (ascend) flightHUD();
   renderer.render(cosmos, lens);
+}
+
+function orbitalRange(distance, radius) {
+  const gap = Math.max(0.001, 1 - radius / distance);
+  return Math.max(90 + 240 * Math.log10(1 + distance / radius), 10 / gap);
 }

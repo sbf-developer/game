@@ -291,7 +291,7 @@ function bodyMotion(dt, run) {
   if (mounted) {
     hero.rotation.x = saddlePitch * 0.64;
     hero.rotation.z = saddleLean * 0.83;
-    hero.position.y += horseSeat;
+    hero.position.y += horseSeat + mounted.body.position.y - y;
     body.rotation.x -= 0.21 * horseTuck;
     for (const i of [0, 2]) {
       limbs[i].rotation.x += 0.12 * horseTuck;

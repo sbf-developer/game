@@ -45,6 +45,7 @@ const wristLine = (() => {
     if (
       !active ||
       pulling ||
+      wyrm.riding ||
       realm !== "home" ||
       inside ||
       ascend ||

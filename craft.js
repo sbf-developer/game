@@ -311,7 +311,7 @@ function drawHouse(u, w, v, name, k) {
         (i - 2) * 0.072,
         0,
       );
-  } else if (name === "Sun chapel") {
+  } else if (sacred(name)) {
     for (let s of [-1, 1])
       for (let i = 0; i < 3; i++) {
         box(s * 0.89, 0.35, i * 0.72 - 0.5, 0.88, 0.13, 0.33, wood);
@@ -323,6 +323,7 @@ function drawHouse(u, w, v, name, k) {
       oval(s * 0.45, 1.2, -1.4, 0.04, 0.09, 0.04, 0xffb141);
     }
     let h = k === 2 ? 5.16 : k === 3 ? 3.65 : 3.98;
+    bellTowers(name, h);
     box(0, h, 0, 0.79, 1.14, 0.79, 0xdbbe90);
     ring(0, h + 1.14, 0, 0.88, 1.91, 0.01, 0x263954, 8);
     oval(0, h + 3.06, 0, 0.13, 0.13, 0.13, 0xedbe5a);

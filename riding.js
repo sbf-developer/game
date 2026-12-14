@@ -145,6 +145,7 @@ function graze(o, dt) {
   }
   o.body.position.set(o.x, o.y, o.z);
   canter(o.body, t * 4, moving ? 0.54 : 0);
+  terrainStance(o.body, 0.66, 0.23, dt);
 }
 function saddle(o) {
   if (glide || swim || carried || sailing || climb) return;
@@ -185,6 +186,7 @@ function dismount() {
   parked.y = ground(x, z);
   parked.body.position.set(x, parked.y, z);
   canter(parked.body, 0, 0);
+  terrainStance(parked.body, 0.66, 0.23, 1);
   for (let side of [1, -1]) {
     let u = x + side * cos(yaw),
       v = z - side * sin(yaw);
@@ -242,6 +244,7 @@ function rideFrame(dt) {
       horseTuck,
     );
   }
+  if (!airborne) terrainStance(m, 0.66, 0.23, 1);
 }
 let horseSpeed = 0,
   saddlePitch = 0,

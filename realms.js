@@ -375,6 +375,12 @@ function rebuild() {
     room.remove(roomMesh);
     roomMesh.geometry.dispose();
   }
+  if (inside.crypt) {
+    vaultGallery();
+    roomMesh = mesh();
+    room.add(roomMesh);
+    return;
+  }
   if (inside.cave) {
     crystalRoom();
     roomMesh = mesh();
@@ -526,7 +532,12 @@ function roomFrame(dt) {
     s = +!!keys.KeyD - !!keys.KeyA;
   let u = roomX + 3.4 * dt * (s * cos(yaw) - f * sin(yaw)),
     v = roomZ - 3.4 * dt * (f * cos(yaw) + s * sin(yaw));
-  if (inside.mine) {
+  if (inside.crypt) {
+    if (v < -25) return cryptExit();
+    if (v > 4.1) return leave();
+    if (abs(u) < 1.17) roomX = u;
+    roomZ = v;
+  } else if (inside.mine) {
     let open = true;
     for (let a of [-0.54, 0.54])
       for (let b of [-0.54, 0.54])
@@ -575,6 +586,8 @@ function roomFrame(dt) {
       (abs(roomX) > 6.7 && abs(roomZ + 1.23) < 1.3
         ? "Space · Leap through window"
         : "");
+  if (inside.crypt)
+    hint.textContent = "Walk through to " + inside.outlet.name + " · E Return";
   renderer.render(room, eye);
 }
 function construct(kind) {
@@ -1009,6 +1022,9 @@ function traffic(dt) {
           g.position.set(u, air ? max(ground(u, v), 0) + 16 : 0, v);
           npc.ready = true;
           npc.angle = a;
+          npc.phase = a;
+          npc.landAt = 0;
+          npc.lift = 0;
           g.visible = true;
           break;
         }
@@ -1016,7 +1032,7 @@ function traffic(dt) {
       if (!npc.ready) continue;
     }
     let a = npc.angle,
-      l = dt * (air ? 7 : 2.6),
+      l = dt * (air ? (npc.landAt && t > npc.landAt ? 2.8 : 7) : 2.6),
       u = g.position.x - sin(a) * l,
       v = g.position.z - cos(a) * l,
       w = ground(u, v);
@@ -1034,17 +1050,12 @@ function traffic(dt) {
       npc.angle += dt * 2;
       continue;
     }
-    if (air) npc.angle += sin(t * 0.19) * dt * 0.32;
-    g.position.set(
-      u,
-      air
-        ? max(w + 5, mix(g.position.y, 16 + sin(t * 0.3) * 4, dt))
-        : sin(t * 2 + a) * 0.07,
-      v,
-    );
+    if (air) {
+      pilotMotion(npc, dt, u, v);
+      continue;
+    }
+    g.position.set(u, sin(t * 2 + a) * 0.07, v);
     g.rotation.y = npc.angle;
-    g.children[1].rotation.z = air
-      ? 0.26 * sin(t * 0.74 + a)
-      : 0.053 * sin(t * 1.7 + a);
+    g.children[1].rotation.z = 0.053 * sin(t * 1.7 + a);
   }
 }
