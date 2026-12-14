@@ -1,6 +1,7 @@
 // Costumes share geometry across streamed towns.
 const costumes = new Map();
 const greetings = {
+  Clansfolk: "The fire belongs to everyone who keeps it burning.",
   Monk: "Beyond the altar, the old road still runs beneath the hills.",
   Courier: "I came over the ridge on the morning wind.",
   Farmer: "The granary is full. Let the rain come.",
@@ -16,7 +17,10 @@ function dressResident(o, role) {
   if (!costumes.has(role)) {
     const gold = 0xf2bc59,
       metal = 0x65768a;
-    if (role === "Monk") {
+    if (role === "Clansfolk") {
+      ring(0, 1.16, 0, 0.4, 0.24, 0.18, 0x613720, 12, 0.76);
+      round(0, 1.32, -0.21, 0.061, 0.063, 0.029, 0xe68c47);
+    } else if (role === "Monk") {
       ring(0, 0.12, 0, 0.32, 1.14, 0.24, 0x684431, 14, 0.86);
       ring(0, 1.23, 0, 0.36, 0.19, 0.167, 0x503225, 14, 0.81);
       ring(0, 0.91, 0, 0.27, 0.034, 0.27, 0xd4b478, 12, 0.87);
@@ -71,14 +75,27 @@ function dressResident(o, role) {
 }
 function residentPatrol(o, c) {
   if (o.role !== "Knight") return;
+  const realmId = administration(o.region).id;
+  if (o.loyalty !== realmId) {
+    o.loyalty = realmId;
+    regionalCloth(realmId, o.body.material);
+    const tie = ties.get(o.id);
+    if (tie && tie.region !== realmId) {
+      tie.region = realmId;
+      tie.pledge = false;
+    }
+  }
+  if (!o.onDuty) return;
   // Fall back to independent wander during breaks or disturbances.
   if (
     (t + c.a * 31 + c.b * 17 + 1000) % 32 > 24 ||
     c.actors.some((a) => a.hostile > t)
   )
     return;
-  o.goalX = o.ox + 2.6 * sin(t * 0.36);
-  o.goalZ = o.oz;
+  const leg = floor(t / 9);
+  o.goalX = o.ox + 8 * hash(c.a + leg, c.b + 7) - 4;
+  o.goalZ = o.oz + 4 * hash(c.a - 42, c.b + leg) - 1.4;
+  o.plan = "Guard patrol";
   o.next = t + 0.12;
   const d = hypot(x - o.x, y - o.y, z - o.z);
   if (
@@ -95,7 +112,23 @@ function residentPatrol(o, c) {
 // Plans advance with the world clock. A shared pause lets two walkers
 // actually meet before either moves on to their next errand.
 function routine(o, c, dt) {
-  if (o.role === "Knight") return false;
+  o.interest ??= [
+    "Wild iris",
+    "Market",
+    "Berry bush",
+    "Silver fir",
+    "Sun chapel",
+    "Royal library",
+  ][floor(hash(o.ox - 91, o.oz) * 6)];
+  if (o.role === "Knight") {
+    o.onDuty =
+      !!conflict(o.region) ||
+      (hours > 6 && hours < 18 && hash(o.ox * 10, day + o.oz) > 0.21);
+    if (o.onDuty && !o.visit) {
+      o.plan = null;
+      return false;
+    }
+  }
   if (o.peer) {
     const p = o.peer;
     if (t < o.chatEnd && !p.down && !p.gone && !(p.hostile > t)) {
@@ -146,6 +179,7 @@ function routine(o, c, dt) {
         [o, p],
       ]) {
         a.peer = b;
+        a.companion = b.id;
         a.chatEnd = t + (a.kin === b ? 6.5 : 3.4);
         a.socialAt = t + 24;
         a.familiar = (a.familiar || 0) + 1;
@@ -200,6 +234,12 @@ function routine(o, c, dt) {
       } else o.goalX += Math.random() * 5 - 2.5;
     }
   }
+  if (o.plan === "Stroll" && o.outing !== o.next) {
+    o.outing = o.next;
+    personalPlan(o, c);
+  }
+  if (o.plan === "At the fire")
+    faceTraveller(o, o.hearth.x - o.x, o.hearth.z - o.z, dt);
   if (hypot(o.x - o.goalX, o.z - o.goalZ) < 0.24) {
     if (!o.completed) {
       const supply = administration(o.region).stock;

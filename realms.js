@@ -205,12 +205,12 @@ function cycle(dt) {
     scene.fog.color.copy(nightFog).lerp(daylightColor.set(0xb5d6e8), level);
   seasonTint.value = [0, 0.18, 0.72, 1][day % 4];
 }
-function rest() {
+function rest(targetHour = 7) {
   energy = 100;
-  if (hours >= 7) day++;
-  hours = 7;
+  if (hours >= targetHour) day++;
+  hours = targetHour;
   cycle(0);
-  say("Morning · " + seasons[day % 4]);
+  say((targetHour === 7 ? "Morning · " : "Evening · ") + seasons[day % 4]);
 }
 const atlas = document.getElementById("atlas"),
   ctx = atlas.getContext("2d"),
@@ -272,6 +272,8 @@ function chart() {
   }
   for (let o of places.values()) marker(o, o.keep ? "♜" : o.cave ? "◆" : "⌂");
   for (let o of builds) marker(o, o.mine ? "◆" : "⌂");
+  if (campsite) marker(campsite, "▲");
+  trackMark(c, s / 8, 358, 203);
   c.rotate(-yaw);
   c.fillStyle = "#ffae54";
   c.strokeStyle = "#212731";
@@ -299,6 +301,18 @@ function chart() {
     26,
     537,
   );
+  if (followed) {
+    c.fillStyle = "#ffcced";
+    c.fillText(
+      followed.name +
+        " · " +
+        (locateFriend(followed) ? "" : "Last seen · ") +
+        Math.round(hypot(followed.x - x, followed.z - z)) +
+        " m",
+      26,
+      489,
+    );
+  }
   c.textAlign = "right";
   c.fillText(
     "N ↑     " + Math.round(x) + " E   " + Math.round(-z) + " N",
@@ -769,6 +783,8 @@ function burn(dt) {
   }
 }
 function talk(o) {
+  if (o.hostile > t) return say("They refuse to speak.");
+  const relation = remember(o);
   if (bag.Herbs && !transactions.has(o.id) && !(o.offer > t)) {
     o.offer = t + 7;
     o.wait = t + 7;
@@ -791,7 +807,17 @@ function talk(o) {
       return say("A traveller shares a meal · +1 provisions");
     }
   }
-  if (o.role) return say(o.role + " · " + greetings[o.role]);
+  if (relation.trust >= 3)
+    return say(
+      relation.name +
+        " · " +
+        (relation.partner
+          ? "I missed you, my love."
+          : relation.pledge
+            ? "Our house stands with you."
+            : "Good to see you again, friend."),
+    );
+  if (o.role) return say(relation.name + " · " + greetings[o.role]);
   say(
     [
       "“Bring a flower and I’ll trade for timber.”",
@@ -943,7 +969,13 @@ function sail(dt) {
   let turn = dt * 1.55 * (+!!keys.KeyA - !!keys.KeyD);
   boatHeading += turn;
   yaw += turn;
-  const target = keys.KeyS ? -4 : keys.KeyW ? 11 : 0;
+  const target = keys.KeyS
+    ? -4
+    : keys.KeyW
+      ? commanded.userData.row
+        ? 4.6 + 0.7 * sin(t * 3.1)
+        : 11 * sailDrive(boatHeading)
+      : 0;
   skiffSpeed = mix(
     skiffSpeed,
     target,
@@ -1032,7 +1064,15 @@ function traffic(dt) {
       if (!npc.ready) continue;
     }
     let a = npc.angle,
-      l = dt * (air ? (npc.landAt && t > npc.landAt ? 2.8 : 7) : 2.6),
+      l =
+        dt *
+        (air
+          ? npc.landAt && t > npc.landAt
+            ? 2.8
+            : 7
+          : npc.row
+            ? 1.85 + 0.5 * sin(t * 3.1)
+            : 2.6 * sailDrive(a)),
       u = g.position.x - sin(a) * l,
       v = g.position.z - cos(a) * l,
       w = ground(u, v);
@@ -1046,7 +1086,7 @@ function traffic(dt) {
     }
     if (!air && w > -0.38) {
       g.rotation.y = a;
-      if (t > (npc.returnAt || 0) && findLanding(npc)) continue;
+      if (!npc.row && t > (npc.returnAt || 0) && findLanding(npc)) continue;
       npc.angle += dt * 2;
       continue;
     }

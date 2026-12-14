@@ -62,6 +62,7 @@ function miniMap() {
         for (const npc of c.actors)
           if (npc.name === "Wayfarer") marker(npc.x, npc.z, "#5affce", 2.8);
       }
+    if (campsite) marker(campsite.x, campsite.z, "#ff9954", 5);
     for (const o of builds) marker(o.x, o.z, "#ffd56d", 4);
   } else {
     for (const o of skyline) marker(o.u, o.v, "#86b7bc", o.r * 1.6);
@@ -72,6 +73,7 @@ function miniMap() {
   }
   dial.save();
   dial.translate(100, 100);
+  trackMark(dial, 2, 87, 87);
   dial.rotate(-yaw);
   dial.beginPath();
   dial.moveTo(0, -16);
@@ -138,8 +140,7 @@ belt.onclick = (e) => {
   else if (!carried) {
     tool = Number(b.dataset.slot);
     if (!tool && realm === "home") {
-      journal();
-      book.hidden = !book.hidden;
+      toggleJournal();
     }
   }
 };

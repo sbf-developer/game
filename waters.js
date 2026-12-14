@@ -26,6 +26,7 @@ function sculpt(u, v, h) {
       smooth(min(1, max(0, (noise(u + 951, v, 245) - 0.56) * 3.2)));
   if (h < -4) h -= min(82, (-h - 4) ** 2 * 0.81);
   let [a, b] = basin(u, v);
+  if (remote) h = mix(h, highlands(u, v, h, a, b), remote);
   if (abs(a) > 39 || b > 42 || b < -148) return h;
   let d = hypot(a * 0.88, b),
     channel = abs(a - 6 * sin((b + 12) * 0.11) - 2 * sin((b + 12) * 0.31));
@@ -55,6 +56,8 @@ function sculpt(u, v, h) {
 }
 function waterName() {
   let [u, v] = basin(x, z);
+  if (hypot(x, z) > 280 && hypot((u - 57) * 0.88, v + 8) < 18)
+    return "Reed Lake";
   return hypot(0.88 * u, v) < 23
     ? "Mirror Lake"
     : v < 0 && v > -148 && abs(u - 6 * sin((v + 12) * 0.11)) < 9
@@ -221,6 +224,12 @@ function cascade() {
         m.scale.setScalar(0.43 + sin(f * PI) * 0.83);
       }
     });
+  }
+  if (foam.visible) {
+    const pulse = 1 + 0.09 * sin(t * 0.71) + 0.12 * rainAmount.value;
+    foam.scale.x = pulse;
+    for (let i = 0; i < 13; i++)
+      foam.children[i].scale.x = 1 + 0.15 * sin(t * 1.8 + i);
   }
   plankton.visible = cam.position.y < 0;
   plankton.material.uniforms.day.value = sunLevel.value;

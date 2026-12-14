@@ -226,7 +226,7 @@ function steerBrig(dt) {
     r = brig.rotation.y + change;
   helm.speed = mix(
     helm.speed,
-    keys.KeyW ? 9 : keys.KeyS ? -4 : 0,
+    keys.KeyW ? 9 * sailDrive(r) : keys.KeyS ? -4 : 0,
     1 - Math.exp(-dt * 1.65),
   );
   const u = brig.position.x - sin(r) * helm.speed * dt,

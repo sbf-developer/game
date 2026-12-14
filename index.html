@@ -58,6 +58,14 @@
     margin: 0;
     text-shadow: 0 1px 5px #112c34;
   }
+  #book {width:min(360px,88vw);box-sizing:border-box;border:1px solid #bc9964;border-radius:12px;box-shadow:0 12px 50px #06152180;z-index:8}
+  .ties {border-bottom:1px solid #897654;margin-bottom:16px;padding-bottom:12px}
+  .ties summary{cursor:pointer;color:#f2c77f;margin-top:8px}
+  .ties h3{font:24px Georgia;color:#ffdfa3;margin:0 0 8px}
+  .ties div{border-top:1px solid #ffffff26;padding:9px 0}
+  .ties small{display:block;text-transform:none;letter-spacing:normal;color:#c2d6d4;font:12px/1.6 system-ui}
+  .ties button{display:inline-block;background:#315353;color:#ffe5b6;padding:5px 9px;margin:3px 4px 3px 0;border-radius:5px;border:1px solid #82795e;font:14px Georgia;letter-spacing:0;text-transform:none;width:auto;height:auto}
+  .ties button:hover{background:#79542b}
   footer {
     position: absolute;
     bottom: 6%;
@@ -295,7 +303,7 @@
       Board nearby skiff · E Board ship<br />Hold F　 Wrist cable · G Glide<br />W S　 Sail · A D　 Turn<br />L　 Light
       tree or build firepit (1 timber)<br />L　 Toggle a nearby firepit<br />N　
       Build lodge (3 timber)<br />2 then R　 Open mine<br />R　 Excavate inside
-      mine<br />T　 Sleep indoors<br />J　 Supplies & journal<br />Space / C　
+      mine<br />T　 Sleep indoors<br />J　 People & supplies · U　 Tent · T Dawn / Y Dusk<br />Space / C　
       Rise / dive in flight<br />A D　 Bank · W S　 Speed<br />Z　 Eat · E　
       Gather or lift log<br />P　 Process · X　 Set down<br />K　 Free build · [
       ]　 Select part<br />R　 Rotate · Click　 Place · U　 Undo
@@ -348,5 +356,9 @@
   <script src="systems/residents.js"></script>
   <script src="systems/abbey.js"></script>
   <script src="systems/dragon.js"></script>
+  <script src="systems/bonds.js"></script>
+  <script src="systems/tides.js"></script>
+  <script src="systems/camp.js"></script>
+  <script src="systems/frontier.js"></script>
   <script src="game.js"></script>
 </body>

@@ -109,6 +109,7 @@ function journal() {
     "<hr>" +
     [...found].join("<br>") +
     (found.size >= 12 ? "<br>✦ Atlas complete" : "");
+  renderTies();
 }
 let plantID = 0,
   shelter = null;
@@ -132,6 +133,7 @@ function interact() {
   if (recordSpecies(o)) return;
   found.add(o.name);
   journal();
+  if (o.clan) return say("Ember clan · Speak to a fireside traveller");
   if (o.name === "Wind spire") return rideWind();
   if (o.name === "Horse") return saddle(o);
   if (o.down) {
@@ -231,6 +233,7 @@ function remove(m) {
   m.geometry.dispose();
 }
 function pause() {
+  book.hidden = true;
   wristLine.release();
   focusView(false);
   inspecting = false;
@@ -273,6 +276,10 @@ onmouseup = (e) => {
   }
 };
 canvas.onmousedown = (e) => {
+  if (!book.hidden) {
+    toggleJournal();
+    return;
+  }
   if (e.button === 1) {
     e.preventDefault();
     return wristLine.hook();
@@ -354,6 +361,10 @@ onkeydown = (e) => {
     keys[k] = true;
     return suitInput(k);
   }
+  if (!book.hidden) {
+    if (k === "KeyJ" || k === "Escape") toggleJournal();
+    return;
+  }
   if (k === "Tab") {
     e.preventDefault();
     if (satchel.hidden) cursorMode(!freeCursor);
@@ -417,10 +428,12 @@ onkeydown = (e) => {
     !["KeyV", "KeyJ", "KeyE", "Space", "Escape", "KeyZ"].includes(k)
   )
     return;
+  if (k === "KeyY" && campsite && shelter === campsite) return rest(19);
   if (k === "KeyY" && !mounted && !glide && !sailing && !falling)
     return propAction();
   if (k === "Space" && sideWindow()) return vault();
   if (k === "KeyZ") return eat();
+  if (k === "KeyU" && !design) return pitchCamp();
   if (k === "KeyT" && shelter) return rest();
   if (k === "KeyE" && sacred(shelter?.name)) {
     if (z < shelter.z - 0.32) return descendCrypt();
@@ -477,8 +490,7 @@ onkeydown = (e) => {
   if (k === "KeyE") interact();
 
   if (k === "KeyJ") {
-    journal();
-    book.hidden = !book.hidden;
+    toggleJournal();
   }
   if (k === "KeyV") cycleView();
   if (k === "KeyG") {
@@ -617,6 +629,8 @@ function move(dt, local) {
   }
   if (shipWall(u, z) || skiffWall(u, z)) u = x;
   if (shipWall(u, v) || skiffWall(u, v)) v = z;
+  if (tentWall(u, z)) u = x;
+  if (tentWall(u, v)) v = z;
   if (solidPiece(u, z)) u = x;
   if (solidPiece(u, v)) v = z;
   if (abs(u - x) < 0.00001) travelX = 0;
@@ -696,7 +710,7 @@ function wildlife(c, dt) {
       continue;
     }
     if (o.name === "Wayfarer") {
-      o.body.material = restingCloth(o.region);
+      o.body.material = restingCloth(o.loyalty ?? o.region);
       if (o.wait > t || (!glide && hypot(x - o.x, y - o.y, z - o.z) < 2.95)) {
         faceTraveller(o, x - o.x, z - o.z, dt);
         o.body.position.set(o.x, o.y, o.z);
@@ -731,7 +745,7 @@ function wildlife(c, dt) {
           faceTraveller(o, u - o.x, v - o.z, dt);
           o.x = u;
           o.z = v;
-          o.body.material = cloth[o.region];
+          o.body.material = cloth[o.loyalty ?? o.region];
           break;
         }
       }
@@ -774,7 +788,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  if (!satchel.hidden) {
+  if (!satchel.hidden || !book.hidden) {
     requestAnimationFrame(frame);
     return;
   }
@@ -846,9 +860,11 @@ function frame(now) {
         y < o.deck + 2.7
       )
         shelter = o;
+  campFrame();
   hymn();
   if (active) metabolism(dt);
   traffic(dt);
+  tideFrame(dt);
   burn(dt);
   for (let p of plants) {
     let scale = min(1, 0.05 + (t - p.born) * 0.18);
@@ -869,6 +885,7 @@ function frame(now) {
   atmosphere();
   meadowFrame();
   cascade();
+  frontierFrame(local);
   sky.position.copy(cam.position);
   sea.position.set(x, 0, z);
   if (active) {
@@ -948,8 +965,10 @@ function frame(now) {
     else if (!climb && !glide && !dropped && near?.name === "Wayfarer")
       hint.textContent =
         "E Talk · " +
+        personalName(near) +
+        " · " +
         (near.role ? near.role + " · " : "") +
-        realms[near.region][0];
+        realms[near.loyalty ?? near.region][0];
     else if (!climb && !glide && !dropped && near?.door)
       hint.textContent = "E Enter " + near.name;
     else if (swim && nearbySkiff()) hint.textContent = "B · Take helm";
@@ -1001,6 +1020,8 @@ function frame(now) {
       hint.textContent = "E · Take purse";
     const shipHint = deckAction(false);
     if (shipHint && !climb) hint.textContent = shipHint;
+    if (campsite && shelter === campsite)
+      hint.textContent = "T Dawn · Y Dusk · U Pack tent";
     if (t > until) msg.textContent = "";
     north.textContent =
       ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][

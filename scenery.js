@@ -52,7 +52,7 @@ sea.material.fragmentShader =
  if(uv.x+uv.y>1.){cell+=1.;uv=1.-uv;stepDir=-1.;}
  return dot(vec3(1.-uv.x-uv.y,uv),vec3(depthAt(cell),depthAt(cell+vec2(stepDir,0.)),depthAt(cell+vec2(0.,stepDir))));
  }
- uniform float rain;uniform vec4 wake;uniform float t;varying vec3 p;
+ uniform float amplitude;uniform float rain;uniform vec4 wake;uniform float t;varying vec3 p;
 void main(){
  vec3 d=normalize(p-cameraPosition);
  vec2 q=p.xz*vec2(1.2,4.7);
@@ -65,6 +65,7 @@ void main(){
  float depth=mix(max(0.,sounding(p.xz)),9.,smoothstep(70.,106.,rangeXZ));
  float swell=sin(p.x*.85+p.z*.61+t*1.6+wave+2.6*n(p.xz*.19+t*.03))+.5*sin(p.z*1.47-t*.87);
  vec3 ripple=normalize(vec3(.13*(wave-.65),1.,.049*swell+.18*(wave-.71)));
+ ripple.xz-=amplitude*(vec2(.211,.32)*cos(.31*p.x+.47*p.z-t*1.63)+vec2(.189,-.093)*cos(.59*p.x-.29*p.z+t*1.97));
  vec2 chop=vec2(n(q*.78+t*.32),n(q.yx*1.7-t*.59))-.5;
  ripple=normalize(ripple+vec3(chop.x,0.,chop.y)*(.105+.17*rain));
  vec3 skyRay=reflect(d,ripple);

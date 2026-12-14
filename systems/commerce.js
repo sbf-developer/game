@@ -58,6 +58,9 @@ function price(i) {
       (shopInterior() && (shelter.name === "Guild armoury" ? i >= 8 : i < 4)
         ? 0.8
         : 1) *
+      ([...ties.values()].some((r) => r.pledge && r.region === shop.id)
+        ? 0.85
+        : 1) *
       scarcity *
       (conflict(shop.id) ? 1.35 : 1) *
       (1.12 - shop.wealth * 0.002),

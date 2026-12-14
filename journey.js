@@ -401,6 +401,11 @@ const resilience = {
 const remains = new Map();
 function wound(o, damage) {
   if (!o || o.gone || o.down) return;
+  const tie = ties.get(o.id);
+  if (tie) {
+    tie.trust = -2;
+    tie.pledge = tie.partner = false;
+  }
   o.hp = (o.hp ?? resilience[o.name]) - damage;
   if (o.hp > 0) {
     if (["Wayfarer", "Tiger", "Wolf"].includes(o.name)) o.hostile = t + 12;
@@ -408,6 +413,10 @@ function wound(o, damage) {
     o.escape = Math.atan2(o.x - x, o.z - z);
     say(o.name + " · " + o.hp + " / " + resilience[o.name] + " health");
     return;
+  }
+  if (tie) {
+    tie.lost = true;
+    if (followed === tie) followed = null;
   }
   o.down = true;
   o.body.material = mat;

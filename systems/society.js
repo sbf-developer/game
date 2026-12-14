@@ -113,6 +113,7 @@ let nextTurn = 15,
 function societyFrame(dt) {
   if (t >= nextTurn) {
     evolve();
+    succession();
     nextTurn = t + 15;
   }
   if (realm !== "home") return;

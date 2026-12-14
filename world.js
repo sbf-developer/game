@@ -293,6 +293,9 @@ function chunk(a, b) {
     }
   }
   if (rural) orchard(X, Z, objects, add, k);
+  const clan =
+    !objects.length && hash(a + 197, b + 315) < 0.058 && tribalSite(X, Z, add);
+  if (clan) objects.at(-1).clan = true;
   const full = objects.length > 0;
   let [du, dv] = basin(X + 7, Z + 16);
   if (du === 7 && dv === 16) {
@@ -501,8 +504,26 @@ function chunk(a, b) {
       spawn("Wayfarer", u, v);
       const guard = actors.at(-1);
       guard.region = k;
+      const relative = actors.find(
+        (p) => p.role && p.role !== "Knight" && p.home && !p.kin,
+      );
+      if (relative) {
+        guard.kin = relative;
+        relative.kin = guard;
+        guard.familyHome = relative.familyHome = relative.home;
+      }
       guard.body.material = regionalCloth(k, guard.body.material);
       dressResident(guard, "Knight");
+    }
+  }
+  if (clan) {
+    for (const sign of [-1, 1]) {
+      spawn("Wayfarer", X + 16 + 2 * sign, Z + 18, sign < 0 ? 4 : 2);
+      const o = actors.at(-1);
+      o.region = k;
+      o.hearth = objects.find((p) => p.clan);
+      o.body.material = regionalCloth(k, o.body.material);
+      dressResident(o, "Clansfolk");
     }
   }
   if (a === -1 && b === 0) spawn("Stag", -9, 3);

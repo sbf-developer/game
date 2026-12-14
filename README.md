@@ -181,3 +181,17 @@ While gliding, come within about five metres of a dragon and press **E** to ride
 Look for the paired spires of a Dawn cathedral or the towers of a Hill monastery. Walk to the altar and press **E** at the hatch. Follow the torchlit passage to the far end to emerge in a nearby building, or press **E** to turn back.
 
 Nearby residents meet, visit buildings and vary their routines by time of day. Farmers can add provisions to local stocks and shoppers can buy them. Glider pilots look for landing sites and continue as couriers.
+
+### People and allegiances
+
+Talk with **E**, then open **J**. Select a name to track it on the compass and **M** map. A pink diamond marks a visible resident and a gold diamond marks their last known location. Select the same name again to stop tracking.
+
+Conversations at least 12 seconds apart build trust. Share food once per game day through the journal while nearby. At three trust, friends offer daily provisions and knights can offer a regional trading discount through **Swear allegiance**. At four trust you can court a princess. Hostility breaks these ties. Contacts survive leaving and revisiting an area during the current game session. Reloading starts a fresh game.
+
+Expand **Crowns & alliances** in the journal to see rulers, occupations and wars. Contested crowns are more likely to change hands during war or poverty.
+
+### Camps and crossings
+
+Face a level clearing and press **U** outside build mode. Walk in through the opening, then press **T** for dawn or **Y** for dusk. Press **U** near your tent to pack it. The tent is reusable and marked on both maps.
+
+Board a passing rowboat with **B** while swimming nearby. Oars follow a stroke cycle, sailing speed responds to wind, and open water has larger waves than lakes. Look for an active crater near **448 E, 192 N** and a linked lake near **377 E, 328 N**.
