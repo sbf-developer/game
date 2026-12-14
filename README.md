@@ -215,3 +215,11 @@ Board a passing rowboat with **B** while swimming nearby. Oars follow a stroke c
 Look south of the starting coast (world Z above 85 in the Heartlands) in spring for flowering cherry groves. On Balanced or High, look near grass for insects and seed heads. Climbing broadleaf trees disturbs leaves outside winter. Lakes and river mouths have sheltered ripples while offshore swell follows the same wind as the canopy.
 
 During a regional war, two squadrons can appear in sufficiently deep, open water nearby. Treasury levels determine escort numbers. These are ambient encounters with solid hulls and visible damage events. The existing brig remains the boardable large ship.
+
+### Fieldwork and mining
+
+- **H** pauses the simulation and releases the cursor to scroll the guide. Close it with **H**, **Esc** or the close button.
+- At the practice crate, use **1–6** or **E** to select a watermelon, tin, bottle, pot, apple or bullseye. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
+- **I → Pickaxe** opens a mine on clear ground, including slopes. In a cave or crypt the same action opens a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
+- Each mine supports 120 connected tiles and one elevation per horizontal location. Levels are relative to the entrance. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
+- **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.

@@ -86,6 +86,7 @@ function drawPack() {
     button("KeyI", "Close ×") +
     '</header><main><div class="items">' +
     tiles +
+    '<button data-pick="true"><svg viewBox="0 0 64 64"><path d="M12 56L41 17" stroke="#ba8048" stroke-width="6"/><path d="M11 9Q47 0 57 43L35 20Z" fill="#aec6cc"/></svg><span>Pickaxe</span><em>Use</em></button>' +
     '</div><div class="detail">' +
     icon(i) +
     "<strong>" +
@@ -125,11 +126,18 @@ function drawPack() {
       (shop
         ? "Select an item to buy or sell"
         : "Select an item · Trade near a merchant")) +
-    "　·　I Close</p>";
+    "　·　I Close<br />" +
+    mineLabel() +
+    "</p>";
 }
 satchel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.dataset.pick) {
+    closePack();
+    workPick();
+    return;
+  }
   if (button.dataset.key) packKey(button.dataset.key);
   else {
     selection = Number(button.dataset.index);

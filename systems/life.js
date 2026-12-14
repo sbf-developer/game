@@ -1,5 +1,41 @@
 // Behaviour state belongs to streamed actors. Only nearby animals receive
 // a private pose uniform. Their mesh and shader program stay shared.
+// Inspect adjacent tiles too. Only people can change latch state.
+function animalWall(u, v, r = 0.24) {
+  function intersects(p) {
+    if (
+      p.gone ||
+      !(p.open || p.door || p.keep) ||
+      abs(p.x - u) > 8 ||
+      abs(p.z - v) > 8
+    )
+      return false;
+    if (!p.open)
+      return (
+        abs(p.x - u) < (p.keep ? 5.6 : 2.5) &&
+        abs(p.z - v) < (p.keep ? 5.6 : 2.5)
+      );
+    if (
+      !p.unlatched &&
+      abs(p.x - u) < (p.hall?.width ?? 2.05) + r &&
+      v - p.z < 2.1 + r &&
+      v - p.z > -(p.hall?.back ?? 2.05) - r
+    )
+      return true;
+    return (
+      blocked(u + r, v, p) ||
+      blocked(u - r, v, p) ||
+      blocked(u, v + r, p) ||
+      blocked(u, v - r, p) ||
+      blocked(u, v, p)
+    );
+  }
+  if (builds.some(intersects)) return true;
+  for (let i = floor((u - 8) / 32); i <= floor((u + 8) / 32); i++)
+    for (let j = floor((v - 8) / 32); j <= floor((v + 8) / 32); j++)
+      if (chunks.get(i + "," + j)?.objects.some(intersects)) return true;
+  return false;
+}
 function animalFrame(o, c, dt) {
   const stag = o.name === "Stag" || uplandGame.includes(o.name),
     m = o.body;
@@ -55,9 +91,11 @@ function animalFrame(o, c, dt) {
       h > 0.12 &&
       abs(h - o.y) < 0.62 &&
       benchTop(u, v) < h + 0.24 &&
+      !animalWall(u, v) &&
       !c.objects.some(
         (p) =>
           p.r &&
+          !p.open &&
           !p.gone &&
           hypot(u - p.x, v - p.z) < p.r + 0.34 &&
           hypot(u - p.x, v - p.z) <= hypot(o.x - p.x, o.z - p.z),
@@ -77,6 +115,7 @@ function animalFrame(o, c, dt) {
             Z = o.z + cos(a + delta);
           if (
             ground(X, Z) > 0.15 &&
+            !animalWall(X, Z) &&
             !c.objects.some(
               (p) =>
                 p.r &&

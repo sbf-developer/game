@@ -3,7 +3,7 @@ const fieldLife = (() => {
   const pool = new T.InstancedMesh(
     new T.SphereGeometry(1, 6, 4),
     new T.MeshLambertMaterial(),
-    720,
+    1100,
   );
   pool.frustumCulled = false;
   pool.count = 0;
@@ -11,7 +11,7 @@ const fieldLife = (() => {
   const part = new T.Object3D(),
     pigment = new T.Color();
   function draw(u, h, v, w, r, d, color, angle = 0, tilt = 0) {
-    if (pool.count >= 720) return;
+    if (pool.count >= 1100) return;
     part.position.set(u, h, v);
     part.rotation.set(0, angle, tilt, "YXZ");
     part.scale.set(w, r, d);
@@ -19,30 +19,73 @@ const fieldLife = (() => {
     pool.setMatrixAt(pool.count, part.matrix);
     pool.setColorAt(pool.count++, pigment.set(color));
   }
-  function insect(u, h, v, j) {
+  // Stable world seeds keep insects in the same patch when tiles stream.
+  function insect(u, h, v, j, fade) {
     const a = t + u * 0.31 + v * 0.17,
       spider = j % 4 === 0,
       dragon = j % 4 === 1;
     if (spider) {
-      u += 0.38 * sin(a * 1.6);
-      v += 0.23 * cos(a);
-      h = ground(u, v) + 0.044;
-      draw(u, h, v, 0.044, 0.036, 0.059, 0x522f22);
-      for (const side of [-1, 1])
+      // Alternating feet, with pauses between short scurries.
+      const clock = a * 0.54,
+        leg = floor(clock),
+        step = smooth(min(1, (clock - leg) * 1.76));
+      const point = (k) => [0.53 * sin(k * 2.35 + j), 0.58 * cos(k * 1.48 - j)];
+      const [ax, az] = point(leg),
+        [bx, bz] = point(leg + 1);
+      const angle = Math.atan2(bx - ax, bz - az),
+        C = cos(angle),
+        S = sin(angle);
+      u += mix(ax, bx, step);
+      v += mix(az, bz, step);
+      h = ground(u, v) + 0.035;
+      const body = (x, y, z, w, r, d, col) =>
+        draw(
+          u + x * C + z * S,
+          h + y,
+          v + z * C - x * S,
+          w * fade,
+          r * fade,
+          d * fade,
+          col,
+          angle,
+        );
+      body(0, 0.006, -0.032, 0.032, 0.029, 0.045, 0x38241e);
+      body(0, 0.031, -0.032, 0.01, 0.004, 0.025, 0xd39855);
+      body(0, 0, 0.026, 0.024, 0.021, 0.027, 0x22181a);
+      function segment(x1, y1, z1, x2, y2, z2) {
+        const dx = x2 - x1,
+          dz = z2 - z1,
+          dy = y2 - y1;
+        draw(
+          u + (x1 + x2) * C * 0.5 + (z1 + z2) * S * 0.5,
+          h + (y1 + y2) * 0.5,
+          v + (z1 + z2) * C * 0.5 - (x1 + x2) * S * 0.5,
+          hypot(dx, dz, dy) * 0.56 * fade,
+          0.005 * fade,
+          0.005 * fade,
+          0x302320,
+          angle - Math.atan2(dz, dx),
+          Math.atan2(dy, hypot(dx, dz)),
+        );
+      }
+      for (const side of [-1, 1]) {
+        body(0.011 * side, 0.011, 0.047, 0.005, 0.006, 0.005, 0xbfa585);
         for (let k = 0; k < 4; k++) {
-          const lift = 0.014 * sin(13 * a + k * PI + side * 1.57);
-          draw(
-            u + side * 0.062,
-            h - 0.013 + lift,
-            v + (k - 1.5) * 0.043,
-            0.061,
-            0.006,
-            0.006,
-            0x38201c,
-            side * (1.5 - k) * 0.41,
-            -side * 0.34,
+          const gait =
+            sin(step * tau * 2 + k * PI + (side * PI) / 2) * sin(PI * step);
+          const z = (k - 1.5) * 0.069 + 0.016 * gait,
+            x = side * (k === 0 || k === 3 ? 0.071 : 0.114);
+          segment(side * 0.013, 0, 0.012, x * 0.63, 0.037, z * 0.56);
+          segment(
+            x * 0.63,
+            0.037,
+            z * 0.56,
+            x,
+            -0.034 + 0.026 * max(0, gait),
+            z,
           );
         }
+      }
       return;
     }
     const phase = a * 1.3 + 0.67 * sin(a * 1.7);
@@ -50,31 +93,63 @@ const fieldLife = (() => {
     v += 0.39 * sin(phase * 2);
     h += 0.84 + 0.18 * sin(a * 3.1) + 0.08 * sin(a * 7);
     const angle = Math.atan2(0.66 * cos(phase), 0.78 * cos(phase * 2)),
-      size = dragon ? 1 : 0.42;
-    draw(
-      u,
-      h,
-      v,
-      0.023 * size,
-      0.023 * size,
-      dragon ? 0.142 : 0.022,
-      dragon ? 0x147e87 : 0x231e21,
-      angle,
-    );
+      size = (dragon ? 1 : 0.42) * fade;
+    const body = (x, y, z, w, r, d, col, tilt = 0) =>
+      draw(
+        u + size * (cos(angle) * x + sin(angle) * z),
+        h + y * size,
+        v + size * (cos(angle) * z - sin(angle) * x),
+        w * size,
+        r * size,
+        d * size,
+        col,
+        angle,
+        tilt,
+      );
+    body(0, 0, 0, 0.027, 0.025, 0.048, dragon ? 0x147e87 : 0x231e21);
+    if (dragon)
+      for (let k = 0; k < 7; k++)
+        body(
+          0,
+          0,
+          -0.05 - k * 0.022,
+          0.014 - k * 0.001,
+          0.013 - k * 0.001,
+          0.016,
+          k % 2 ? 0x29b7be : 0x124755,
+        );
     for (const side of [-1, 1]) {
-      const flap = 0.62 * sin(a * 43);
+      body(
+        side * 0.017,
+        0.004,
+        0.042,
+        0.016,
+        0.018,
+        0.018,
+        dragon ? 0x218fa2 : 0xaa462d,
+      );
       for (let k = 0; k < (dragon ? 2 : 1); k++) {
-        const span = side * size * 0.087 * cos(flap),
-          along = (k - 0.25) * 0.056;
-        draw(
-          u + cos(angle) * span + sin(angle) * along,
-          h + 0.087 * size * sin(flap),
-          v - sin(angle) * span + cos(angle) * along,
-          0.092 * size,
+        const flap = 0.56 * sin(a * 36 + k * 0.67),
+          span = side * 0.095 * cos(flap),
+          along = (k - 0.5) * 0.058;
+        body(
+          span,
+          0.095 * sin(flap),
+          along,
+          0.099,
+          0.003,
+          0.021,
+          dragon ? 0xadd7db : 0xa9bbc0,
+          side * flap,
+        );
+        body(
+          span * 1.77,
+          0.168 * sin(flap),
+          along,
+          0.012,
           0.004,
-          0.021 * size,
-          dragon ? 0x9edee3 : 0xa9bbc0,
-          angle,
+          0.009,
+          0x365364,
           side * flap,
         );
       }
@@ -86,8 +161,7 @@ const fieldLife = (() => {
     if (!pool.visible) return;
     const season = day % 4,
       wind = windPower.value;
-    let bugs = 0,
-      flowers = 0;
+    let flowers = 0;
     for (const c of local) {
       for (const o of c.objects) {
         if (
@@ -144,10 +218,13 @@ const fieldLife = (() => {
         )
           continue;
         const seed = hash(floor(u * 9), floor(v * 9));
-        if (seed < 0.19 && bugs < 8 && hours > 6 && hours < 20) {
-          insect(u, h, v, floor(seed * 100));
-          bugs++;
-        }
+        const fade = min(
+          1,
+          (10 - hypot(u - x, v - z)) / 3,
+          (hours - 6) * 2,
+          (20 - hours) * 2,
+        );
+        if (seed < 0.055 && fade > 0) insect(u, h, v, floor(seed * 1000), fade);
         if (seed < 0.78 || flowers >= 30) continue;
         flowers++;
         const lean = 0.14 * wind * sin(t * 2 - u * 0.3 - v * 0.15),

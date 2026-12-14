@@ -23,7 +23,11 @@ function threat(o, dt) {
     const speed = person ? 3.7 : 5.7;
     const u = o.x + sin(angle) * dt * speed,
       v = o.z + cos(angle) * dt * speed;
-    if (ground(u, v) > 0.04 && !obstructed(u, v, o.y + 0.6)) {
+    if (
+      ground(u, v) > 0.04 &&
+      (person || !animalWall(u, v)) &&
+      !obstructed(u, v, o.y + 0.6)
+    ) {
       o.x = u;
       o.z = v;
       o.y = ground(u, v);
@@ -198,8 +202,7 @@ function propAction() {
     if (!heldProp) return;
     delete heldProp.userData.speed;
     heldProp.rotation.set(0, 0, 0);
-    cam.add(heldProp);
-    heldProp.position.set(0.26, -0.23, -0.68);
+    carryPose();
   }
 }
 function propsFrame(dt) {

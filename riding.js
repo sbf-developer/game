@@ -136,11 +136,19 @@ function graze(o, dt) {
     let u = o.ox + 2.6 * sin(a),
       v = o.oz + 2.6 * cos(a),
       g = ground(u, v);
-    if (g > 0.5) {
-      o.x = mix(o.x, u, min(1, dt));
-      o.z = mix(o.z, v, min(1, dt));
+    const nx = mix(o.x, u, min(1, dt)),
+      nz = mix(o.z, v, min(1, dt));
+    if (g > 0.5 && !animalWall(nx, nz, 0.39)) {
+      o.x = nx;
+      o.z = nz;
       o.y = ground(o.x, o.z);
       o.body.rotation.y = Math.atan2(u - o.x, v - o.z);
+    } else {
+      moving = false;
+      if (!(o.turnAfter > t)) {
+        o.phase += PI * 0.73;
+        o.turnAfter = t + 4;
+      }
     }
   }
   o.body.position.set(o.x, o.y, o.z);

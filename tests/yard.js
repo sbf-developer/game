@@ -49,7 +49,7 @@
   }
   check(
     b.repair &&
-      b.g.position.y === max(ground(p.x, p.z), 0) &&
+      b.g.position.y === max(ground(b.g.position.x, b.g.position.z), 0) &&
       b.cloth.scale.y < 0.1,
     "collapse",
   );

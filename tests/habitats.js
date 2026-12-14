@@ -2,7 +2,13 @@
   const check = (c, msg) => {
     if (!c) throw Error(msg);
   };
-  for (const name of [...raptors, ...uplandGame, ...pelagic]) {
+  for (const name of [
+    ...raptors,
+    ...uplandGame,
+    ...pelagic,
+    "Pack camel",
+    "Frost seal",
+  ]) {
     const m = creature(name);
     check(m.geometry.attributes.position.array.every(Number.isFinite), name);
     m.position.set(x, y + 1, z - 5);

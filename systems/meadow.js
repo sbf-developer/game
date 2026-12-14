@@ -3,7 +3,7 @@
 function makeMeadow() {
   const geometry = new T.InstancedBufferGeometry();
   const positions = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 12; i++) {
     const a = i * 2.4,
       r = 0.52 * Math.sqrt(hash(i, 61)),
       u = cos(a) * r,
@@ -11,6 +11,8 @@ function makeMeadow() {
       h = 0.09 + 0.18 * hash(i, 94);
     const dx = 0.012 * cos(a + 0.7),
       dz = 0.012 * sin(a + 0.7);
+    const midX = u + v * 0.061,
+      midZ = v - u * 0.061;
     positions.push(
       u - dx,
       -0.052,
@@ -18,6 +20,24 @@ function makeMeadow() {
       u + dx,
       -0.052,
       v + dz,
+      midX - dx * 0.63,
+      h * 0.54,
+      midZ - dz * 0.63,
+      u + dx,
+      -0.052,
+      v + dz,
+      midX + dx * 0.63,
+      h * 0.54,
+      midZ + dz * 0.63,
+      midX - dx * 0.63,
+      h * 0.54,
+      midZ - dz * 0.63,
+      midX - dx * 0.63,
+      h * 0.54,
+      midZ - dz * 0.63,
+      midX + dx * 0.63,
+      h * 0.54,
+      midZ + dz * 0.63,
       u + v * 0.19,
       h,
       v - u * 0.19,
@@ -59,7 +79,7 @@ function makeMeadow() {
  vec3 leaf=mix(vec3(.215,.33,.109),vec3(.62,.648,.24),root.w);
  leaf=mix(leaf,vec3(.72,.55,.27),smoothstep(.33,.75,season)*.61);
  leaf=mix(leaf,vec3(.91,.94,.98),smoothstep(.8,1.,season)*.67);
- dye=leaf*(.71+tip*2.43)*(.22+.78*daylight)*(1.-rain*.33);
+ dye=leaf*(.55+tip*3.12+.09*sin(root.x*3.+root.z))*(.22+.78*daylight)*(1.-rain*.33);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`,
       fragmentShader: `varying vec3 dye;void main(){gl_FragColor=vec4(dye,1.);}`,

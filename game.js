@@ -133,7 +133,7 @@ function interact() {
   if (!o.down && recordSpecies(o)) return;
   found.add(o.name);
   journal();
-  if (o.clan) return say("Ember clan · Speak to a fireside traveller");
+  if (o.clan) return toggleHearth(o);
   if (o.name === "Wind spire") return rideWind();
   if (o.name === "Horse" && !o.down) return saddle(o);
   if (o.down) {
@@ -239,6 +239,7 @@ function remove(m) {
   m.geometry.dispose();
 }
 function pause() {
+  guide.hidden = true;
   book.hidden = true;
   wristLine.release();
   focusView(false);
@@ -282,6 +283,7 @@ onmouseup = (e) => {
   }
 };
 canvas.onmousedown = (e) => {
+  if (!guide.hidden) return;
   if (!book.hidden) {
     toggleJournal();
     return;
@@ -316,6 +318,7 @@ canvas.onmousedown = (e) => {
   else lock();
 };
 onmousemove = (e) => {
+  if (!guide.hidden) return;
   if (
     active &&
     performance.now() > mouseReady &&
@@ -340,6 +343,7 @@ onmousemove = (e) => {
   }
 };
 canvas.onwheel = (e) => {
+  if (!guide.hidden) return;
   if (active && third && realm === "home")
     ((closeView = false),
       (zoom = max(0.65, min(10, zoom + Math.sign(e.deltaY) * 0.65))));
@@ -348,7 +352,37 @@ onkeyup = (e) => {
   keys[e.code] = false;
   if (e.code === "KeyF") wristLine.release();
 };
+let priorCursor = false;
+function toggleHelp() {
+  if (guide.hidden) {
+    priorCursor = freeCursor;
+    guide.hidden = false;
+    inspecting = false;
+    focusView(false);
+    wristLine.release();
+    cursorMode(true);
+    guide.scrollTop = 0;
+    guide.focus();
+  } else {
+    guide.hidden = true;
+    cursorMode(priorCursor);
+  }
+}
+guide.querySelector("button").onclick = toggleHelp;
 onkeydown = (e) => {
+  if (!guide.hidden) {
+    if (!e.repeat && ["Escape", "KeyH"].includes(e.code)) toggleHelp();
+    return;
+  }
+  if (
+    active &&
+    !e.repeat &&
+    e.code === "KeyH" &&
+    book.hidden &&
+    satchel.hidden &&
+    atlas.hidden
+  )
+    return toggleHelp();
   let k = e.code;
   if (
     aiming &&
@@ -401,10 +435,7 @@ onkeydown = (e) => {
     }
     return;
   }
-  if (k === "KeyH") {
-    guide.hidden = !guide.hidden;
-    return;
-  }
+
   keys[k] = true;
   if (inside) {
     if (
@@ -419,6 +450,13 @@ onkeydown = (e) => {
     else if (inside.cave && k === "KeyF") takeCrystal();
     else if (k === "KeyT" && !inside.mine && !inside.cave) rest();
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
+    return;
+  }
+  if (!heldProp && atSupply() && /^Digit[1-6]$/.test(k)) {
+    yardPreview[yard.index].visible = false;
+    yard.index = Number(k.at(-1)) - 1;
+    yardPreview[yard.index].visible = true;
+    say(yardKinds[yard.index] + " · Y Take");
     return;
   }
   if (rangeKey(k) || basketKey(k)) return;
@@ -737,6 +775,10 @@ function wildlife(c, dt) {
       continue;
     }
     if (wildlifeState(o, dt) || threat(o, dt)) continue;
+    if (o.name === "Pack camel" || o.name === "Frost seal") {
+      coastalFauna(o, dt);
+      continue;
+    }
     if (o.name === "Reef fish" || oceanLife.includes(o.name)) {
       let angle = t * 0.61 + o.phase;
       o.x = o.ox + 3 * sin(angle);
@@ -821,7 +863,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  if (!satchel.hidden || !book.hidden) {
+  if (!guide.hidden || !satchel.hidden || !book.hidden) {
     requestAnimationFrame(frame);
     return;
   }
@@ -936,17 +978,19 @@ function frame(now) {
           d = hypot(dx, dz),
           dot = -(dx * sin(yaw) + dz * cos(yaw)) / (d || 1);
         let score =
-          (o.name === "Horse" && d < 4
-            ? -5
-            : o.down && d < 3
-              ? -6
-              : o.name === "Wayfarer" && d < 3
-                ? -3
-                : o.door
-                  ? -2
-                  : o.h
-                    ? -1.35
-                    : 0) +
+          (o.clan && dot > 0.45 && d < 3
+            ? -7
+            : o.name === "Horse" && d < 4
+              ? -5
+              : o.down && d < 3
+                ? -6
+                : o.name === "Wayfarer" && d < 3
+                  ? -3
+                  : o.door
+                    ? -2
+                    : o.h
+                      ? -1.35
+                      : 0) +
           d * (1.3 - dot) +
           (o.h || o.body || o.r > 2 ? 0 : 1);
         if (
@@ -1077,11 +1121,13 @@ function frame(now) {
             ? "Golden Strand"
             : province(x, z) !== 0
               ? realms[province(x, z)][1]
-              : z > 85
-                ? "Petal Vale"
-                : noise(x + 341, z, 60) > 0.67
-                  ? "Amberwood"
-                  : "Verdant Reach") +
+              : rainGrove(x, z)
+                ? "Emerald Canopy"
+                : z > 85
+                  ? "Petal Vale"
+                  : noise(x + 341, z, 60) > 0.67
+                    ? "Amberwood"
+                    : "Verdant Reach") +
       "　 ·　 " +
       Math.round(x) +
       " / " +
@@ -1110,6 +1156,12 @@ function frame(now) {
   else if (wyrm.riding) hint.textContent = "E · Return to glider";
   else if (dragonNear())
     hint.textContent = wyrm.grounded ? "E · Take flight" : "E · Mount dragon";
+  if (near?.clan)
+    hint.textContent =
+      "E · " +
+      (coldHearths.has(near.id) ? "Light" : "Extinguish") +
+      " · " +
+      near.name;
   const yardTip = rangeHint();
   if (yardTip) hint.textContent = yardTip;
   if (ascend) flightHUD();

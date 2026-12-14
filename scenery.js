@@ -364,8 +364,28 @@ function boulder(x, y, z, r) {
 function pine(x, y, z, h, c) {
   const spread = 0.77 + 0.46 * hash(floor(x * 4), floor(z * 7));
   ring(x, y - 0.5, z, 0.29, h, 0.06, 0x604238);
+  for (let n = 0; n < 5; n++) {
+    const a = spread + n * 2.4;
+    ring(
+      x + 0.52 * cos(a),
+      y - 0.23,
+      z + 0.52 * sin(a),
+      0.136,
+      0.83,
+      0.07,
+      0x563925,
+      5,
+      1,
+      -0.38 * cos(a),
+      -0.38 * sin(a),
+    );
+  }
   for (let j = 0; j < 7; j++) {
-    let r = h * spread * (0.228 - j * 0.023);
+    let r =
+      h *
+      spread *
+      (0.228 - j * 0.023) *
+      (0.89 + 0.21 * hash(j + floor(x * 4), floor(z)));
     for (let i = 0; i < 10; i++) {
       let a = (i * tau) / 10 + j * 2.4 + spread * 6,
         b = a + tau / 10,
@@ -709,6 +729,16 @@ function animatedMaterial(name, pose) {
     transformed.x+=.21*sin(beat*2.35+position.z*2.)*(1.-smoothstep(-1.16,-.71,position.z));
     `;
   }
+  if (name === "Pack camel")
+    motion = `
+    float nod=sin(beat*1.1+modelMatrix[3].x);
+    transformed.y+=.024*nod*smoothstep(.7,1.3,position.y);
+    transformed.y-=.23*(1.+nod)*smoothstep(.64,1.55,-position.z);
+    transformed.x+=.12*sin(beat*.78)*smoothstep(1.7,2.4,position.y);`;
+  if (name === "Frost seal")
+    motion = `
+    transformed.y+=.13*sin(beat*4.3+position.z*2.)*(1.-smoothstep(-.86,-.1,position.z));
+    transformed.z+=sin(beat*4.)*.14*smoothstep(.23,.48,abs(position.x));`;
   if (pelagic.includes(name)) motion = deepMotion(name);
   if (name === "Gull" || raptors.includes(name))
     motion = `
@@ -719,6 +749,14 @@ function animatedMaterial(name, pose) {
   if (name === "Wayfarer")
     motion =
       "float gait=beat*5.45+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.014*sin(gait*2.);";
+  if (name === "Sky rider")
+    motion = `
+    float air=beat*2.23+modelMatrix[3].x*.16;
+    float arm=smoothstep(.22,.31,abs(position.x))*(1.-smoothstep(1.24,1.45,position.y));
+    transformed.y+=arm*(1.32-position.y)*(1.56+.2*sin(air)*sign(position.x));
+    transformed.z+=arm*.24;
+    transformed.z-=max(0.,.78-position.y)*(.36+.2*sin(air+position.x*11.));
+  `;
   if (name === "Resting")
     motion = `
   float breath=sin(beat*2.35+modelMatrix[3].x);

@@ -15,11 +15,26 @@ const greetings = {
 function dressResident(o, role) {
   o.role = role;
   if (role === "Dwarf") o.body.scale.multiply(new Vec(1.13, 0.77, 1.14));
-  if (!costumes.has(role)) {
+  const outfitKey = role === "Clansfolk" ? role + o.region : role;
+  if (!costumes.has(outfitKey)) {
     const gold = 0xf2bc59,
       metal = 0x65768a;
     if (role === "Clansfolk") {
-      ring(0, 1.16, 0, 0.4, 0.24, 0.18, 0x613720, 12, 0.76);
+      const dye = [0x3e7353, 0x703e2b, 0x466384, 0xeae0bb][o.region];
+      ring(0, 1.16, 0, 0.4, 0.24, 0.18, dye, 12, 0.76);
+      if (o.region === 2) {
+        round(0, 1.58, 0.058, 0.214, 0.232, 0.16, dye, 10);
+        ring(0, 1.33, 0, 0.29, 0.12, 0.19, 0xf2e5cf, 14);
+        ring(0, 0.56, 0, 0.325, 0.69, 0.27, dye, 12, 0.78);
+      } else if (o.region === 3) {
+        ring(0, 1.68, 0, 0.2, 0.14, 0.164, dye, 14);
+        ring(0, 1.716, 0, 0.207, 0.04, 0.203, 0x305373, 14);
+        box(0, 1.49, 0.166, 0.34, 0.45, 0.07, dye);
+        ring(0, 0.31, 0, 0.309, 0.93, 0.231, 0x285673, 12, 0.81);
+      } else {
+        box(0, 1.04, 0.23, 0.39, 0.42, 0.27, 0x794626);
+        ring(0, 1.22, 0.21, 0.23, 0.07, 0.224, 0xd29b48, 10);
+      }
       round(0, 1.32, -0.21, 0.061, 0.063, 0.029, 0xe68c47);
     } else if (role === "Monk") {
       ring(0, 0.12, 0, 0.32, 1.14, 0.24, 0x684431, 14, 0.86);
@@ -70,9 +85,9 @@ function dressResident(o, role) {
       );
       ring(0, 1.75, 0, 0.186, 0.036, 0.175, magic ? gold : 0x895238, 14);
     }
-    costumes.set(role, mesh());
+    costumes.set(outfitKey, mesh());
   }
-  o.body.add(costumes.get(role).clone());
+  o.body.add(costumes.get(outfitKey).clone());
 }
 function residentPatrol(o, c) {
   if (o.role !== "Knight") return;
@@ -87,16 +102,10 @@ function residentPatrol(o, c) {
     }
   }
   if (!o.onDuty) return;
-  // Fall back to independent wander during breaks or disturbances.
-  if (
-    (t + c.a * 31 + c.b * 17 + 1000) % 32 > 24 ||
-    c.actors.some((a) => a.hostile > t)
-  )
-    return;
-  const leg = floor(t / 9);
-  o.goalX = o.ox + 8 * hash(c.a + leg, c.b + 7) - 4;
-  o.goalZ = o.oz + 4 * hash(c.a - 42, c.b + leg) - 1.4;
-  o.plan = "Guard patrol";
+  const post = floor(hours / 2) % 3;
+  o.goalX = o.ox + (post - 1) * 1.45;
+  o.goalZ = o.oz + (post === 1 ? 1.7 : 0);
+  o.plan = "Standing watch";
   o.next = t + 0.12;
   const d = hypot(x - o.x, y - o.y, z - o.z);
   if (
@@ -113,6 +122,15 @@ function residentPatrol(o, c) {
 // Plans advance with the world clock. A shared pause lets two walkers
 // actually meet before either moves on to their next errand.
 function routine(o, c, dt) {
+  if (o.rod) o.rod.visible = false;
+  if (o.hearth && !o.peer && campTask(o, c, dt)) {
+    if (o.rod && o.plan === "Fishing") {
+      o.rod.visible = true;
+      o.rod.rotation.x = 0.06 * sin(t * 1.7);
+    }
+    o.body.position.set(o.x, o.y, o.z);
+    return true;
+  }
   if (o.pub) {
     o.plan = o.role === "Innkeeper" ? "Serving supper" : "Sharing stories";
     faceTraveller(
@@ -135,9 +153,25 @@ function routine(o, c, dt) {
     "Royal library",
   ][floor(hash(o.ox - 91, o.oz) * 6)];
   if (o.role === "Knight") {
-    o.onDuty =
+    const guards = c.actors.filter(
+      (p) => p.role === "Knight" && !p.down && !p.gone,
+    );
+    const shift = floor((hours + 2) / 6) + day * 4;
+    const duty =
       !!conflict(o.region) ||
-      (hours > 6 && hours < 18 && hash(o.ox * 10, day + o.oz) > 0.21);
+      (guards.length > 1
+        ? guards[shift % guards.length] === o
+        : hours > 6 && hours < 18);
+    if (o.onDuty && !duty && o.home) {
+      o.plan = "Home";
+      o.planDay = day;
+      o.destination = o.home;
+      o.goalX = o.home.x;
+      o.goalZ = o.home.z + 4.24;
+      o.next = t + 55;
+      o.completed = false;
+    }
+    o.onDuty = duty;
     if (o.onDuty && !o.visit) {
       o.plan = null;
       return false;
@@ -281,6 +315,7 @@ function routine(o, c, dt) {
   return false;
 }
 
+const skyRiderMaterial = characterMaterial(animatedMaterial("Sky rider"));
 function pilotMotion(n, dt, u, v) {
   const g = n.group,
     p = g.position;
@@ -309,13 +344,25 @@ function pilotMotion(n, dt, u, v) {
   );
   p.set(u, max(h + 0.03, p.y + n.lift * dt), v);
   g.rotation.set(Math.atan2(n.lift, 10), n.angle, turn * 0.85, "YXZ");
-  g.children[1].rotation.z = 0.04 * sin(t * 2);
+  const rider = g.children[0],
+    canopy = g.children[1];
+  const gust = sin(t * 2.35 + n.phase);
+  canopy.rotation.z = 0.055 * gust - turn * 0.3;
+  canopy.rotation.x = 0.034 * sin(t * 1.6 + n.phase);
+  rider.rotation.set(
+    approach ? 0 : -0.24 + 0.055 * gust,
+    PI,
+    -turn * 0.71 + 0.04 * gust,
+    "YXZ",
+  );
+  rider.position.set(-turn * 0.32, 0.045 + 0.04 * gust, approach ? 0 : 0.18);
+  rider.material = approach ? restingCloth(province(u, v)) : skyRiderMaterial;
   if (!approach || p.y > h + 0.28) return;
   const c = landingTile;
   const k = province(u, v);
   const body = g.children[0].clone();
   body.position.set(u, h, v);
-  body.rotation.y = n.angle + PI;
+  body.rotation.set(0, n.angle + PI, 0, "YXZ");
   body.material = regionalCloth(k, walkingPassenger);
   scene.add(body);
   c.actors.push({

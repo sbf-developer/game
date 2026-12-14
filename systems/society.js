@@ -158,15 +158,34 @@ function societyFrame(dt) {
     if (!edge && i > 1) continue;
     if (!edge && friend && i === 1)
       owner = friend.a === id ? friend.b : friend.a;
-    let side = i % 2 ? 1 : -1,
-      phase = t * (edge ? 1.45 : 0.36) + floor(i / 2) * 0.46;
-    const u = market.x + side * (edge ? 3.5 + 2 * cos(phase) : 5 * cos(phase)),
-      v = market.z + 3 + floor(i / 2) * 1.3 + (edge ? 0 : 2 * sin(phase));
-    const h = ground(u, v);
-    if (h < 0.1) continue;
-    actor.visible = true;
-    actor.position.set(u, h, v);
-    actor.rotation.y = edge ? (side * PI) / 2 : phase;
+    const side = i % 2 ? 1 : -1,
+      unit = patrol[i],
+      p = actor.position;
+    const shift = floor(hours / 6),
+      watch = (shift + i) % 2 === 0;
+    const u = market.x + side * (watch ? 2.45 : 5.1),
+      v = market.z + (watch ? 2.3 : 4.7) + floor(i / 2) * 1.46;
+    if (unit.market !== market) {
+      unit.market = market;
+      p.set(u, ground(u, v), v);
+      actor.rotation.set(0, PI, 0, "YXZ");
+      unit.walk = actor.material;
+    }
+    const distance = hypot(u - p.x, v - p.z);
+    const step = min(distance, dt * 1.24);
+    const nx = mix(p.x, u, step / max(0.001, distance)),
+      nz = mix(p.z, v, step / max(0.001, distance));
+    const moving =
+      distance > 0.08 && ground(nx, nz) > 0.16 && !animalWall(nx, nz);
+    if (moving) {
+      actor.rotation.y = Math.atan2(p.x - u, p.z - v);
+      p.set(nx, ground(nx, nz), nz);
+    } else
+      actor.rotation.y =
+        (watch ? PI : (side * PI) / 2) + 0.16 * sin(t * 0.71 + i);
+    actor.material = moving ? unit.walk : restingCloth(owner);
+    actor.visible = p.y > 0.1 && !animalWall(p.x, p.z);
+    banner.rotation.y = 0.23 * sin(t * 3 + i) * windPower.value;
     banner.material.color.set(
       realms[edge && side > 0 ? (edge.a === id ? edge.b : edge.a) : owner][2],
     );

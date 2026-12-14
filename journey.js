@@ -454,6 +454,7 @@ function wildlifeState(o, dt) {
       dz = cos(o.escape) * dt * 3.1;
     if (
       ground(o.x + dx, o.z + dz) < 0.32 ||
+      (o.name !== "Wayfarer" && animalWall(o.x + dx, o.z + dz)) ||
       obstructed(o.x + dx, o.z + dz, o.y + 0.5)
     )
       o.escape += PI * 0.65;

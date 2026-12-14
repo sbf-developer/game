@@ -193,6 +193,7 @@
     top: 15%;
     left: 5%;
     max-height: 68%;
+    width:min(430px,78vw); z-index:100; overscroll-behavior:contain; outline:1px solid #977b48;
     overflow: auto;
     background: #102e34ed;
     padding: 22px;
@@ -294,16 +295,15 @@
     <div id="hint"></div>
     <small id="belt"></small>
     <article id="book" hidden></article>
-    <div id="guide" hidden>
-      <b>Traveller’s guide · H</b><br />Practice yard · 4 W, 6 S · E Cycle · Y Take / Place<br />Click Throw · F Pull · V View<br />E　 Mount or dismount · Shift Gallop<br />G
+    <div id="guide" tabindex="0" hidden><button style="float:right;cursor:pointer" aria-label="Close guide">×</button>
+      <b>Traveller’s guide · H</b><br />Practice yard · 4 W, 6 S · 1–6 Choose · E Cycle · Y Take / Place<br />Click Throw · F Pull · V View<br />E　 Mount or dismount · Shift Gallop<br />G
       Fly · Space Rise · C Dive<br />Mouse Turn · Shift + A/D Roll<br />O　 Suit
       above 145 m · Space Climb / C Descend<br />Aim · Shift + W Cruise · E
       Land<br />Tab Mouse · I Pack / nearby merchant<br /><br />E　 Open doors
       or speak · Walk into caves<br />M　 Explore map · + / − zoom<br />B　
       Board nearby skiff · E Board ship<br />Orange squares · Sky ferries · E board or pilot<br />WASD steer · Space rise · C descend · X exit<br />Blue squares · Piers and ship<br />Hold F　 Wrist cable · G Glide<br />W S　 Sail · A D　 Turn<br />L　 Light
       tree or build firepit (1 timber)<br />L　 Toggle a nearby firepit<br />N　
-      Build lodge (3 timber)<br />2 then R　 Open mine<br />R　 Excavate inside
-      mine<br />T　 Sleep indoors<br />J　 People & supplies · U　 Tent · T Dawn / Y Dusk<br />Space / C　
+      Build lodge (3 timber)<br />I → Pickaxe · Open mine or side gallery<br />R / Click · Dig where you look, up or down<br />T　 Sleep indoors<br />J　 People & supplies · U　 Tent · T Dawn / Y Dusk<br />Space / C　
       Rise / dive in flight<br />A D　 Bank · W S　 Speed<br />Z　 Eat · E　
       Gather or lift log<br />P　 Process · X　 Set down<br />K　 Free build · [
       ]　 Select part<br />R　 Rotate · Click　 Place · U　 Undo
@@ -366,5 +366,6 @@
   <script src="systems/tracks.js"></script>
   <script src="systems/phenology.js"></script>
   <script src="systems/flotilla.js"></script>
+  <script src="systems/mining.js"></script>
   <script src="game.js"></script>
 </body>

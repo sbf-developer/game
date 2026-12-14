@@ -8,7 +8,7 @@ const yard = {
   hits: 0,
   punch: 0,
 };
-const yardKinds = ["Watermelon", "Tin", "Bottle", "Pot", "Apple", "Plank"];
+const yardKinds = ["Watermelon", "Tin", "Bottle", "Pot", "Apple", "Bullseye"];
 const sampleSizes = [0.31, 0.2, 0.29, 0.21, 0.15, 0.29];
 function sampleMesh(i) {
   const r = sampleSizes[i];
@@ -238,7 +238,7 @@ function rangeKey(k) {
     const m = heldProp,
       r = m.userData.r;
     const p = new Vec(x - 1.28 * sin(yaw), 0, z - 1.28 * cos(yaw));
-    p.y = yardFloor(p) + r;
+    p.y = yardFloor(p) + r * m.scale.y;
     if (
       abs(p.y - y) > 1.9 ||
       obstructed(p.x, p.z, p.y) ||
@@ -274,8 +274,7 @@ function rangeKey(k) {
   heldProp = m;
   m.userData.speed = null;
   m.rotation.set(0, 0, 0);
-  cam.add(m);
-  m.position.set(0.4, -0.33, -1.03);
+  carryPose();
   return true;
 }
 function nearestSample() {
@@ -295,7 +294,8 @@ function rangeHint() {
   if (heldProp && yard.props.includes(heldProp)) return "Y Place · Click Throw";
   if (heldProp || glide || falling || mounted || swim || sailing || balloonRide)
     return;
-  if (atSupply()) return yardKinds[yard.index] + " · E Cycle · Y Take";
+  if (atSupply())
+    return yardKinds[yard.index] + " · 1–6 Select · E Cycle · Y Take";
   const m = nearestSample();
   if (m) return "Y Lift · " + yardKinds[m.userData.i];
   if (abs(x + 2) < 4 && z > 1 && z < 8 && yard.hits)
@@ -327,7 +327,11 @@ function sampleImpact(m, dir, slot) {
     (slot === 0 && i !== 2) ||
     (i === 5 && ++d.hits < 2 && slot !== 3)
   ) {
-    d.speed = dir.clone().multiplyScalar(force);
+    if (i === 1) {
+      d.dents = min(5, (d.dents || 0) + 1);
+      m.scale.set(1 + 0.012 * d.dents, 1 - 0.045 * d.dents, 1);
+    }
+    d.speed = dir.clone().normalize().multiplyScalar(force);
     d.speed.y = max(1.7, d.speed.y + 2);
     d.spin = force * 2;
     return;
@@ -388,7 +392,7 @@ function yardStep(dt) {
           break;
         }
       }
-      if (p.y < 0 && floorY < -0.5) {
+      if (d.i !== 1 && p.y < 0 && floorY < -0.5) {
         strokeEffects.burst(p.x, 0, p.z, 0xace5ee, 9, true);
         yard.props.splice(yard.props.indexOf(m), 1);
         remove(m);
@@ -513,7 +517,34 @@ function tugSample(ray, limit) {
   soundscape?.event(850, 240, 0.29, 0.15, 0, 0, true);
   return true;
 }
+function carryPose() {
+  if (!heldProp) return;
+  const m = heldProp,
+    visible = third && hero.visible;
+  const parent = visible ? hero : cam;
+  if (m.parent !== parent) parent.add(m);
+  m.rotation.set(0, 0, 0);
+  const radius = m.userData.r || 0.19;
+  if (visible) {
+    for (const i of [1, 3]) {
+      limbs[i].rotation.set(0.87, 0, i === 1 ? 0.13 : -0.13);
+      limbs[i].children[0].rotation.x = 0.86;
+    }
+    m.position.set(0, 1.08, -0.32 - radius);
+  } else {
+    const distance = max(1.05, radius * 6);
+    const half = distance * Math.tan((cam.fov * PI) / 360);
+    m.position.set(
+      min(0.41 * half, 0.44 * half * cam.aspect),
+      -0.57 * half,
+      -distance,
+    );
+  }
+  if (gear[tool] && owned[tool]) gear[tool].visible = false;
+  glove.visible = false;
+}
 function yardMotion(dt) {
+  carryPose();
   yardCable.visible = false;
   for (const m of yard.props)
     if (m.userData.pulled > t && m !== heldProp) {

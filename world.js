@@ -298,7 +298,7 @@ function chunk(a, b) {
   }
   if (rural) orchard(X, Z, objects, add, k);
   const clan =
-    !objects.length && hash(a + 197, b + 315) < 0.058 && tribalSite(X, Z, add);
+    !objects.length && hash(a + 197, b + 315) < 0.109 && tribalSite(X, Z, add);
   if (clan) objects.at(-1).clan = true;
   const full = objects.length > 0;
   let [du, dv] = basin(X + 7, Z + 16);
@@ -333,7 +333,7 @@ function chunk(a, b) {
       boulder(x, y, z, r);
       add("Moonstone", x, z, r * 0.72);
     } else if (!full && rand() < 0.32 + noise(x, z, 35) * 0.65) {
-      let fir = f < 0.48 || y > 12;
+      let fir = !rainGrove(x, z) && (f < 0.48 || y > 12);
       let begin = pos.length;
       if (k === 3) palm(x, y, z, h);
       else if (fir || k === 1 || k === 2)
@@ -346,13 +346,32 @@ function chunk(a, b) {
             floor(hash(floor(x * 7), floor(z * 3)) * 3)
           ],
         );
-      else maple(x, y, z, h, f > 0.69 ? 0xe47832 : 0x589345);
+      else if (rainGrove(x, z)) {
+        h *= 1.34;
+        maple(x, y, z, h, 0x256040);
+        for (let l = 0; l < 4; l++) {
+          const a = l * 2.4 + h;
+          ring(
+            x + cos(a) * h * 0.18,
+            y + h * 0.32,
+            z + sin(a) * h * 0.18,
+            0.023,
+            h * 0.36,
+            0.042,
+            0x426634,
+            4,
+            1,
+            0.16 * sin(a),
+            0.18 * cos(a),
+          );
+        }
+      } else maple(x, y, z, h, f > 0.69 ? 0xe47832 : 0x589345);
       add(
         k === 3
           ? "Date palm"
           : fir || k === 1 || k === 2
             ? "Silver fir"
-            : f > 0.69
+            : !rainGrove(x, z) && f > 0.69
               ? "Amber maple"
               : "Green ash",
         x,
@@ -456,6 +475,25 @@ function chunk(a, b) {
         : name === "Wayfarer"
           ? villager(style || 1 + floor(hash(floor(x * 2), floor(z)) * 4))
           : creature(name);
+    if (["Horse", "Stag", "Wolf", "Tiger", ...uplandGame].includes(name)) {
+      const overlaps = () =>
+        objects.some(
+          (p) =>
+            p.door &&
+            abs(x - p.x) < (p.hall?.width ?? (p.keep ? 5.3 : 2.1)) + 0.5 &&
+            abs(z - p.z) < (p.hall?.back ?? (p.keep ? 5.3 : 2.1)) + 0.5,
+        );
+      if (overlaps()) {
+        const u = x,
+          v = z;
+        for (let i = 0; i < 24; i++) {
+          x = u + sin(i * 2.4) * (3 + i * 0.3);
+          z = v + cos(i * 2.4) * (3 + i * 0.3);
+          if (!overlaps() && ground(x, z) > 0.5) break;
+        }
+        if (overlaps() || ground(x, z) < 0.5) return;
+      }
+    }
     scene.add(body);
     actors.push({
       id: a + "," + b + ":animal" + actors.length,
@@ -514,14 +552,17 @@ function chunk(a, b) {
       spawn("Wayfarer", u, v);
       const guard = actors.at(-1);
       guard.region = k;
+      guard.watch = i + 1;
       const relative = actors.find(
         (p) => p.role && p.role !== "Knight" && p.home && !p.kin,
       );
       if (relative) {
+        guard.home = relative.home;
         guard.kin = relative;
         relative.kin = guard;
         guard.familyHome = relative.familyHome = relative.home;
       }
+      guard.home ??= objects.find((p) => p.open && !p.hall);
       guard.body.material = regionalCloth(k, guard.body.material);
       dressResident(guard, "Knight");
     }
@@ -534,6 +575,17 @@ function chunk(a, b) {
       o.hearth = objects.find((p) => p.clan);
       o.body.material = regionalCloth(k, o.body.material);
       dressResident(o, "Clansfolk");
+      if (k === 2) {
+        if (!costumes.has("Fishing rod")) {
+          ring(0, 0, 0, 0.027, 0.92, 0.012, 0x905835, 5, 1, 0, -1.92);
+          ring(0, 0.92, -1.92, 0.005, -2.36, 0.005, 0xb5c9d4, 4);
+          costumes.set("Fishing rod", mesh());
+        }
+        o.rod = costumes.get("Fishing rod").clone();
+        o.rod.position.set(0.32, 0.89, -0.09);
+        o.rod.visible = false;
+        o.body.add(o.rod);
+      }
     }
   }
   if (a === -1 && b === 0) spawn("Stag", -9, 3);
@@ -607,12 +659,18 @@ function chunk(a, b) {
   for (const shop of objects)
     if (["Guild armoury", "Cloth market"].includes(shop.name))
       staffShop(shop, objects, actors, spawn, k);
+  if (clan && k === 3 && ground(X + 20, Z + 19) > 0.5)
+    spawn("Pack camel", X + 20, Z + 19);
+  if (k === 2 && offshore < -1.5 && offshore > -15 && sighting < 0.48)
+    spawn("Frost seal", X + 16, Z + 16);
   chunks.set(a + "," + b, { a, b, land, objects, actors, meadow, detailStart });
 }
 const models = {};
 function creature(name) {
   if (!models[name]) {
     if (name === "Wayfarer") outfit(2);
+    else if (name === "Pack camel") packCamel(0, 0, 0);
+    else if (name === "Frost seal") sealModel();
     else if (pelagic.includes(name)) marineGiant(name);
     else if (raptors.includes(name)) raptorMesh(name);
     else if (oceanLife.includes(name)) marine(name);

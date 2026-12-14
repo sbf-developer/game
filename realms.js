@@ -320,12 +320,13 @@ function chart() {
     40,
   );
 }
+const regionColors = [0xffe6d9, 0xc3cbff, 0xa8efff, 0xffbb79];
 const cloth = [],
   idleCloth = [];
 function restingCloth(k) {
   if (!idleCloth[k]) {
     const m = characterMaterial(animatedMaterial("Resting"));
-    m.color.copy(cloth[k].color);
+    m.color.set(regionColors[k]);
     idleCloth[k] = m;
   }
   return idleCloth[k];
@@ -340,7 +341,7 @@ function regionalCloth(k, base) {
     let m = base.clone();
     m.onBeforeCompile = base.onBeforeCompile;
     m.customProgramCacheKey = base.customProgramCacheKey;
-    m.color.set([0xffe6d9, 0xc3cbff, 0xa8efff, 0xffbb79][k]);
+    m.color.set(regionColors[k]);
     cloth[k] = m;
   }
   return cloth[k];
@@ -374,6 +375,14 @@ function enter(o) {
   say(o.name);
 }
 function leave() {
+  if (inside?.parentRoom) {
+    const parent = inside.parentRoom;
+    delete inside.parentRoom;
+    ({ inside, roomX, roomZ, yaw, pitch } = parent);
+    keys = {};
+    rebuild();
+    return;
+  }
   msg.textContent = "";
   inside = null;
   [yaw, pitch] = returnLook;
@@ -409,7 +418,13 @@ function rebuild() {
       let [i, j] = key.split(",").map(Number),
         u = i * 3,
         v = j * 3;
-      box(u, -0.28, v, 3, 0.28, 3, 0x765540);
+      const start = pos.length;
+      const left = [u - 1.5, 0, v - 1.5],
+        right = [u + 1.5, 0, v + 1.5],
+        far = [u + 1.5, 0, v - 1.5],
+        close = [u - 1.5, 0, v + 1.5];
+      tri(left, close, far, 0x765540);
+      tri(far, close, right, 0x765540);
       box(u, 3, v, 3, 0.24, 3, stone);
       for (let [a, b] of [
         [1, 0],
@@ -427,6 +442,19 @@ function rebuild() {
           b ? 0.12 : 3,
           stone,
         );
+        const mineral = vein(i + a, j + b, -mineLevel(i, j));
+        if (mineral >= 0)
+          for (let k = 0; k < 6; k++)
+            round(
+              u + 0.98 * a + sin(k * 4) * 0.35 * b,
+              1.1 + k * 0.115,
+              v + 0.98 * b + sin(k * 4) * 0.35 * a,
+              0.14,
+              0.12,
+              0.15,
+              oreColors[mineral],
+              6,
+            );
         for (let l = -1; l <= 1; l++)
           boulder(
             u + 1.56 * a + l * b,
@@ -439,6 +467,7 @@ function rebuild() {
         for (let s of [-1, 1]) box(u + 1.27 * s, 0, v, 0.2, 3, 0.21, wood);
         box(u, 2.7, v, 3, 0.28, 0.26, wood);
       }
+      gradeTile(start, i, j);
     }
   } else {
     let palace = inside.keep,
@@ -532,10 +561,33 @@ function dig() {
     let key = [i + a, j + b].join();
     if (inside.cells.has(key)) return say("Walk forward to the next rock face");
     if (inside.cells.size >= 120) return say("Mine limit reached");
+    const level =
+      mineLevel(i, j) + (pitch > 0.32 ? 0.8 : pitch < -0.32 ? -0.8 : 0);
+    if (level > 1.61) return say("Reached the surface");
+    for (const [di, dj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const ni = i + a + di,
+        nj = j + b + dj;
+      if (
+        inside.cells.has([ni, nj].join()) &&
+        abs(mineLevel(ni, nj) - level) > 0.81
+      )
+        return say("Meet this passage at its own level");
+    }
+    inside.levels ??= new Map();
+    inside.levels.set(key, level);
+    const ore = Object.keys(oreBag)[vein(i + a, j + b, -mineLevel(i, j))];
+    if (ore) oreBag[ore]++;
+    swingAt = t;
+    soundscape?.event(720, 92, 0.18, 0.24);
     inside.cells.add(key);
     bag.Stone++;
     rebuild();
-    say("+1 Stone");
+    say("+1 Stone" + (ore ? " · +1 " + ore : ""));
     return;
   }
   if (tool !== 1) return say("Equip the spade with 2 to dig");
@@ -576,10 +628,12 @@ function roomFrame(dt) {
     roomZ = v;
   }
   torch.color.set(inside.cave ? 0x65eaff : 0xffbf73);
-  torch.position.set(roomX, 2.28, roomZ);
+  pickMotion();
+  const level = inside.mine ? mineFloor(roomX, roomZ) : 0;
+  torch.position.set(roomX, 2.28 + level, roomZ);
   eye.aspect = cam.aspect;
   eye.updateProjectionMatrix();
-  eye.position.set(roomX, 1.58, roomZ);
+  eye.position.set(roomX, 1.58 + level, roomZ);
   eye.rotation.set(pitch, yaw, 0, "YXZ");
   north.textContent =
     inside.keep && abs(roomX) > 5
@@ -592,7 +646,11 @@ function roomFrame(dt) {
     (inside.cave
       ? "F Inspect relic"
       : inside.mine
-        ? "R / Click Excavate"
+        ? "R / Click · Dig " +
+          (pitch > 0.32 ? "up" : pitch < -0.32 ? "down" : "ahead") +
+          " · " +
+          (-level).toFixed(1) +
+          " m below entry"
         : "T Rest until morning");
   if (t > until) msg.textContent = "";
   if (inside.keep && abs(roomX) > 5)
@@ -626,7 +684,7 @@ function construct(kind) {
     return say("Need " + cost + " timber · Chop a tree with 4");
   if (
     w < 0.55 ||
-    abs(w - y) > 1.65 ||
+    abs(w - y) > (mine ? 5 : 1.65) ||
     builds.some((o) => hypot(o.x - u, o.z - v) < o.r + (hut ? 3 : 1))
   )
     return say("Find clear, level ground");
@@ -640,10 +698,24 @@ function construct(kind) {
   if (builds.length >= 64) return say("Building limit reached");
   if (hut) drawHouse(u, deck(u, v), v, "Trail lodge", province(u, v));
   else if (mine) {
-    box(u, w + 0.035, v, 1.8, 0.07, 1.8, 0x251d1d);
-    for (let j of [-1, 1]) {
-      box(u + j * 0.88, w - 0.31, v, 0.17, 0.49, 2, 0x7f502d);
-      box(u, w - 0.31, v + j * 0.88, 2, 0.49, 0.17, 0x7f502d);
+    if (w > y + 0.8) {
+      box(u, w + 0.87, v, 1.65, 2.1, 0.18, 0x211c22);
+      for (const s of [-1, 1])
+        box(u + s * 0.91, w + 0.77, v, 0.2, 2.75, 0.34, 0x795139);
+      box(u, w + 2.01, v, 2.17, 0.23, 0.42, 0x71442b);
+      for (let n = 0; n < pos.length; n += 3) {
+        const dx = pos[n] - u,
+          dz = pos[n + 2] - v;
+        pos[n] = u + dx * cos(yaw) + (dz + 1.23) * sin(yaw);
+        pos[n + 2] = v - dx * sin(yaw) + (dz + 1.23) * cos(yaw);
+        pos[n + 1] += y - w;
+      }
+    } else {
+      box(u, w + 0.035, v, 1.8, 0.07, 1.8, 0x251d1d);
+      for (let j of [-1, 1]) {
+        box(u + j * 0.88, w - 0.31, v, 0.17, 0.49, 2, 0x7f502d);
+        box(u, w - 0.31, v + j * 0.88, 2, 0.49, 0.17, 0x7f502d);
+      }
     }
   } else {
     for (let i = 0; i < 10; i++)
@@ -665,7 +737,7 @@ function construct(kind) {
   scene.add(m);
   let o = {
     x: u,
-    y: w,
+    y: mine && w > y + 0.8 ? y : w,
     z: v,
     r: hut ? 2.74 : 0.72,
     name: hut ? "Trail lodge" : mine ? "Mine" : "Firepit",
@@ -724,6 +796,7 @@ function ignite(o, depth = 0) {
   fires.push({ o, m, clouds, age: 0, depth, life: o.h ? 14 : 48 });
 }
 function kindle() {
+  if (near?.clan) return toggleHearth(near);
   let site = builds.find((o) => !o.door && hypot(o.x - x, o.z - z) < 3.25);
   if (site) {
     let f = fires.find((f) => f.o === site);

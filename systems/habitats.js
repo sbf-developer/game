@@ -6,6 +6,8 @@ const pelagic = ["Blue whale", "Reef shark", "Giant octopus"];
 const fieldBounty = new Map([
   ...uplandGame.map((n) => [n, 5]),
   ...raptors.map((n) => [n, 4]),
+  ["Pack camel", 6],
+  ["Frost seal", 8],
   ["Blue whale", 18],
   ["Reef shark", 10],
   ["Giant octopus", 15],
@@ -309,4 +311,43 @@ function skyPath(o, dt) {
   o.z = v;
   o.placed = true;
   o.body.position.set(u, h, v);
+}
+
+function sealModel() {
+  round(0, 0, 0, 0.29, 0.26, 0.71, 0x899ca1, 12);
+  round(0, 0.154, 0.53, 0.215, 0.21, 0.23, 0xb7c4c6, 10);
+  round(0, 0.1, 0.713, 0.152, 0.096, 0.104, 0xe2d9be);
+  round(0, 0.15, 0.8, 0.059, 0.03, 0.034, 0x20262e);
+  for (const s of [-1, 1]) {
+    round(s * 0.129, 0.215, 0.692, 0.037, 0.04, 0.034, 0x142230);
+    round(s * 0.355, -0.073, 0.164, 0.186, 0.051, 0.098, 0x657880);
+    round(s * 0.099, -0.012, -0.68, 0.105, 0.054, 0.246, 0x64757c);
+    for (let i = 0; i < 5; i++)
+      round(s * 0.204, 0.164, -0.4 + i * 0.152, 0.035, 0.019, 0.052, 0x54636e);
+  }
+}
+function coastalFauna(o, dt) {
+  const a = o.phase + 0.42 * t;
+  if (o.name === "Pack camel") {
+    o.body.position.set(o.x, o.y, o.z);
+    o.body.rotation.y = 0.27 * sin(a);
+    return;
+  }
+  // Turn back into the water when a swimming arc reaches a sandbank.
+  o.course ??= a;
+  o.course += dt * (0.49 + 0.32 * sin(a));
+  const u = o.x + 1.25 * dt * sin(o.course),
+    v = o.z + 1.25 * dt * cos(o.course);
+  if (ground(u, v) > -0.68 || hypot(u - o.ox, v - o.oz) > 8) {
+    o.course = Math.atan2(o.ox - o.x, o.oz - o.z);
+  } else {
+    o.x = u;
+    o.z = v;
+  }
+  const surface = waterLevel(o.x, o.z);
+  o.y = max(ground(o.x, o.z) + 0.31, surface - 0.035 - 2.6 * max(0, sin(a)));
+  o.body.position.set(o.x, o.y, o.z);
+  const turn = o.course - o.body.rotation.y;
+  o.body.rotation.y += Math.atan2(sin(turn), cos(turn)) * min(1, dt * 5);
+  o.body.rotation.x = 0.19 * cos(a);
 }
