@@ -185,11 +185,13 @@ function buildBrig() {
       0,
     );
   }
+  brig.userData.allegiance = 0;
   brig.add(rigCanvas(mesh(), "brig"));
   for (let i = 0; i < 2; i++) {
     const sailor = villager(i + 1);
     sailor.material = characterMaterial(animatedMaterial("Resting"));
     sailor.position.set(i ? 1.86 : -1.73, 1.78, i ? -2.68 : 0.88);
+    sailor.userData.allegiance = brig.userData.allegiance;
     crew.push(sailor);
     brig.add(sailor);
   }
@@ -239,7 +241,7 @@ function deckAction(run) {
   if (helm.active) {
     if (run) {
       helm.active = false;
-      third = helm.view;
+
     }
     return "E Release helm";
   }
@@ -254,8 +256,6 @@ function deckAction(run) {
   if (abs(y - 1.78) > 0.44 || glide || falling) return "";
   if (hypot(a, b - 2.86) < 1.31) {
     if (run) {
-      helm.view = third;
-      third = false;
       helm.active = true;
       yaw = brig.rotation.y;
       pitch = -0.11;
@@ -278,7 +278,7 @@ function deckAction(run) {
   }
   if (crew.some((m) => hypot(a - m.position.x, b - m.position.z) < 1.54)) {
     if (run) packKey("KeyI");
-    return "E Trade with crew";
+    return "E Trade with crew · "+realms[brig.userData.allegiance][0];
   }
   if (b > 4.5 && b < 7 && abs(a) < 1.55) {
     if (run) rest();

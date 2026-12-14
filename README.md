@@ -1,5 +1,9 @@
 # Evermere
 
+**Walk inside** · Approach the south entrance of a house or keep to open the door. Walk out the same way. **V** cycles first person, close chase and wide chase. Tight walls shorten the camera distance temporarily. Look for an open camp at **20 W, 45 S**. The wider lodge has the larger entrance canopy. Sun dunes camps use earthen walls and thatch.
+
+**Western sea battle** · Alder Crown and the Saffron Court start at war. Watch the red and violet markers on the minimap or follow the relative distances in the encounter message. Larger markers are flagships. Distant flagships stay at the map edge to show their direction. The fleets are ambient, and the Dawnstar and skiffs remain available to sail.
+
 Explore an endless fantasy coast in first or third person. The first town, **Alder Crown**, is northeast of the starting meadow near 16 E, 17 N. Look for its four towers and red banners.
 
  **Practice yard** · Look for the pink square at 4 W, 6 S. At the crate, E cycles the display and Y takes an item. Y places it ahead of you or lifts a nearby target. Click to throw, or use F to tug a loose target. The yard supports up to 24 loose targets. With the journal slot selected, click for a hand strike and use E to interact.
@@ -175,7 +179,7 @@ On Balanced and High, walking across snow, sand or wet ground leaves fading boot
 - Try Economy on integrated graphics. It disables shadows and caps rendering at 850 pixels wide. Economy and Balanced can lower resolution under load. High stays at the selected resolution.
 - Terrain regenerates in 32-unit chunks. Distant geometry is released. The grid cache is fixed in size. The map and harvested item records grow as you explore.
 - Progress lasts for the current session. Reloading resets it. There are limits of 180 modular pieces, 64 player structures, 90 loose logs, 120 cells per mine, 30 soil patches and 40 planted trees.
-- Houses have walk-through doors and open windows. Keeps, mines and grottos use separate first-person spaces. Tunnels expand horizontally and do not deform the outdoor terrain. Kingdoms are regional cultures and settlements. NPC activity and trading are lightweight simulations.
+- Houses have walk-through doors and open windows. Keeps, mines and grottos use separate scenes that follow the V camera setting. Mining supports slopes inside galleries and leaves the outdoor terrain mesh unchanged. Kingdoms are regional cultures and settlements. NPC activity and trading are lightweight simulations.
 - Campfires stay contained. Tree fires can spread locally with distance, wind direction, terrain and biome checks. Each chain stops after two generations, with at most eight active fires. Buildings remain intact.
 
 ## Development
@@ -220,6 +224,6 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 
 - **H** pauses the simulation and releases the cursor to scroll the guide. Close it with **H**, **Esc** or the close button.
 - At the practice crate, use **1–6** or **E** to select a watermelon, tin, bottle, pot, apple or bullseye. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
-- **I → Pickaxe** opens a mine on clear ground, including slopes. In a cave or crypt the same action opens a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
+- **I → Pickaxe** equips the tool. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
 - Each mine supports 120 connected tiles and one elevation per horizontal location. Levels are relative to the entrance. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
 - **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.

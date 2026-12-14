@@ -186,6 +186,7 @@ function chunk(a, b) {
       h,
       id: a + "," + b + ":" + objects.length,
     });
+    return objects.at(-1);
   }
   let X = a * size,
     Z = b * size;
@@ -331,7 +332,7 @@ function chunk(a, b) {
     if (i < 6 || y > 21) {
       let r = 0.3 + rand() * 1.25;
       boulder(x, y, z, r);
-      add("Moonstone", x, z, r * 0.72);
+      add("Moonstone", x, z, r * 1.08);
     } else if (!full && rand() < 0.32 + noise(x, z, 35) * 0.65) {
       let fir = !rainGrove(x, z) && (f < 0.48 || y > 12);
       let begin = pos.length;

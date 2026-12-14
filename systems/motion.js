@@ -206,7 +206,8 @@ function swimPitch() {
   return Math.sign(elevation) * max(0, (abs(elevation) - 0.14) / 0.86);
 }
 function swimDepth(dt, g) {
-  const limit = -1.19 + waterLevel(x, z) + sin(t * 2.4) * 0.022;
+  // Keep the swimmer's face clear of small troughs during an active ascent.
+  const limit = max(-1.175, -1.15 + waterLevel(x, z) + sin(t * 2.4) * 0.022);
   const drive = +!!keys.KeyW - !!keys.KeyS;
   const verticalInput = swimPitch() * drive;
   const target = verticalInput
@@ -420,7 +421,7 @@ function groundPose(dt) {
   const blend = 1 - Math.exp(-14 * dt),
     u = sin(yaw),
     v = cos(yaw);
-  const terrain = !shelter && abs(y - ground(x, z)) < 0.09;
+  const terrain = !shelter && abs(y - ground(x, z)) < 0.22;
   const grade = terrain
     ? max(
         -0.72,
@@ -439,15 +440,16 @@ function groundPose(dt) {
   chest.rotation.z += 0.018 * sidePace;
   chest.position.x += 0.025 * sin(strideClock + 0.48) * pace;
   const beat = floor((strideClock + PI * 0.5) / PI);
-  if (beat !== g.beat && pace > 0.49 && terrain) {
-    const s = beat % 2 ? 1 : -1;
+  if (beat !== g.beat && pace > 0.19 && terrain) {
+    const s = (beat % 2 ? 1 : -1) * (forwardPace<0 ? -1 : 1);
+    const reach = 0.78*sin(limbs[s>0?2:0].rotation.x);
     const soft =
       snowfall.value || y < 1.6 || province(x, z) === 3 || weather.wet > 0.18;
     if (soft && qualityIndex > 0)
       tracks.print(
-        x + s * 0.11 * v,
-        z - s * 0.11 * u,
-        yaw,
+        x + s*0.11*v - u*reach,
+        z - s*0.11*u - v*reach,
+        yaw - s*0.085,
         snowfall.value ? 30 : y < 1.6 ? 8 : 15,
       );
     if (!snowfall.value && weather.wet > 0.18)
@@ -475,12 +477,12 @@ function groundPose(dt) {
     g.rise[j] = mix(g.rise[j], max(-0.15, min(0.26, gap)), blend);
   }
   // Distribute downhill extension across the hips, compress the uphill leg.
-  const sink = min(0, ...g.rise);
+  const sink = max(-0.04,min(0,...g.rise),max(...g.rise)-0.21);
   hero.position.y += sink;
   for (let j = 0; j < 2; j++) {
     const thigh = limbs[j * 2],
       shin = thigh.children[0];
-    const bend = Math.acos(1 - min(0.36, g.rise[j] - sink) / 0.78);
+    const bend = Math.acos(1 - max(0,min(0.36, g.rise[j] - sink)) / 0.78);
     const lift = bend * (1 - 0.46 * max(0, -shin.rotation.x));
     thigh.rotation.x += lift;
     shin.rotation.x -= 2 * lift;

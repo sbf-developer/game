@@ -51,10 +51,20 @@ function gradeTile(start, i, j) {
         : d * (u + v - 1) + b * (1 - v) + c * (1 - u);
   }
 }
+let pickEquipped = false;
+function equipPick() {
+  pickEquipped = true;
+  excavation = null;
+  tool = 0;
+  say("Pickaxe · Click to strike · Number keys switch tools");
+}
 function workPick() {
+  if (t - swingAt < 0.39) return;
   if (inside?.mine) return dig();
   if (inside?.cave || inside?.crypt) {
-    const id = [inside.name, Math.round(x), Math.round(z)].join();
+    swingAt = t;
+    const id = [inside.name, Math.round(x), Math.round(z),
+      Math.round(roomX / 3), Math.round(roomZ / 3)].join();
     if (!galleries.has(id))
       galleries.set(id, {
         mine: true,
@@ -89,6 +99,19 @@ function workPick() {
     abs(y - ground(x, z)) > 0.35
   )
     return say("Stand on dry ground outdoors");
+  const u = x - 2.4 * sin(yaw), v = z - 2.4 * cos(yaw);
+  const h = ground(u, v);
+  if (h < 0.55 || h < y - 1.4) return say("Face reachable dry ground");
+  const rock = h > y + 0.55 || h > 12;
+  swingAt = t;
+  strokeEffects.burst(u, h + 0.16, v, rock ? 0xb8a99a : 0x966948, 12, true);
+  soundscape?.event(rock ? 940 : 230, 75, 0.21, 0.21, 0.13, 0, true);
+  if (!excavation || hypot(u - excavation.u, v - excavation.v) > 1)
+    excavation = {u, v, hits: 0};
+  excavation.hits += rock ? 2 : 1;
+  if (excavation.hits < 4)
+    return say((rock ? "Rock" : "Soil") + " · " + excavation.hits + "/4 · Strike again");
+  excavation = null;
   construct("mine");
 }
 function mineLabel() {
@@ -106,10 +129,22 @@ box(0, 0.38, 0, 0.11, 0.09, 0.09, 0xb0783b);
 rockPick.add(mesh());
 eye.add(rockPick);
 room.add(eye);
+let excavation = null;
 function pickMotion() {
-  rockPick.visible = !!inside.mine;
+  rockPick.visible = !!inside?.mine || (pickEquipped && (!inside || inside.cave || inside.crypt)
+    && !sailing && !heldProp && !mounted && !swim && !glide && !climb && !helm.active);
+  if (!rockPick.visible) return;
+  const hand = third && hero.visible;
+  const parent = hand ? limbs[3].children[0] : inside ? eye : cam;
+  if (rockPick.parent !== parent) parent.add(rockPick);
   const f = min(1, (t - swingAt) / 0.39),
     s = sin(f * PI);
+  if (hand) {
+    limbs[3].rotation.x = -0.75 - 1.5 * cos(f * PI) * s;
+    rockPick.position.set(0, -0.29, 0);
+    rockPick.rotation.set(-1.27 - 0.46 * s, 0, 0);
+    return;
+  }
   rockPick.position.set(0.36, -0.31 + 0.075 * s, -0.69 - 0.12 * s);
   rockPick.rotation.set(-0.35 - 1.08 * s, 0, -0.39 + 0.38 * s);
 }

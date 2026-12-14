@@ -10,6 +10,7 @@ function handleDoor(o) {
     return say("Approach the south entrance");
   if (abs(d) < 0.34) return say("Step clear of the doorway");
   o.unlatched = !o.unlatched;
+  o.manualClose = !o.unlatched;
   soundscape?.event(320, 86, 0.19, 0.34, 0, 0, true);
   soundscape?.event(166, 93, 0.028, 0.29, 0.03);
 }
@@ -19,6 +20,10 @@ function doorFrame(local, dt) {
     for (const o of c.objects) {
       if (!(o.keep || o.open) || o.gone || hypot(o.x - x, o.z - z) > 32)
         continue;
+      const approach = abs(x-o.x) < 1.25 && abs(z-o.z-threshold(o)) < 1.85 &&
+        abs(y-(o.keep ? o.y : o.deck)) < 2 && !mounted;
+      if (!approach) o.manualClose = false;
+      else if (!o.manualClose) o.unlatched = true;
       activeDoors.add(o);
       let m = leaves.get(o);
       const w = o.keep ? 1.98 : 1.55,
@@ -173,6 +178,8 @@ function roomWalkable(u, v) {
     abs(u) < 3.86 &&
     abs(v) < 4.34 &&
     !(abs(u) < 2.06 && v < -2.43) &&
+    hypot(abs(u)-1.77,v+2.03) > 0.44 &&
+    hypot(u,v+2.95) > 0.58 &&
     !(abs(u) > 2.46 && abs(v - 2.5) < 0.59) &&
     ![-2.7, 0.45, 3.54].some((h) => hypot(abs(u) - 2.55, v - h) < 0.49)
   );

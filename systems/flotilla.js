@@ -25,38 +25,69 @@ function escort(id, large) {
     }
     const g = mesh();
     g.userData.escort = true;
-    g.scale.setScalar(large ? 1.32 : 0.74);
+    g.userData.allegiance = id;
+    g.scale.setScalar(large ? 1.74 : 1.04);
+    if (large) {
+      ring(0,1.24,-2.36,0.083,4.35,0.051,oakHull);
+      tri([0,5.6,-2.36],[0,2.1,-2.36],[0,1.45,-5.24],cloth);
+      const rails = [];
+      for (const side of [-1,1]) {
+        box(side*1.25,1.21,-0.43,0.09,0.29,4.2,cloth);
+        rails.push(mesh());
+        const guard = villager((id+1)%4);
+        guard.position.set(side*0.91,1.23,-0.87);
+        guard.rotation.y = -side*PI/2;
+        guard.material = restingCloth(id);
+        guard.userData.allegiance = id;
+        g.add(guard);
+      }
+      g.add(...rails);
+    }
     fleetModels.set(key, g);
   }
   return fleetModels.get(key).clone();
 }
-let nextBattle = 0;
+const fleetShot = new T.Mesh(new T.IcosahedronGeometry(0.19,1),new T.MeshBasicMaterial({color:0xffae51}));
+let nextBattle = 3;
 function navalFrame(dt) {
   if (!dt) return;
   if (!flotilla.length) {
     if (t < nextBattle) return;
     nextBattle = t + 5;
-    const edge = conflict(province(x, z));
+    const edge = conflict(province(x, z)) || borders.slice(0,4).find(e=>e.mode==="war");
     if (!edge || y > 38 || y < -2) return;
     // Search for a clear patch offshore, away from docks and river mouths.
-    for (let i = 0; i < 10; i++) {
-      const a = t * 0.2 + i * 2.4,
-        u = x + 55 * sin(a),
-        v = z + 55 * cos(a);
-      if (waveExposure(u, v) < 0.7) continue;
+    for (let i = 0; i < 72; i++) {
+      const a = -PI/2 + i*2.4,
+        radius = 38 + 12*(i%5),
+        u = x + radius*sin(a), v = z + radius*cos(a);
+      if (ground(u,v)>-1) continue;
       let clear = true;
-      for (let j = -2; j <= 2; j++)
-        for (let k = -2; k <= 2; k++)
-          if (ground(u + j * 9, v + k * 9) > -2.6) clear = false;
+      for (const side of [-1,1]) {
+        const px = u+side*11;
+        for (const offset of [0,-17,17]) {
+          const pz = v+offset;
+          // Check full keel length, leaving the approaches to civilian boats clear.
+          if (hypot(px-x,pz-z)<14 ||
+              hypot(px-vessel.position.x,pz-vessel.position.z)<14 ||
+              hypot(px-brig.position.x,pz-brig.position.z)<19 ||
+              [-7,0,7].some(d=>hullBlocked(null,px,pz+d,0))) clear=false;
+          for (const dz of [-8,-4,0,4,8])
+            for (const dx of [-3,0,3])
+              if (ground(px+dx,pz+dz)>-1.15) clear=false;
+          if (!clear) break;
+        }
+        if (!clear) break;
+      }
       if (!clear) continue;
       for (const id of [edge.a, edge.b]) {
         const count = states[id].wealth >= 45 ? 3 : 2;
         for (let j = 0; j < count; j++) {
           const g = escort(id, j === 0);
           g.position.set(
-            u + (id === edge.a ? -12 : 12),
+            u + (id === edge.a ? -11 : 11),
             0,
-            v + [0, -16, 16][j],
+            v + [0, -17, 17][j],
           );
           g.rotation.y = id === edge.a ? 0 : PI;
           scene.add(g);
@@ -69,12 +100,19 @@ function navalFrame(dt) {
           });
         }
       }
+      say(states[edge.a].name+" vs "+states[edge.b].name+" · Fleet "+Math.round(abs(u-x))+(u<x?" W":" E")+" "+Math.round(abs(v-z))+(v<z?" N":" S"));
       break;
     }
   }
   for (const s of flotilla) {
     const g = s.g,
       p = g.position;
+    if (s.volley) {
+      const f = min(1,1-(s.volley.due-t)/0.53);
+      const q = s.volley.foe.g.position;
+      s.shot.position.set(mix(p.x,q.x,f),1.6+7*f*(1-f),mix(p.z,q.z,f));
+      s.shot.visible = f<1;
+    }
     if (s.volley && t >= s.volley.due) {
       const { foe, hit } = s.volley;
       s.volley = null;
@@ -120,12 +158,15 @@ function navalFrame(dt) {
       0.13 * max(0, 1 - hypot(p.x - x, p.z - z) / 100),
       0.48,
     );
+    if (!s.shot) { s.shot = fleetShot.clone(); scene.add(s.shot); }
     s.volley = { foe, hit: Math.random() < 0.66, due: t + 0.53 };
   }
   for (let i = flotilla.length - 1; i >= 0; i--) {
     const s = flotilla[i],
       p = s.g.position;
-    if (p.y < -10 || hypot(p.x - x, p.z - z) > 130) {
+    if (p.y < -10 || hypot(p.x - x, p.z - z) > 130 ||
+        (s.edge.mode !== "war" && hypot(p.x-x,p.z-z)>85)) {
+      if (s.shot) scene.remove(s.shot);
       scene.remove(s.g);
       flotilla.splice(i, 1);
       nextBattle = t + 90;

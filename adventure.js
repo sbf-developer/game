@@ -187,7 +187,7 @@ function cameraView(local, dt = 0.016) {
   hero.children[0].rotation.y = -stride * 0.21;
   hero.children[0].position.x = 0.024 * stride;
 
-  hero.visible = third && (!shelter || !!shelter.hall);
+  hero.visible = third;
   for (const i of [0, 2]) {
     limbs[i].position.x = i === 0 ? -0.112 : 0.112;
     limbs[i].rotation.order = "XYZ";
@@ -318,13 +318,6 @@ function cameraView(local, dt = 0.016) {
     z,
   );
   if (mounted) cam.rotation.z += saddleLean * 0.16;
-  if (
-    shipFloor(x, z) > 0 &&
-    abs(deckPoint()[1] - 5.5) < 1.72 &&
-    abs(deckPoint()[0]) < 1.68 &&
-    y < 4
-  )
-    hero.visible = false;
   if (third && hero.visible && !aiming) {
     let dir = cam.getWorldDirection(new T.Vector3());
     for (
@@ -344,17 +337,7 @@ function cameraView(local, dt = 0.016) {
           (sailing ? 0.43 : glide ? 0.12 : swim ? 0.11 : 0.056) * i;
       if (
         w < ground(u, v) + 0.18 ||
-        local.some((c) =>
-          c.objects.some((o) =>
-            o.hall
-              ? (w < roof(o, u, v) && (!inHall(o, x, z) || !inHall(o, u, v))) ||
-                (inHall(o, x, z) && !inHall(o, u, v))
-              : o.r > 2 &&
-                w < roof(o, u, v) - 0.06 &&
-                abs(u - o.x) < (o.keep ? 5 : 2.22) &&
-                abs(v - o.z) < (o.keep ? 5 : 2.22),
-          ),
-        )
+        cameraBlocked(local,u,w,v)
       )
         break;
       cam.position.set(u, below ? min(-0.16, w) : max(0.1, w), v);

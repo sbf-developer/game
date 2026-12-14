@@ -97,7 +97,7 @@ function animalFrame(o, c, dt) {
           p.r &&
           !p.open &&
           !p.gone &&
-          hypot(u - p.x, v - p.z) < p.r + 0.34 &&
+          hypot(u - p.x, v - p.z) < p.r + (p.name === "Moonstone" ? 0.68 : 0.34) &&
           hypot(u - p.x, v - p.z) <= hypot(o.x - p.x, o.z - p.z),
       )
     ) {
@@ -134,6 +134,13 @@ function animalFrame(o, c, dt) {
     }
   }
   const speed = hypot(o.x - startX, o.z - startZ) / max(0.001, dt);
+  if (speed > 0.24 && t-brushPoint.value.w > 0.46 && hypot(x-o.x,z-o.z)<22) {
+    const tree = c.objects.find(p => p.h && !p.gone && hypot(p.x-o.x,p.z-o.z)<p.r+1.18);
+    if (tree) {
+      brushPoint.value.set(tree.x,tree.y,tree.z,t);
+      tree.shakenUntil = t+1.2;
+    }
+  }
   if (speed > 2.9 && t > (o.nextLeap || 0)) {
     o.leap = t;
     o.nextLeap = t + 1.6 + Math.random() * 3;
@@ -216,10 +223,10 @@ function terrainStance(
         .applyQuaternion(leg.quaternion)
         .add(leg.position);
     }
-    p.applyQuaternion(m.quaternion);
+    p.multiply(m.scale).applyQuaternion(m.quaternion);
     raise = max(raise, ground(u + p.x, v + p.z) - p.y - h);
   }
-  m.position.y += raise;
+  m.position.y += raise + (pose ? 0.018 - 0.016*sin(pose.x*2)*pose.y : 0);
 }
 // Reach the doorstep before turning in. Let players sharing the doorway
 // finish crossing before closing a door opened by its resident.

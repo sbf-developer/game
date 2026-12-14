@@ -134,14 +134,17 @@ function tribalSite(X, Z, add) {
   }
   for (const s of [-1, 1]) {
     const w = u + s * 4;
-    canvasTent(
-      w,
-      ground(w, v - 3),
-      v - 3,
-      [0x457647, 0x854031, 0xc0d9ed, 0x295174][region],
-    );
-    add("Hide lodge", w, v - 3, 2);
-    const px = w - s * 1.64,
+    const r = s < 0 ? 2.85 : 2.24, hut = region === 3;
+    const o = add(hut ? "Thatched roundhouse" : "Hide lodge", w, v - 3, r);
+    o.lodge = true;
+    o.region = region;
+    o.deck = o.y + 0.06;
+    for (let i = 0; i < 16; i++) {
+      const a = i * tau / 16;
+      o.deck = max(o.deck, ground(w + r * cos(a), o.z + r * sin(a)) + 0.04);
+    }
+    buildLodge(o, hut);
+    const px = w - s * (r + 0.18),
       py = ground(px, v - 1);
     ring(px, py, v - 1, 0.095, 3.54, 0.047, 0x563925);
     ring(px, py + 3.51, v - 1, 0.133, 0.28, 0.01, 0xd4a35a);

@@ -334,7 +334,8 @@ function pilotMotion(n, dt, u, v) {
   n.phase ??= n.angle;
   if (!n.landAt) n.landAt = t + 9 + Math.random() * 14;
   const approach = t > n.landAt && flat;
-  const turn = approach ? 0 : 0.34 * sin(t * 0.4 + n.phase);
+  n.bank = mix(n.bank || 0, approach ? 0 : 0.34*sin(t*0.4+n.phase),1-Math.exp(-dt*3));
+  const turn = n.bank;
   n.angle += dt * turn;
   const target = approach ? h : max(h, ahead, 0) + 10 + 3 * sin(t * 0.4);
   n.lift = mix(
@@ -350,13 +351,13 @@ function pilotMotion(n, dt, u, v) {
   canopy.rotation.z = 0.055 * gust - turn * 0.3;
   canopy.rotation.x = 0.034 * sin(t * 1.6 + n.phase);
   rider.rotation.set(
-    approach ? 0 : -0.24 + 0.055 * gust,
+    mix(-0.24 + 0.055*gust,0,approach ? max(0,1-(p.y-h)/3) : 0),
     PI,
     -turn * 0.71 + 0.04 * gust,
     "YXZ",
   );
   rider.position.set(-turn * 0.32, 0.045 + 0.04 * gust, approach ? 0 : 0.18);
-  rider.material = approach ? restingCloth(province(u, v)) : skyRiderMaterial;
+  rider.material = approach && p.y-h < 0.65 ? restingCloth(province(u, v)) : skyRiderMaterial;
   if (!approach || p.y > h + 0.28) return;
   const c = landingTile;
   const k = province(u, v);

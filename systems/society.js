@@ -18,7 +18,7 @@ const states = [
 const borders = states.map(({ id }) => ({
   a: id,
   b: id - (id % 4) + ((id + 1) % 4),
-  mode: id % 4 === 0 ? "alliance" : "peace",
+  mode: id === 3 ? "war" : id % 4 === 0 ? "alliance" : "peace",
   age: 0,
 }));
 function evolve(random = Math.random) {

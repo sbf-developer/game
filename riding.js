@@ -1,6 +1,5 @@
 let mounted = null,
   parked = null,
-  priorView = false,
   gait = 0,
   rollAngle = 0;
 const horseParts = new Map();
@@ -173,8 +172,6 @@ function saddle(o) {
       0;
   travelX = travelZ = 0;
   mounted = o;
-  priorView = third;
-  third = true;
   tool = 0;
   x = o.x;
   z = o.z;
@@ -188,7 +185,7 @@ function dismount() {
   parked = mounted;
   parked.body.rotation.set(0, yaw + PI, 0);
   mounted = null;
-  third = priorView;
+
   parked.x = x;
   parked.z = z;
   parked.y = ground(x, z);

@@ -27,12 +27,18 @@
   dig();
   roomZ = -3;
   roomFrame(0);
+  check(third && hero.position.y < -0.5, "third-person descent");
+  third = false;
+  roomFrame(0);
   check(eye.position.y < 1.3, "down");
   pitch = 0.6;
   dig();
   roomZ = -6;
   roomFrame(0);
   check(eye.position.y > 1.16, "up");
+  third = true;
+  roomFrame(0);
+  check(hero.position.y > -0.31, "third-person ascent");
   leave();
   const hut = { open: true, door: true, x: 5000, z: 5000 };
   builds.push(hut);

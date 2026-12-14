@@ -397,6 +397,10 @@ function walkSurface(u, v, local) {
   if (y >= deckY - 0.25) h = max(h, deckY);
   for (let c of local)
     for (let o of c.objects) {
+      if (o.lodge) {
+        const d = hypot(u-o.x,v-o.z);
+        if (d < o.r + 1.6) h = max(h,mix(o.deck,h,max(0,(d-o.r)/1.6)));
+      }
       const top = roof(o, u, v);
       if (y >= top - 0.25) h = max(h, top);
       if (o.open) {

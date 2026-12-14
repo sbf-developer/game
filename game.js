@@ -81,6 +81,7 @@ function stream(initial) {
         if (o !== mounted && o !== parked) {
           scene.remove(o.body);
           o.coat?.dispose();
+          o.walkCloth?.dispose();
         }
       chunks.delete(key);
     }
@@ -183,6 +184,7 @@ function use() {
   if (sideWindow() && !broken.has(sideWindow())) return vault();
   if (design) return buildPart();
   if (carried) return processLog();
+  if (pickEquipped && (!inside || inside.mine || inside.cave || inside.crypt)) return workPick();
   if (inside?.cave) return takeCrystal();
   if (inside) return inside.mine ? dig() : leave();
   if (!tool) {
@@ -437,7 +439,10 @@ onkeydown = (e) => {
   }
 
   keys[k] = true;
+  if (/^Digit/.test(k)) pickEquipped = false;
   if (inside) {
+    if (k === "KeyV") return cycleView();
+    if (k === "KeyR" && (inside.cave || inside.crypt)) return equipPick();
     if (
       inside.keep &&
       k === "Space" &&
@@ -535,7 +540,7 @@ onkeydown = (e) => {
   if (!glide && !swim && !climb && y <= ground(x, z) + 0.15) {
     if (k === "KeyL") return kindle();
     if (k === "KeyN") return construct("hut");
-    if (k === "KeyR") return dig();
+    if (k === "KeyR") return pickEquipped ? workPick() : dig();
   }
   if (k === "Escape") pause();
   if (k === "KeyE") interact();
@@ -636,7 +641,7 @@ function move(dt, local) {
       if (
         o.gone ||
         !o.r ||
-        y > o.y + (o.h || (o.hall ? 24 : o.keep ? 14 : o.r > 2 ? 7 : 1))
+        y > o.y + (o.name === "Moonstone" ? o.r : o.h || (o.hall ? 24 : o.keep ? 14 : o.r > 2 ? 7 : 1))
       )
         continue;
       if (
@@ -651,6 +656,11 @@ function move(dt, local) {
       }
       if (y >= roof(o, x, z) - 0.23 && Number.isFinite(roof(o, x, z))) continue;
       if ((o.keep || o.cave) && stepThrough(o, u, v)) return;
+      if (o.lodge) {
+        if (lodgeWall(o, u, z)) u = x;
+        if (lodgeWall(o, u, v)) v = z;
+        continue;
+      }
       if (o.open) {
         if (blocked(u, z, o)) u = x;
         if (blocked(u, v, o)) v = z;
@@ -790,6 +800,10 @@ function wildlife(c, dt) {
       continue;
     }
     if (o.name === "Wayfarer") {
+      const moved = hypot(o.x-(o.prevX ?? o.x),o.z-(o.prevZ ?? o.z));
+      o.prevX = o.x;
+      o.prevZ = o.z;
+      o.stepPhase = (o.stepPhase ?? o.phase) + min(0.5,moved*5.45);
       o.body.material = restingCloth(o.loyalty ?? o.region);
       if (
         o.wait > t ||
@@ -844,7 +858,14 @@ function wildlife(c, dt) {
           faceTraveller(o, u - o.x, v - o.z, dt);
           o.x = u;
           o.z = v;
-          o.body.material = cloth[o.loyalty ?? o.region];
+          const id = o.loyalty ?? o.region;
+          if (!o.walkPose) {
+            o.walkPose = new T.Vector4();
+            o.walkCloth = characterMaterial(animatedMaterial("Wayfarer",o.walkPose));
+          }
+          o.walkPose.set(o.stepPhase,1,0,0);
+          o.walkCloth.color.set(regionColors[id]);
+          o.body.material = o.walkCloth;
           break;
         }
       }
@@ -887,6 +908,7 @@ function frame(now) {
   nav.textContent = "";
   if (inside) belt.hidden = true;
   if (inside) {
+    time.value = t;
     roomFrame(dt);
     requestAnimationFrame(frame);
     return;
@@ -930,8 +952,9 @@ function frame(now) {
   for (let c of local)
     for (let o of c.objects)
       if (
+        ((o.lodge && hypot(x-o.x,z-o.z) < o.r - 0.12) ||
         o.open &&
-        (o.hall ? inHall(o, x, z) : abs(o.x - x) < 1.9 && abs(o.z - z) < 1.9) &&
+        (o.hall ? inHall(o, x, z) : abs(o.x - x) < 1.9 && abs(o.z - z) < 1.9)) &&
         y < o.deck + (o.hall?.eaves ?? 2.7)
       )
         shelter = o;
@@ -950,6 +973,7 @@ function frame(now) {
   if (!glide) rollAngle = 0;
   rideFrame(dt);
   cameraView(local, dt);
+  pickMotion();
   dragonFrame(dt);
   wristLine.show();
   if (active) yardMotion(dt);
@@ -1059,9 +1083,7 @@ function frame(now) {
     if (near?.down) hint.textContent = "E Gather · " + near.name;
     if (near?.cave) hint.textContent = "Walk into the grotto";
     if (near?.open || near?.keep)
-      hint.textContent = near.unlatched
-        ? "Walk through · E Close"
-        : "E Open · " + near.name;
+      hint.textContent = "Walk through · " + near.name;
     if (shelter)
       hint.textContent =
         shelter.name +
@@ -1164,6 +1186,8 @@ function frame(now) {
       near.name;
   const yardTip = rangeHint();
   if (yardTip) hint.textContent = yardTip;
+  if (pickEquipped && !near && !shelter && rockPick.visible)
+    hint.textContent = "Pickaxe · Click to strike · 1 Put away";
   if (ascend) flightHUD();
   updateLight();
   renderer.render(scene, cam);

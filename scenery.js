@@ -182,7 +182,9 @@ doorFinish.onBeforeCompile = (s) => {
     );
 };
 const landscape = mat.clone();
+const brushPoint = {value:new T.Vector4(0,0,0,-10)};
 landscape.onBeforeCompile = (s) => {
+  s.uniforms.brushPoint = brushPoint;
   s.uniforms.wetness = dampGround;
   s.uniforms.grain = { value: grain };
   s.uniforms.sunVector = solar;
@@ -194,7 +196,7 @@ landscape.onBeforeCompile = (s) => {
   s.uniforms.season = seasonTint;
   s.vertexShader =
     windField +
-    "uniform float windPower;uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
+    "uniform vec4 brushPoint;uniform float windPower;uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
     s.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -204,6 +206,9 @@ landscape.onBeforeCompile = (s) => {
  float push=gust.w*(1.-smoothstep(1.,8.,length(delta)));
  transformed.xz+=flex*((woodlandWind(loc,clock)+vec2(.016*sin(clock*4.+loc.y*2.)))*windPower+delta.xz*push*.17);
  transformed.y-=flex*push*.39;
+ float age=clock-brushPoint.w;
+ float touch=(1.-smoothstep(.15,1.3,age))*(1.-smoothstep(.5,2.4,length(loc.xz-brushPoint.xz)));
+ transformed.xz+=flex*touch*vec2(.17*sin(age*12.),.11*sin(age*17.));
  }`,
     );
   s.vertexShader = s.vertexShader.replace(
@@ -748,7 +753,7 @@ function animatedMaterial(name, pose) {
  transformed.z+=.076*abs(position.x)*cos(beatPhase)*flap;`;
   if (name === "Wayfarer")
     motion =
-      "float gait=beat*5.45+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.014*sin(gait*2.);";
+      "float gait=animalPose.y>.5?animalPose.x:beat*5.45+modelMatrix[3].x; float side=sign(position.x); transformed.z+=side*sin(gait)*(.36*max(0.,.75-position.y)-smoothstep(.24,.28,abs(position.x))*.39*max(0.,1.3-position.y));transformed.y+=.057*max(0.,cos(gait)*side)*(1.-smoothstep(.0,.35,position.y))+.019*abs(sin(gait))+.009*smoothstep(.72,1.45,position.y)*cos(gait*2.); transformed.x+=.027*sin(gait)*smoothstep(.31,1.2,position.y);";
   if (name === "Sky rider")
     motion = `
     float air=beat*2.23+modelMatrix[3].x*.16;

@@ -25,9 +25,12 @@ const tracks = (() => {
  float toe=length((coord-vec2(0.,.137))*vec2(1.,1.24))-.326;
  float heel=length((coord+vec2(0.,.245))*vec2(1.,1.66))-.25;
  float edge=min(toe,heel);
+ float arch=length((coord+vec2(.02,.076))*vec2(1.38,1.6))-.216;
+ edge=min(edge,arch);
+ float rim=smoothstep(-.05,.01,edge)*(1.-smoothstep(.01,.08,edge));
  float groove=step(.51,fract(coord.y*13.+abs(coord.x)*1.8));
  float a=(1.-smoothstep(-.05,.04,edge))*(.32+.17*groove);
- gl_FragColor=vec4(.09,.083,.086,a*strength);
+ gl_FragColor=vec4(mix(vec3(.09,.083,.086),vec3(.92,.86,.75),rim),(.14*rim+a)*strength);
  }`,
     }),
     capacity,
@@ -51,7 +54,7 @@ const tracks = (() => {
       axis,
       normal.set(-dx, 0.28, -dz).normalize(),
     );
-    pose.rotateZ(-angle);
+    pose.rotateZ(angle);
     pose.scale.set(0.205, 0.336, 1);
     pose.updateMatrix();
     trail.setMatrixAt(index, pose.matrix);

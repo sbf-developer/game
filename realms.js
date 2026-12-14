@@ -44,7 +44,21 @@ function citadel(u, w, v, k) {
     cap = realms[k][2],
     roof = k === 3 ? 0xb67039 : 0x324359,
     slate = 0x5b575a;
-  box(u, w - 4, v, 8, 10, 7, stone);
+  // Recessed gatehouse with a carpeted sightline into the keep.
+  box(u, w - 4, v, 8, 4, 7, stone);
+  box(u, w + 3.1, v, 8, 2.9, 7, stone);
+  box(u, w, v - 3.36, 8, 3.2, 0.28, stone);
+  box(u, w + 0.02, v + 0.54, 2, 0.04, 6.84, cap);
+  box(u, w, v - 3.14, 1.8, 2.96, 0.12, cap);
+  for (const s of [-1,1]) {
+    box(u + s * 3.85, w, v, 0.3, 3.2, 7, stone);
+    box(u + s * 2.5, w, v + 3.35, 3, 3.2, 0.3, stone);
+    for (let j = -1; j <= 1; j++) {
+      ring(u + s * 1.6, w, v + j * 2, 0.21, 3.12, 0.19, stone, 10);
+      ring(u + s * 1.6, w + 2.7, v + j * 2, 0.27, 0.15, 0.27, 0xe7b556);
+    }
+    box(u + s * 0.92, w + 0.06, v + 0.54, 0.06, 0.02, 6.84, 0xe7b556);
+  }
   box(u, w + 5.73, v, 8.35, 0.47, 7.36, slate);
   box(u, w + 5, v - 1, 4.8, 5.1, 4.7, stone);
   ring(u, w + 10, v - 1, 3.98, 3.54, 0, roof, 4);
@@ -98,8 +112,7 @@ function citadel(u, w, v, k) {
   }
   for (let i = -1; i <= 1; i++)
     box(u + i * 1.37, w + 7, v + 1.36, 0.43, 1.78, 0.07, 0xffca70);
-  box(u, w - 1.7, v + 3.57, 2.38, 4.9, 0.26, slate);
-  box(u, w - 2, v + 3.75, 2, 5, 0.15, 0x0b111c);
+  box(u, w + 3.04, v + 3.57, 2.38, 0.22, 0.26, slate);
   for (let side of [-1, 1]) {
     for (let row = 0; row < 8; row++)
       box(
@@ -364,10 +377,9 @@ function enter(o) {
   inside = o;
   returnLook = [yaw, pitch];
   roomX = 0;
-  roomZ = o.mine ? 0 : 2.6;
-  yaw = 0;
-  pitch = -0.11;
-  keys = {};
+  roomZ = o.mine ? 0 : o.keep ? 3.18 : 2.6;
+  if (!o.keep) { yaw = 0; pitch = -0.11; }
+  if (!o.keep) keys = {};
   near = null;
   found.add(o.name);
   journal();
@@ -384,6 +396,7 @@ function leave() {
     return;
   }
   msg.textContent = "";
+  scene.add(hero);
   inside = null;
   [yaw, pitch] = returnLook;
   keys = {};
@@ -400,7 +413,7 @@ function rebuild() {
   }
   if (inside.crypt) {
     vaultGallery();
-    roomMesh = mesh();
+    roomMesh = mesh(hallMaterial);
     room.add(roomMesh);
     return;
   }
@@ -460,12 +473,17 @@ function rebuild() {
             u + 1.56 * a + l * b,
             0.83 + hash(i + l, j) * 0.62,
             v + 1.56 * b + l * a,
-            0.64 + hash(j, l) * 0.44,
+            0.47 + hash(j, l) * 0.21,
           );
       }
       if (j % 2 === 0) {
         for (let s of [-1, 1]) box(u + 1.27 * s, 0, v, 0.2, 3, 0.21, wood);
         box(u, 2.7, v, 3, 0.28, 0.26, wood);
+      }
+      for (let k=0;k<8;k++) {
+        const a = hash(i*7+k,j)*2.6-1.3, b = hash(j*5-k,i+4)*2.6-1.3;
+        if (abs(a)>0.88 || abs(b)>1.03)
+          round(u+a,0.038,v+b,0.12,0.08,0.09,0x645752,5);
       }
       gradeTile(start, i, j);
     }
@@ -486,7 +504,10 @@ function rebuild() {
     box(0, 5, 0, 10, 0.3, 10, wood);
     box(0, 0.01, 0, 2.4, 0.02, 8, banner);
     for (let s of [-1, 1]) {
-      box(0, 0, s * 5, 10, 5, 0.25, wall);
+      if (palace && s === 1) {
+        for (const side of [-1,1]) box(side * 3, 0, 5, 4, 5, 0.25, wall);
+        box(0, 3, 5, 2, 2, 0.25, wall);
+      } else box(0, 0, s * 5, 10, 5, 0.25, wall);
       if (palace) keepWing(s, wall, banner);
       else box(s * 5, 0, 0, 0.25, 5, 10, wall);
       box(s * 1.1, 0.033, 0, 0.056, 0.01, 8, gilt);
@@ -499,8 +520,7 @@ function rebuild() {
       box(s * 2.74, 1.95, -4.77, 1.22, 2.82, 0.14, banner);
       box(s * 2.74, 3.3, -4.68, 0.78, 0.11, 0.08, gilt);
       box(s * 2.74, 2.97, -4.68, 0.11, 0.78, 0.08, gilt);
-      if (palace) ring(s * 2.46, 0, 0.3, 0.39, 5, 0.29, 0xcbbea9, 10);
-      else {
+      if (!palace) {
         box(s * 3.4, 0, -1.47, 1.55, 0.61, 3.6, wood);
         box(s * 3.4, 0.62, -1.47, 1.48, 0.21, 3.46, banner);
         box(s * 3.4, 0.84, -2.62, 1.25, 0.17, 0.75, 0xffe6be);
@@ -508,6 +528,11 @@ function rebuild() {
     }
     if (palace) {
       royalHall(banner);
+      for (let j=-3;j<=3;j++) {
+        const z=j*0.94;
+        for (const s of [-1,1]) for (const k of [-1,1])
+          tri([s*0.38,0.045,z],[0,0.045,z+k*0.39],[s*0.13,0.045,z+k*0.13],gilt);
+      }
       for (let side of [-1, 1]) {
         for (let j = 0; j < 3; j++)
           box(
@@ -526,7 +551,7 @@ function rebuild() {
             v = -3.6 + row * 2.85;
           ring(u, 0, v, 0.23, 1.59, 0.094, gilt);
           ring(u, 1.59, v, 0.12, 0.19, 0.31, gilt);
-          ring(u, 1.78, v, 0.22, 0.59, 0, 0xff9834);
+          ring(u, 1.76, v, 0.19, 0.06, 0.21, 0x432820);
         }
       }
       box(0, 1.1, -3.97, 1.14, 1.31, 0.114, banner);
@@ -541,13 +566,13 @@ function rebuild() {
       for (let i = -2; i <= 2; i++)
         ring(i * 0.27, 0.13, -3.46, 0.21, 1.08 - abs(i) * 0.23, 0, 0xff8526);
     }
-    box(0, 0, 4.8, 1.98, 3, 0.2, wood);
+    if (!palace) box(0, 0, 4.8, 1.98, 3, 0.2, wood);
     if (palace) {
-      box(0, 0, 4.66, 1.9, 2.88, 0.05, 0x151221);
+      box(0, -0.1, 5.5, 2.2, 0.1, 1.5, stone);
       for (let s of [-1, 1]) box(s * 1.04, 0, 4.65, 0.18, 3, 0.23, gilt);
     }
   }
-  roomMesh = mesh(inside.keep ? hallMaterial : mat);
+  roomMesh = mesh(inside.keep || inside.mine ? hallMaterial : mat);
   room.add(roomMesh);
 }
 function dig() {
@@ -594,8 +619,12 @@ function dig() {
   construct("mine");
 }
 function roomFrame(dt) {
+  const beforeX = roomX, beforeZ = roomZ;
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
+  const norm = hypot(f,s) || 1;
+  f /= norm;
+  s /= norm;
   let u = roomX + 3.4 * dt * (s * cos(yaw) - f * sin(yaw)),
     v = roomZ - 3.4 * dt * (f * cos(yaw) + s * sin(yaw));
   if (inside.crypt) {
@@ -619,18 +648,21 @@ function roomFrame(dt) {
       roomZ = v;
     }
   } else if (abs(u) < 0.96 && v >= 4.14) {
+    const heading = yaw, tilt = pitch, held = keys;
     leave();
-    yaw = PI;
-    pitch = -0.07;
+    keys = held;
+    yaw = heading;
+    pitch = tilt;
     return;
   } else if (roomWalkable(u, v)) {
     roomX = u;
     roomZ = v;
   }
   torch.color.set(inside.cave ? 0x65eaff : 0xffbf73);
-  pickMotion();
+
   const level = inside.mine ? mineFloor(roomX, roomZ) : 0;
   torch.position.set(roomX, 2.28 + level, roomZ);
+  eye.fov = 69;
   eye.aspect = cam.aspect;
   eye.updateProjectionMatrix();
   eye.position.set(roomX, 1.58 + level, roomZ);
@@ -669,7 +701,9 @@ function roomFrame(dt) {
           " / East · " +
           inside.branches[1].name
         : "North · " + inside.outlet.name + " · E Return";
-  renderer.render(room, eye);
+  interiorView(dt, level, hypot(roomX-beforeX, roomZ-beforeZ));
+  pickMotion();
+  renderInterior();
 }
 function construct(kind) {
   if (kind === "fire" && fires.length >= 8)
@@ -753,7 +787,10 @@ function construct(kind) {
   bag.Timber -= cost;
   journal();
   renderer.shadowMap.needsUpdate = true;
-  if (mine) enter(o);
+  if (mine && pickEquipped) {
+    bag.Stone += w > y + 0.55 || w > 12 ? 3 : 1;
+    say("Mine opened · Approach and press E to enter");
+  } else if (mine) enter(o);
   else if (hut) say("Lodge built · E opens the door");
   else ignite(o);
 }
@@ -909,8 +946,7 @@ function talk(o) {
     ][floor(Math.random() * 4)],
   );
 }
-let priorThird = false,
-  sailing = false,
+let sailing = false,
   boatHeading = 0;
 ring(0, -0.26, 0, 0.54, 0.67, 0.95, 0x71412b, 10, 2.1);
 ring(0, 0.41, 0, 0.95, 0.02, 0, 0xad7742, 10, 2.1);
@@ -981,6 +1017,7 @@ box(0, 0.45, 1.1, 1.33, 0.16, 0.29, 0x603926);
 const vessel = rigCanvas(mesh(), "skiff");
 // A permanent mooring west of the Dawnstar. Other skiffs belong to the
 // existing traffic simulation. A borrowed hull stays where it was left.
+vessel.userData.allegiance = 0;
 vessel.position.set(-45, 0, -24);
 scene.add(vessel);
 let commanded = null,
@@ -1017,7 +1054,7 @@ function board() {
       y = -1.05;
       swim = true;
       sailing = false;
-      third = priorThird;
+
       commanded = null;
       vy = travelX = travelZ = waterSpeed = 0;
       return;
@@ -1043,8 +1080,6 @@ function board() {
   vy = travelX = travelZ = waterSpeed = 0;
   sailing = true;
   swim = false;
-  priorThird = third;
-  third = true;
   pitch = -0.29;
 }
 function sail(dt) {
@@ -1134,6 +1169,9 @@ function traffic(dt) {
           v = z + 54 * cos(a);
         if (air || (ground(u, v) < -2 && !hullBlocked(g, u, v, a))) {
           g.position.set(u, air ? max(ground(u, v), 0) + 16 : 0, v);
+          npc.loyalty = province(u,v);
+          g.userData.allegiance = g.children[0].userData.allegiance = npc.loyalty;
+          g.children[0].material = restingCloth(npc.loyalty);
           npc.ready = true;
           npc.angle = a;
           npc.phase = a;

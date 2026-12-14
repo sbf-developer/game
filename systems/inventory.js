@@ -86,7 +86,7 @@ function drawPack() {
     button("KeyI", "Close ×") +
     '</header><main><div class="items">' +
     tiles +
-    '<button data-pick="true"><svg viewBox="0 0 64 64"><path d="M12 56L41 17" stroke="#ba8048" stroke-width="6"/><path d="M11 9Q47 0 57 43L35 20Z" fill="#aec6cc"/></svg><span>Pickaxe</span><em>Use</em></button>' +
+    '<button data-pick="true"><svg viewBox="0 0 64 64"><path d="M12 56L41 17" stroke="#ba8048" stroke-width="6"/><path d="M11 9Q47 0 57 43L35 20Z" fill="#aec6cc"/></svg><span>Pickaxe</span><em>Equip</em></button>' +
     '</div><div class="detail">' +
     icon(i) +
     "<strong>" +
@@ -135,7 +135,7 @@ satchel.addEventListener("click", (event) => {
   if (!button) return;
   if (button.dataset.pick) {
     closePack();
-    workPick();
+    equipPick();
     return;
   }
   if (button.dataset.key) packKey(button.dataset.key);
