@@ -907,7 +907,7 @@ function talk(o) {
   if (bag.Herbs && !transactions.has(o.id) && !(o.offer > t)) {
     o.offer = t + 7;
     o.wait = t + 7;
-    return say("Trade one herb for two timber? Press E again");
+    return dialogue.speak(o,"Trade one herb for two timber?",{note:"Press E again to trade"});
   }
   let k = o.region ?? province(o.x, o.z);
   o.wait = t + 6;
@@ -917,34 +917,28 @@ function talk(o) {
       bag.Timber += 2;
       transactions.add(o.id);
       journal();
-      return say("Herbalist · One herb traded for two timber");
+      return dialogue.speak(o,"Here’s your timber. Thank you for the herb.",{note:"−1 herb · +2 timber"});
     }
     if (Math.random() < 0.35) {
       bag.Provisions++;
       transactions.add(o.id);
       journal();
-      return say("A traveller shares a meal · +1 provisions");
+      return dialogue.speak(o,"Here, take some bread for the road.",{note:"+1 provisions"});
     }
   }
   if (relation.trust >= 3)
-    return say(
-      relation.name +
-        " · " +
-        (relation.partner
-          ? "I missed you, my love."
-          : relation.pledge
-            ? "Our house stands with you."
-            : "Good to see you again, friend."),
-    );
-  if (o.role) return say(relation.name + " · " + greetings[o.role]);
-  say(
-    [
-      "“Bring a flower and I’ll trade for timber.”",
-      "“Sleep at the inn to see the season turn.”",
-      "“There’s a skiff at 45 W, 24 N. Swim alongside and press B.”",
-      "“Welcome to " + realms[k][0] + ". Look for our banners.”",
-    ][floor(Math.random() * 4)],
-  );
+    return dialogue.speak(o, relation.partner ? "I missed you, my love."
+      : relation.pledge ? "Our house stands with you."
+      : "Good to see you again, friend.");
+  if (greetings[o.role]) return dialogue.speak(o,greetings[o.role]);
+  const lines = [
+    "Bring a flower and I’ll trade for timber.",
+    "Sleep at the inn to see the season turn.",
+    "There’s a skiff west of town. Swim alongside to board.",
+    "Welcome to " + realms[k][0] + ". Look for our banners.",
+  ];
+  const i = floor(Math.random()*lines.length);
+  dialogue.speak(o,lines[i],{note:i===2 ? "45 W, 24 N · B to board" : ""});
 }
 let sailing = false,
   boatHeading = 0;

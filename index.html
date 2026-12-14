@@ -266,7 +266,21 @@
     </p>
     <button id="start">Begin journey　 →</button
     ><small id="quality" style="cursor: pointer">Q　 •　 Balanced</small>
-    <button id="soundControl">F8 · Sound on</button>
+    <div class="audioOptions">
+      <button id="soundControl">F8 · Sound on</button>
+      <button id="voiceControl">F9 · Voices on</button>
+    </div>
+    <dialog id="voicePanel" aria-labelledby="voiceTitle">
+      <form method="dialog">
+        <b id="voiceTitle">Character voices</b>
+        <label>Volume <input type="range" id="voiceLevel" min="0" max="2" step="1" value="2" /></label>
+        <label>Male <select id="voiceMale"></select><button type="button" data-preview>Listen</button></label>
+        <label>Female <select id="voiceFemale"></select><button type="button" data-preview>Listen</button></label>
+        <label><input id="voiceChatter" type="checkbox" checked /> Nearby conversations</label>
+        <p id="voiceStatus" role="status"></p>
+        <button>Done</button>
+      </form>
+    </dialog>
     <footer>
       WASD　 Move　　 Mouse　 Look　　 Space　 Jump　　 Shift　 Run　　 E
       Interact　 V Camera · Right drag Look around　 G Glider　 Mouse + W Swim　 J
@@ -292,6 +306,7 @@
     <div id="nav"></div>
     <small id="north"></small><i></i>
     <div id="msg"></div>
+    <div id="dialogueCaption" aria-live="polite" hidden><b></b><span></span><small></small></div>
     <div id="hint"></div>
     <small id="belt"></small>
     <article id="book" hidden></article>
@@ -300,7 +315,7 @@
       Fly · Space Rise · C Dive<br />Mouse Turn · Shift + A/D Roll<br />O　 Suit
       above 145 m · Space Climb / C Descend<br />Aim · Shift + W Cruise · E
       Land<br />Tab Mouse · I Pack / nearby merchant<br /><br />E　 Open doors
-      or speak · Walk into caves<br />M　 Explore map · + / − zoom<br />B　
+      or speak · Walk into caves<br />F9　 Voices on / low / off · Pause for voice settings<br />M　 Explore map · + / − zoom<br />B　
       Board nearby skiff · E Board ship<br />Orange squares · Sky ferries · E board or pilot<br />WASD steer · Space rise · C descend · X exit<br />Blue squares · Piers and ship<br />Hold F　 Wrist cable · G Glide<br />W S　 Sail · A D　 Turn<br />L　 Light
       tree or build firepit (1 timber)<br />L　 Toggle a nearby firepit<br />N　
       Build lodge (3 timber)<br />I → Pickaxe · Open mine or side gallery<br />R / Click · Dig where you look, up or down<br />T　 Sleep indoors<br />J　 People & supplies · U　 Tent · T Dawn / Y Dusk<br />Space / C　
@@ -368,5 +383,6 @@
   <script src="systems/flotilla.js"></script>
   <script src="systems/mining.js"></script>
   <script src="systems/interiors.js"></script>
+  <script src="systems/voices.js"></script>
   <script src="game.js"></script>
 </body>

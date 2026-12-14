@@ -259,6 +259,7 @@ function villager(style) {
   if (!people[style]) {
     outfit(style);
     people[style] = soften(mesh(animatedMaterial("Wayfarer")));
+    people[style].userData.feminine = !!(portraitTiles[style] % 2);
     people[style].rotation.y = PI;
     people[style].scale.set(
       style % 2 ? 0.79 : 0.85,

@@ -31,8 +31,10 @@ function soften(m) {
 const complexions = [0xba7856, 0x71412e, 0xd39876, 0xa26548, 0xb97752];
 const clothSpeed = { value: 0 };
 let headPatch = null;
+const portraitTiles = [0, 2, 1, 3, 0];
+const speakingFace = {value:new T.Vector4()};
 function portrait(style, skin, hair) {
-  const tile = [0, 2, 1, 3, 0][style],
+  const tile = portraitTiles[style],
     feminine = tile % 2;
   const start = pos.length;
   const rows = [
@@ -211,16 +213,22 @@ function characterMaterial(base) {
     s.uniforms.grain = { value: grain };
     s.uniforms.breeze = time;
     s.uniforms.clothSpeed = clothSpeed;
+    s.uniforms.speakingFace = speakingFace;
     s.uniforms.tailWind = windPower;
     const vary = "varying vec3 complexion,localPoint;\n";
     s.vertexShader =
       vary +
       windField +
-      "attribute vec3 portraitUV;uniform float breeze,clothSpeed,tailWind;\n" +
+      "attribute vec3 portraitUV;uniform vec4 speakingFace;uniform float breeze,clothSpeed,tailWind;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
  complexion=portraitUV;localPoint=position;
+ if(speakingFace.w>0. && portraitUV.z>0. && distance(modelMatrix[3].xyz,speakingFace.xyz)<.035){
+   float jaw=(1.-smoothstep(1.465,1.485,position.y))*(1.-smoothstep(.028,.086,abs(position.x)));
+   transformed.y-=jaw*.018*speakingFace.w;
+   transformed.z+=jaw*.005*speakingFace.w;
+ }
  float hem=smoothstep(.19,.31,position.z)*(1.-smoothstep(.31,1.19,position.y));
  transformed.z+=hem*(.044+.045*sin(breeze*4.+position.x*8.+position.y*4.));
  transformed.x+=hem*.042*sin(breeze*2.7+position.y*3.);

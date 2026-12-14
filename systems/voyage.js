@@ -277,7 +277,12 @@ function deckAction(run) {
     return "E Climb to lookout";
   }
   if (crew.some((m) => hypot(a - m.position.x, b - m.position.z) < 1.54)) {
-    if (run) packKey("KeyI");
+    if (run) {
+      const body=crew.find(m=>hypot(a-m.position.x,b-m.position.z)<1.54);
+      dialogue.speak({body,role:"Sailor",label:"Dawnstar · Sailor",region:brig.userData.allegiance,
+        x:body.position.x,z:body.position.z},"Take a look at what we brought back from port.");
+      packKey("KeyI");
+    }
     return "E Trade with crew · "+realms[brig.userData.allegiance][0];
   }
   if (b > 4.5 && b < 7 && abs(a) < 1.55) {

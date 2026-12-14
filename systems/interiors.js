@@ -132,6 +132,7 @@ function interiorView(dt, level, distance) {
       soundscape?.event(1800+Math.random()*1200,290,0.042/(1+nearest),0.08,0,0,true);
     }
   }
+  if (inside.keep && courtSpeaker()) hint.textContent = "E Talk · " + courtSpeaker().name + " · Esc Leave";
   if (inside.crypt || inside.cave) hint.textContent += " · R Equip pickaxe";
 }
 
@@ -157,4 +158,27 @@ function renderInterior() {
     room.background = background;
     renderer.autoClear = clear;
   }
+}
+
+function courtSpeaker() {
+  let nearest, range = 2.45;
+  for (const p of court.children) {
+    const dx=p.position.x-roomX, dz=p.position.z-roomZ;
+    const d=hypot(dx,dz);
+    if (d<range && -(dx*sin(yaw)+dz*cos(yaw))>d*0.36) {
+      nearest=p;
+      range=d;
+    }
+  }
+  return nearest;
+}
+function speakAtCourt() {
+  const body=courtSpeaker();
+  if (!body) return false;
+  const region=inside.region, role=body.name;
+  dialogue.speak({body,role,region,label:role+" · "+realms[region][0],x:body.position.x,z:body.position.z},
+    role==="Queen" ? (conflict(region) ? "Our ships are at sea. I hope the crews come home safely."
+      : "Welcome to my hall. Have you come far?")
+      : "The council meets in the east wing. Follow the carpet.");
+  return true;
 }

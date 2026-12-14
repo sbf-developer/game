@@ -248,6 +248,7 @@ function pause() {
   inspecting = false;
   freeCursor = false;
   active = false;
+  dialogue.stop();
   setMix();
   keys = {};
   menu.hidden = false;
@@ -392,7 +393,13 @@ onkeydown = (e) => {
   )
     focusView(false);
   if (e.repeat) return;
+  if (dialogue.panel.open) return;
+  if (k === "F9") {
+    e.preventDefault();
+    return dialogue.cycle();
+  }
   if (k === "F8") {
+    dialogue.stop(false);
     e.preventDefault();
     soundControl.click();
     return;
@@ -441,6 +448,7 @@ onkeydown = (e) => {
   keys[k] = true;
   if (/^Digit/.test(k)) pickEquipped = false;
   if (inside) {
+    if (inside.keep && k === "KeyE" && speakAtCourt()) return;
     if (k === "KeyV") return cycleView();
     if (k === "KeyR" && (inside.cave || inside.crypt)) return equipPick();
     if (
@@ -466,9 +474,11 @@ onkeydown = (e) => {
   }
   if (rangeKey(k) || basketKey(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
-    if (crowns < 3) return say("A meal costs 3 crowns");
+    const host = neighbourhood.flatMap(c=>c.actors).find(o=>o.pub===shelter && o.role==="Innkeeper" && !o.down);
+    if (crowns < 3) return host ? dialogue.speak(host,"Supper costs three crowns.") : say("A meal costs 3 crowns");
     crowns -= 3;
     bag.Provisions++;
+    if (host) return dialogue.speak(host,"There you are. Enjoy your supper.",{note:"+1 food"});
     return say("Warm supper · +1 food");
   }
   if (k === "KeyE" && (wyrm.riding || dragonNear())) return rideDragon();
@@ -890,6 +900,7 @@ function frame(now) {
   }
   redraw = false;
   t += dt;
+  dialogue.frame();
   hudFrame();
   gestureHUD();
   if (inside || ascend || realm !== "home") resetGesture();

@@ -38,6 +38,12 @@ In freefall, hold **C** to tuck into a dive or **Space** to spread out and slow 
 
 ![Banking over the Dawnstar](docs/crosswind.jpg)
 
+## NPC voices
+
+Press **E** to talk. **F9** cycles full, low and muted dialogue. Subtitles stay on. From the start or pause menu, click **Voices** to preview or choose male and female voices, adjust volume, or turn off nearby conversations. **F8** also mutes dialogue when the game sound is off.
+
+The game uses browser speech synthesis. Automatic selection prefers local English voices, with pitch and pacing based on the character. Voice names and languages depend on your browser. If the browser offers only one voice, characters share it. A non-English fallback can mispronounce English. Voices marked online may send spoken lines to the browser’s speech provider. No game account or API key is needed.
+
 ## Sound and weather
 
 Click **Begin journey** to start audio. **F8** cycles between full volume, low and muted. You can also click the sound setting in the pause menu. The browser synthesizes the soundscape locally, including directional surf, wind, birds, crickets, nearby fires, footsteps and hoofbeats. Diving muffles the world above. Pausing or hiding the tab fades sound out.

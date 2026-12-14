@@ -1,6 +1,10 @@
 // Costumes share geometry across streamed towns.
 const costumes = new Map();
 const greetings = {
+  Innkeeper: "Come to the counter if you’re hungry. Supper’s still warm.",
+  Bard: "Give me a story, and I’ll give you a song.",
+  Brewer: "I put the last barrel away before the frost.",
+  Traveller: "Have you tried the ferry? You can see the whole bay.",
   Clerk: "We open at eight and close at seven.",
   Clansfolk: "The fire belongs to everyone who keeps it burning.",
   Monk: "Beyond the altar, the old road still runs beneath the hills.",
@@ -232,7 +236,7 @@ function routine(o, c, dt) {
         a.socialAt = t + 24;
         a.familiar = (a.familiar || 0) + 1;
       }
-      if (hypot(x - o.x, z - o.z) < 7) soundscape?.event(222, 164, 0.047, 0.32);
+      dialogue.chat(o,p);
       return true;
     }
   }
