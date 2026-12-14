@@ -200,7 +200,16 @@ function dismount() {
   vy = 0;
 }
 function rideFrame(dt) {
-  if (parked) parked.body.visible = hypot(x - parked.x, z - parked.z) < 100;
+  if (parked) {
+    parked.body.visible = hypot(x - parked.x, z - parked.z) < 100;
+    if (parked.down) wildlifeState(parked, dt);
+    else if (parked.startled > t) graze(parked, dt);
+    else if (parked.flinch) {
+      parked.body.rotation.z = 0;
+      parked.flinch = 0;
+      terrainStance(parked.body, 0.66, 0.23, dt);
+    }
+  }
   if (!mounted) return;
   const speed = hypot(travelX, travelZ);
   const pivot = abs(+!!keys.KeyA - !!keys.KeyD) * (1 - min(1, speed / 3));

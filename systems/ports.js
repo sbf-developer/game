@@ -8,6 +8,7 @@ function wharf(u, v) {
     if (abs(v - row) < 1.32 && u >= end && u < shore) return 0.64;
   return -Infinity;
 }
+const dockHands = [];
 for (const [row, end, shore] of piers) {
   for (let u = end; u < shore; u++) {
     box(u + 0.5, 0.43, row, 0.972, 0.21, 2.64, 0xa36c44);
@@ -33,6 +34,7 @@ for (const [row, end, shore] of piers) {
   vendor.material = characterMaterial(animatedMaterial("Resting"));
   vendor.position.set(end + 2, 0.64, row - 0.78);
   scene.add(vendor);
+  dockHands.push(vendor);
   for (const side of [-1, 1])
     ring(end + 2 + side * 1.29, 0.64, row - 0.92, 0.072, 2.4, 0.07, oakHull);
   for (let i = 0; i < 9; i++)
@@ -64,7 +66,8 @@ function crewSail(dt) {
     c.speed = 0;
     return;
   }
-  if (!crew.some((o) => o.visible) || t < c.wait) return;
+  if (!crew.some((o) => o.visible && !(o.userData.stunned > t)) || t < c.wait)
+    return;
   const [u, v] = [
     [-36, -52],
     [-57, -39],
@@ -139,6 +142,7 @@ function aerostat(u, v, height, color) {
   }
   ring(0, 3.8, 0, 0.52, 0.24, 0.63, gunwale, 16);
   ring(0, 4, 0, 0.33, 0.81, 0.04, 0xffb335);
+  g.add(mesh());
   const profile = [
     [4.5, 0.72],
     [5, 1.24],
@@ -165,7 +169,8 @@ function aerostat(u, v, height, color) {
       tri(a, b, c, tone);
       tri(a, c, d, tone);
     }
-  g.add(mesh());
+  const cloth = mesh();
+  g.add(cloth);
   const pilot = villager(2);
   pilot.material = characterMaterial(animatedMaterial("Resting"));
   pilot.position.set(-0.58, 0.18, 0);
@@ -174,6 +179,8 @@ function aerostat(u, v, height, color) {
   g.position.set(u, max(0, ground(u, v)) + height, v);
   scene.add(g);
   airFleet.push({
+    pilot,
+    cloth,
     g,
     u,
     v,
@@ -217,6 +224,10 @@ function basketKey(k) {
   const b = balloonRide,
     p = b.g.position;
   if (k === "KeyE") {
+    if (b.damage) {
+      say("Envelope torn · Grounding");
+      return true;
+    }
     b.manual = !b.manual;
     b.wait = 0;
     b.phase = hypot(p.x - b.u, p.z - b.v) < 2 ? 1 : 0;
@@ -242,6 +253,21 @@ function fleetFrame(dt, local) {
     let dx = 0,
       dz = 0,
       lift = 0;
+    if (b.damage) {
+      deflate(
+        b,
+        dt,
+        max(
+          0,
+          ground(p.x, p.z),
+          wharf(p.x, p.z),
+          ...local.flatMap((c) =>
+            c.objects.filter((o) => o.door).map((o) => roof(o, p.x, p.z)),
+          ),
+        ),
+      );
+      continue;
+    }
     if (b.manual) {
       const f = +!!keys.KeyW - !!keys.KeyS,
         s = +!!keys.KeyD - !!keys.KeyA;

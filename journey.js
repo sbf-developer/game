@@ -406,12 +406,21 @@ function wound(o, damage) {
     tie.trust = -2;
     tie.pledge = tie.partner = false;
   }
-  o.hp = (o.hp ?? resilience[o.name]) - damage;
+  const total =
+    resilience[o.name] ??
+    (raptors.includes(o.name)
+      ? 1
+      : pelagic.includes(o.name)
+        ? 9
+        : o.name === "Horse"
+          ? 6
+          : 3);
+  o.hp = (o.hp ?? total) - damage;
   if (o.hp > 0) {
     if (["Wayfarer", "Tiger", "Wolf"].includes(o.name)) o.hostile = t + 12;
     else o.flee = t + 2.7;
     o.escape = Math.atan2(o.x - x, o.z - z);
-    say(o.name + " · " + o.hp + " / " + resilience[o.name] + " health");
+    say(o.name + " · " + o.hp + " / " + total + " health");
     return;
   }
   if (tie) {
@@ -433,7 +442,8 @@ function wildlifeState(o, dt) {
     let age = t - record.at;
     o.x = record.x;
     o.z = record.z;
-    let floorY = max(-0.12, ground(o.x, o.z));
+    let floorY =
+      record.y < -0.3 ? ground(o.x, o.z) : max(-0.12, ground(o.x, o.z));
     o.y = max(floorY, record.y - age * age * 6);
     o.body.position.set(o.x, o.y + 0.12, o.z);
     o.body.rotation.z = (min(1, age * 2.35) * PI) / 2;

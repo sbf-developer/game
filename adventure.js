@@ -445,17 +445,19 @@ function resolveAction() {
       a: floor(x / 32),
       b: floor(z / 32),
       objects: plants,
-      actors: movingCast(),
+      actors: parked ? [...movingCast(), parked] : movingCast(),
     },
   ]) {
     if (hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z) > 72) continue;
-    for (let o of tool === 3
-      ? c.objects
-      : c.actors.concat(c.objects.filter((item) => item.h || item.r))) {
+    for (let o of c.actors.concat(
+      c.objects.filter((item) => item.h || item.r),
+    )) {
       if (
+        o.open ||
+        o.keep ||
         o.down ||
         o.gone ||
-        (tool === 3 && !o.h) ||
+        (tool === 3 && !o.h && !o.body) ||
         o === mounted ||
         o.body?.visible === false
       )
@@ -508,6 +510,20 @@ function resolveAction() {
       }
     }
   }
+  const solid = pickPhysical(
+    ray,
+    tool >= 5
+      ? min(best, 46)
+      : cam.position.distanceTo(new Vec(x, y + 1.4, z)) + 2.6,
+  );
+  if (solid) {
+    if (tool >= 5) {
+      point = solid.point;
+      hit = solid.obj;
+    } else if (solid.point.distanceTo(new Vec(x, y + 1, z)) < 2.65)
+      return physicalHit(solid.obj, ray.direction, tool);
+  }
+  if (!tool && !hit) return;
   if (tool >= 5) {
     let origin = new T.Vector3(x, y + 1.43, z),
       dir = point.clone().sub(origin).normalize();
@@ -529,6 +545,7 @@ function resolveAction() {
       dir,
       hit,
       tint: m.material.color.getHex(),
+      slot: tool,
       damage: tool === 5 ? 2 : 3,
       left: origin.distanceTo(point),
     });
@@ -536,7 +553,8 @@ function resolveAction() {
   }
   if (!hit)
     return say(tool === 3 ? "Face a nearby trunk" : "Move closer to wildlife");
-  if (tool === 3) {
+  if (!tool && hit.h) return;
+  if (tool === 3 && hit.h) {
     soundscape?.event(880, 135, 0.4, 0.16, 0, 0, true);
     soundscape?.event(143, 76, 0.095, 0.2);
     hit.cuts = (hit.cuts || 0) + 1;
@@ -559,21 +577,33 @@ function animateItems(dt) {
     b.left -= step;
     b.m.position.addScaledVector(b.dir, step);
     let p = b.m.position;
-    if (obstructed(p.x, p.z, p.y)) {
+    if (
+      (atWall(p.x, p.z) && p.y < wallTop) ||
+      (abs(p.z + 1.16) < step + 0.22 &&
+        new T.Ray(p, b.dir.clone().negate())
+          .intersectBox(yardWall, new Vec())
+          ?.distanceTo(p) <= step)
+    ) {
+      b.left = 0;
+      b.hit = { wall: true };
+      b.tint = 0xd49856;
+    } else if (obstructed(p.x, p.z, p.y)) {
       if (b.hit?.h && hypot(p.x - b.hit.x, p.z - b.hit.z) < b.hit.r + 0.09)
         contactEvent(b.hit, 1);
       b.left = 0;
       b.hit = null;
     }
     if (p.y < ground(p.x, p.z) || b.left <= 0) {
-      if (
+      if (!b.left && (b.hit?.prop || b.hit?.balloon || b.hit?.wall))
+        physicalHit(b.hit, b.dir, b.slot);
+      else if (
         !b.left &&
         b.hit &&
         !b.hit.gone &&
         (b.hit.name === "Gull" || hypot(b.hit.x - p.x, b.hit.z - p.z) < 1.85)
       )
         contactEvent(b.hit, b.damage);
-      strokeEffects.burst(p.x, p.y, p.z, b.tint, 10);
+      if (!b.hit?.prop) strokeEffects.burst(p.x, p.y, p.z, b.tint, 10);
       remove(b.m);
       b.m.material.dispose();
       bolts.splice(bolts.indexOf(b), 1);

@@ -120,7 +120,8 @@ function flyStep(dt, local) {
       }
     }
   if (shipWall(x, z) && oy < 4.06 && y > 1.8) return impact();
-  const deck = max(shipFloor(x, z), wharf(x, z));
+  const deck = max(shipFloor(x, z), wharf(x, z), benchTop(x, z));
+  if (atWall(x, z) && y < wallTop && oy < wallTop - 0.24) return impact();
   if (deck >= y && oy >= deck - 0.24) return touchdown(deck);
   if (falling && y < -0.99 && ground(x, z) < -1.03) {
     wristLine.release();

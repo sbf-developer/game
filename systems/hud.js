@@ -66,6 +66,7 @@ function miniMap() {
       marker(b.g.position.x, b.g.position.z, "#ff8541", 5);
     for (const [row, end] of piers) marker(end, row, "#74e6ff", 5);
     marker(brig.position.x, brig.position.z, "#b7f4ff", 6);
+    marker(-4, 6, "#ff5577", 5);
     if (campsite) marker(campsite.x, campsite.z, "#ff9954", 5);
     for (const o of builds) marker(o.x, o.z, "#ffd56d", 4);
   } else {

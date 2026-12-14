@@ -130,15 +130,16 @@ function interact() {
   if (!near || near.gone)
     return say("Move closer to a plant, animal or building");
   let o = near;
-  if (recordSpecies(o)) return;
+  if (!o.down && recordSpecies(o)) return;
   found.add(o.name);
   journal();
   if (o.clan) return say("Ember clan · Speak to a fireside traveller");
   if (o.name === "Wind spire") return rideWind();
-  if (o.name === "Horse") return saddle(o);
+  if (o.name === "Horse" && !o.down) return saddle(o);
   if (o.down) {
     if (hypot(o.x - x, o.z - z) > 3) return say("Move closer to gather");
     remains.delete(o.id);
+    if (o === parked) parked = null;
     if (o.name === "Wayfarer") {
       const coins = 5 + floor(13 * hash(o.ox, o.oz));
       crowns += coins;
@@ -183,7 +184,11 @@ function use() {
   if (carried) return processLog();
   if (inside?.cave) return takeCrystal();
   if (inside) return inside.mine ? dig() : leave();
-  if (!tool) return interact();
+  if (!tool) {
+    if (!readyPose() || yard.punch > t) return;
+    yard.punch = t + 0.34;
+    return resolveAction();
+  }
   if (swim || climb || glide || falling) return;
   if (tool >= 3) return action();
   let u = x - 1.8 * sin(yaw),
@@ -415,7 +420,7 @@ onkeydown = (e) => {
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
-  if (basketKey(k)) return;
+  if (rangeKey(k) || basketKey(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
     if (crowns < 3) return say("A meal costs 3 crowns");
     crowns -= 3;
@@ -642,6 +647,8 @@ function move(dt, local) {
   }
   if (shipWall(u, z) || skiffWall(u, z)) u = x;
   if (shipWall(u, v) || skiffWall(u, v)) v = z;
+  if (benchTop(u, z) > y + 0.26) u = x;
+  if (benchTop(u, v) > y + 0.26) v = z;
   if (tentWall(u, z)) u = x;
   if (tentWall(u, v)) v = z;
   if (solidPiece(u, z)) u = x;
@@ -674,6 +681,23 @@ function move(dt, local) {
 }
 function wildlife(c, dt) {
   for (let o of c.actors) {
+    if (o.flinch && t > o.flinch && !o.down) {
+      o.body.rotation.z = 0;
+      o.flinch = 0;
+    }
+    if (o.name === "Horse" && (o.gone || harvested.has(o.id))) {
+      o.body.visible = false;
+      continue;
+    }
+    if (
+      o !== parked &&
+      (o.name === "Horse" || pelagic.includes(o.name)) &&
+      remains.has(o.id)
+    ) {
+      o.body.visible = true;
+      wildlifeState(o, dt);
+      continue;
+    }
     if (o.name === "Horse") {
       if (o === mounted || o === parked) continue;
       if (o.id === mounted?.id || o.id === parked?.id) {
@@ -893,6 +917,7 @@ function frame(now) {
   cameraView(local, dt);
   dragonFrame(dt);
   wristLine.show();
+  if (active) yardMotion(dt);
   contacts(local);
   windFrame(local);
   cycle(active ? dt : 0);
@@ -1004,7 +1029,7 @@ function frame(now) {
     updateCraft();
     if (["Market", "Wayfarer"].includes(near?.name))
       hint.textContent += " · I Trade";
-    if (near?.name === "Horse" && !glide && !swim)
+    if (near?.name === "Horse" && !near.down && !glide && !swim)
       hint.textContent = "E Mount horse";
     if (mounted)
       hint.textContent = "A/D Turn · Shift Gallop · Space Jump · E Dismount";
@@ -1085,6 +1110,8 @@ function frame(now) {
   else if (wyrm.riding) hint.textContent = "E · Return to glider";
   else if (dragonNear())
     hint.textContent = wyrm.grounded ? "E · Take flight" : "E · Mount dragon";
+  const yardTip = rangeHint();
+  if (yardTip) hint.textContent = yardTip;
   if (ascend) flightHUD();
   updateLight();
   renderer.render(scene, cam);

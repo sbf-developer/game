@@ -1,0 +1,547 @@
+// The yard and carried items use world coordinates. Meshes share the scenery material.
+const yard = {
+  x: -2,
+  z: 3,
+  index: 0,
+  props: [],
+  stands: [],
+  hits: 0,
+  punch: 0,
+};
+const yardKinds = ["Watermelon", "Tin", "Bottle", "Pot", "Apple", "Plank"];
+const sampleSizes = [0.31, 0.2, 0.29, 0.21, 0.15, 0.29];
+function sampleMesh(i) {
+  const r = sampleSizes[i];
+  if (i === 0 || i === 4) {
+    round(0, 0, 0, r, r, r, i ? 0xc43924 : 0x468644, 12);
+    if (!i)
+      for (let k = 0; k < 10; k++) {
+        const a = (k * tau) / 10;
+        for (let j = -4; j < 4; j++) {
+          const p = j * 0.31,
+            q = p + 0.31;
+          ring(
+            0.307 * cos(p) * cos(a),
+            0.307 * sin(p),
+            0.307 * cos(p) * sin(a),
+            0.017,
+            0.307 * (sin(q) - sin(p)),
+            0.016,
+            0xa5bc53,
+            4,
+            1,
+            0.307 * (cos(q) - cos(p)) * cos(a),
+            0.307 * (cos(q) - cos(p)) * sin(a),
+          );
+        }
+      }
+    ring(0, r - 0.02, 0, 0.022, 0.087, 0.013, oakHull, 5, 1, 0.038);
+  } else if (i === 1) {
+    ring(0, -r, 0, 0.137, 0.4, 0.137, 0xb5432f, 16);
+    for (const h of [-0.2, -0.08, 0.04, 0.16])
+      ring(
+        0,
+        h,
+        0,
+        0.145,
+        0.04,
+        0.145,
+        h === -0.08 || h === 0.04 ? 0xffdda1 : 0xb1c8cc,
+        16,
+      );
+    round(0, 0.19, 0, 0.141, 0.02, 0.141, 0xc3ced3);
+  } else if (i === 2) {
+    ring(0, -r, 0, 0.128, 0.31, 0.128, 0x228575, 14);
+    ring(0, 0.02, 0, 0.128, 0.1, 0.049, 0x287a61, 14);
+    ring(0, 0.12, 0, 0.049, 0.17, 0.049, 0x288368, 12);
+    ring(0, -0.19, 0, 0.131, 0.13, 0.131, 0xffd392, 14);
+    ring(0, 0.26, 0, 0.059, 0.042, 0.059, 0xb87e43);
+  } else if (i === 3) {
+    ring(0, -r, 0, 0.13, 0.23, 0.23, 0xba5b33, 12);
+    ring(0, 0.02, 0, 0.23, 0.15, 0.12, 0xe29d55, 12);
+    ring(0, 0.17, 0, 0.15, 0.04, 0.15, 0x913820, 12);
+  } else {
+    box(0, -0.29, 0, 0.47, 0.58, 0.11, 0xac6c39);
+    for (let k = 0; k < 3; k++)
+      round(
+        0,
+        0,
+        0.062 + 0.007 * k,
+        0.208 - k * 0.067,
+        0.208 - k * 0.067,
+        0.012,
+        k === 1 ? 0xffebba : 0xa52b26,
+        12,
+      );
+  }
+  const m = mesh();
+  m.userData = { i, r, hits: 0 };
+  return m;
+}
+function stand(u, v, w, d, h, crate = false) {
+  const base = ground(u, v),
+    top = base + h;
+  yard.stands.push({ u, v, w, d, top, crate });
+  for (const s of [-1, 1])
+    for (const l of [-1, 1])
+      box(
+        u + s * (w / 2 - 0.08),
+        base - 1,
+        v + l * (d / 2 - 0.08),
+        0.135,
+        h + 1,
+        0.135,
+        oakHull,
+      );
+  for (let j = 0; j < 4; j++)
+    box(
+      u,
+      top - 0.12,
+      v + ((j - 1.5) * d) / 4,
+      w,
+      0.12,
+      d / 4 - 0.014,
+      0xb07948,
+    );
+  if (crate) {
+    for (const s of [-1, 1])
+      for (let j = 0; j < 5; j++) {
+        box(
+          u,
+          top - 0.78 + j * 0.15,
+          v + s * d * 0.5,
+          w,
+          0.135,
+          0.06,
+          0x89502d,
+        );
+        box(
+          u + s * w * 0.5,
+          top - 0.78 + j * 0.15,
+          v,
+          0.06,
+          0.135,
+          d,
+          0x905634,
+        );
+      }
+    box(u, top - 0.66, v + d * 0.52, 0.86, 0.37, 0.045, 0x224658);
+    for (let j = 0; j < 3; j++)
+      round(
+        u,
+        top - 0.47,
+        v + d * 0.55 + j * 0.01,
+        0.16 - j * 0.05,
+        0.16 - j * 0.05,
+        0.024,
+        j === 1 ? 0xb43832 : 0xffdd97,
+        12,
+      );
+  }
+  scene.add(mesh());
+  return top;
+}
+// The timber wall uses the same bounds for walking, flight, hand props and projectiles.
+const wallTop = ground(-2, -1.16) + 3.36;
+const yardWall = new T.Box3(
+  new Vec(-5.84, 0, -1.36),
+  new Vec(1.84, wallTop, -0.96),
+);
+for (let j = 0; j < 24; j++) {
+  const u = -5.68 + j * 0.32;
+  box(
+    u,
+    0,
+    -1.16,
+    0.321,
+    wallTop - 0.12,
+    0.19,
+    [0x74432c, 0x854f31, 0x663827, 0x915837][j % 4],
+  );
+}
+for (const u of [-5.71, -2, 1.71]) {
+  box(u, 0, -1.16, 0.24, wallTop, 0.38, 0x452a24);
+  box(u, wallTop - 0.45, -1.16, 0.265, 0.11, 0.41, 0xd39844);
+}
+box(-2, wallTop - 0.17, -1.16, 7.77, 0.17, 0.48, 0x253447);
+for (const s of [-1, 1]) {
+  const u = -2 + 3.68 * s;
+  box(u, wallTop - 0.38, -0.88, 0.52, 1.19, 0.04, 0x214959);
+  box(u, wallTop + 0.7, -0.88, 0.73, 0.08, 0.08, 0xf5c680);
+  for (let i = 0; i < 3; i++)
+    round(
+      u,
+      wallTop + 0.24,
+      -0.85 + i * 0.02,
+      0.221 - 0.072 * i,
+      0.221 - 0.072 * i,
+      0.022,
+      i === 1 ? 0x982e22 : 0xffe6a3,
+      12,
+    );
+}
+scene.add(mesh());
+function atWall(u, v) {
+  return abs(u + 2) < 3.84 && abs(v + 1.16) < 0.21;
+}
+const supplyBox = stand(-4, 6, 1.66, 1.05, 0.89, true);
+for (let j = 0; j < 6; j++) {
+  const u = yard.x + (j - 2.5) * 1.13,
+    v = yard.z - 3;
+  const h = stand(u, v, 1.1, 0.72, 0.92);
+  const m = sampleMesh(j);
+  m.position.set(u, h + m.userData.r, v);
+  yard.props.push(m);
+  scene.add(m);
+}
+const yardPreview = yardKinds.map((_, i) => {
+  const m = sampleMesh(i);
+  m.position.set(-4, supplyBox + m.userData.r, 6);
+  m.visible = !i;
+  scene.add(m);
+  return m;
+});
+function atSupply() {
+  return hypot(x + 4, y + 0.8 - supplyBox, z - 6) < 2.13;
+}
+function benchTop(u, v) {
+  if (atWall(u, v)) return wallTop;
+  let h = -Infinity;
+  for (const s of yard.stands)
+    if (abs(u - s.u) <= s.w / 2 && abs(v - s.v) <= s.d / 2) h = max(h, s.top);
+  return h;
+}
+function yardFloor(p) {
+  return max(
+    ground(p.x, p.z),
+    benchTop(p.x, p.z),
+    wharf(p.x, p.z),
+    shipFloor(p.x, p.z),
+    shelter?.deck ?? -Infinity,
+  );
+}
+function rangeKey(k) {
+  if (
+    !["KeyY", "KeyE"].includes(k) ||
+    swim ||
+    climb ||
+    glide ||
+    falling ||
+    mounted ||
+    sailing ||
+    balloonRide ||
+    carried
+  )
+    return false;
+  if (heldProp) {
+    if (!yard.props.includes(heldProp) || k !== "KeyY") return false;
+    const m = heldProp,
+      r = m.userData.r;
+    const p = new Vec(x - 1.28 * sin(yaw), 0, z - 1.28 * cos(yaw));
+    p.y = yardFloor(p) + r;
+    if (
+      abs(p.y - y) > 1.9 ||
+      obstructed(p.x, p.z, p.y) ||
+      yard.props.some(
+        (n) => n !== m && n.position.distanceTo(p) < n.userData.r + r,
+      )
+    ) {
+      say("Choose a clear spot");
+      return true;
+    }
+    scene.attach(m);
+    m.rotation.set(0, yaw, 0);
+    m.position.copy(p);
+    heldProp = null;
+    return true;
+  }
+  let m;
+  if (atSupply()) {
+    if (k === "KeyE") {
+      yardPreview[yard.index].visible = false;
+      yard.index = (yard.index + 1) % yardKinds.length;
+      yardPreview[yard.index].visible = true;
+      return true;
+    }
+    if (yard.props.length >= 24) {
+      say("Yard full · reuse a target");
+      return true;
+    }
+    m = sampleMesh(yard.index);
+    yard.props.push(m);
+  } else if (k === "KeyY") m = nearestSample();
+  if (!m) return false;
+  heldProp = m;
+  m.userData.speed = null;
+  m.rotation.set(0, 0, 0);
+  cam.add(m);
+  m.position.set(0.4, -0.33, -1.03);
+  return true;
+}
+function nearestSample() {
+  const pos = new Vec(x, y + 0.92, z);
+  let nearest,
+    d = 2.05;
+  for (const m of yard.props) {
+    const n = m.position.distanceTo(pos);
+    if (n < d) {
+      nearest = m;
+      d = n;
+    }
+  }
+  return nearest;
+}
+function rangeHint() {
+  if (heldProp && yard.props.includes(heldProp)) return "Y Place · Click Throw";
+  if (heldProp || glide || falling || mounted || swim || sailing || balloonRide)
+    return;
+  if (atSupply()) return yardKinds[yard.index] + " · E Cycle · Y Take";
+  const m = nearestSample();
+  if (m) return "Y Lift · " + yardKinds[m.userData.i];
+  if (abs(x + 2) < 4 && z > 1 && z < 8 && yard.hits)
+    return "Practice yard · " + yard.hits + " hits";
+}
+function sampleImpact(m, dir, slot) {
+  const idx = yard.props.indexOf(m);
+  if (idx < 0 || m === heldProp) return;
+  const d = m.userData,
+    i = d.i,
+    p = m.position;
+  const force =
+    slot === 0 ? 2 : slot === 5 ? 4 : slot === 3 ? 5 : slot === 4 ? 4.5 : 6;
+  const tone = [185, 1320, 1850, 740, 240, 350][i];
+  soundscape?.event(
+    tone,
+    tone * (i === 1 ? 0.83 : 0.35),
+    i === 1 ? 0.39 : 0.18,
+    0.25,
+    0,
+    0,
+    i !== 1,
+  );
+  if (i === 2 || i === 3)
+    soundscape?.event(3200, 780, 0.27, 0.11, 0.05, 0.14, true);
+  if (slot !== -1) yard.hits++;
+  if (
+    i === 1 ||
+    (slot === 0 && i !== 2) ||
+    (i === 5 && ++d.hits < 2 && slot !== 3)
+  ) {
+    d.speed = dir.clone().multiplyScalar(force);
+    d.speed.y = max(1.7, d.speed.y + 2);
+    d.spin = force * 2;
+    return;
+  }
+  const col = [0xf84747, 0xdddddd, 0x6fd4ae, 0xc96830, 0xffde82, 0xdb9951][i];
+  strokeEffects.burst(p.x, p.y, p.z, col, 19);
+  if (i === 0) strokeEffects.burst(p.x, p.y, p.z, 0x679332, 9);
+  yard.props.splice(idx, 1);
+  remove(m);
+}
+function yardStep(dt) {
+  for (const m of [...yard.props]) {
+    const d = m.userData,
+      v = d.speed,
+      p = m.position;
+    if (!v || m === heldProp) continue;
+    const n = max(1, Math.ceil((dt * max(10, v.length())) / 0.09)),
+      h = dt / n;
+    for (let j = 0; j < n; j++) {
+      v.y -= 13 * h;
+      p.addScaledVector(v, h);
+      m.rotation.z += h * (d.spin || 7);
+      const floorY = yardFloor(p);
+      if (obstructed(p.x, p.z, p.y) || floorY > p.y + 0.15) {
+        p.addScaledVector(v, -h);
+        v.x *= -0.45;
+        v.z *= -0.45;
+        continue;
+      }
+      for (const n of yard.props) {
+        if (n === m || n === heldProp) continue;
+        const delta = p.clone().sub(n.position),
+          dist = delta.length();
+        if (!dist || dist >= d.r + n.userData.r) continue;
+        delta.divideScalar(dist);
+        const nv = n.userData.speed ?? new Vec();
+        const impulse = nv.clone().sub(v).dot(delta) * 0.71;
+        if (impulse > 0) {
+          v.addScaledVector(delta, impulse);
+          n.userData.speed = nv.addScaledVector(delta, -impulse);
+          p.addScaledVector(delta, d.r + n.userData.r - dist);
+        }
+      }
+      if (p.y < floorY + d.r) {
+        p.y = floorY + d.r;
+        if (-v.y > 4.8 && d.i !== 1) {
+          sampleImpact(m, v, -1);
+          break;
+        }
+        if (-v.y > 1.3)
+          soundscape?.event(d.i === 1 ? 940 : 160, 110, 0.12, 0.08);
+        v.multiplyScalar(0.63);
+        v.y *= -0.59;
+        if (v.length() < 0.6) {
+          d.speed = null;
+          m.rotation.z = d.i === 1 ? PI / 2 : 0;
+          if (d.i === 1) p.y -= 0.055;
+          break;
+        }
+      }
+      if (p.y < 0 && floorY < -0.5) {
+        strokeEffects.burst(p.x, 0, p.z, 0xace5ee, 9, true);
+        yard.props.splice(yard.props.indexOf(m), 1);
+        remove(m);
+        break;
+      }
+    }
+  }
+}
+// Pick portable targets and the cloth envelope separately from the pilot and basket.
+function pickPhysical(ray, limit) {
+  let found;
+  function accept(point, obj) {
+    if (!point) return;
+    const d = point.distanceTo(ray.origin);
+    if (d >= limit) return;
+    limit = d;
+    found = { point, obj };
+  }
+  accept(ray.intersectBox(yardWall, new Vec()), { wall: true });
+  for (const m of [...yard.props, ...lootProps]) {
+    if (m === heldProp || !m.visible) continue;
+    accept(
+      ray.intersectSphere(
+        new T.Sphere(m.position, m.userData.r || 0.19),
+        new Vec(),
+      ),
+      { prop: m },
+    );
+  }
+  for (const balloon of airFleet) {
+    if (balloon.damage || balloon === balloonRide) continue;
+    const cloth = balloon.cloth;
+    cloth.updateWorldMatrix(true, false);
+    const rc = new T.Raycaster(ray.origin, ray.direction, 0, limit);
+    accept(rc.intersectObject(cloth, false)[0]?.point, { balloon });
+  }
+  return found;
+}
+function physicalHit(hit, dir, slot) {
+  if (hit.wall) {
+    soundscape?.event(224, 63, 0.18, 0.28, 0, 0, true);
+    return;
+  }
+  if (hit.balloon) {
+    const b = hit.balloon;
+    if (!b.damage) {
+      b.damage = 0.01;
+      b.manual = false;
+      b.vy = min(b.vy, 0);
+      soundscape?.event(1550, 90, 0.85, 0.29, 0, 0, true);
+    }
+  } else if (yard.props.includes(hit.prop)) sampleImpact(hit.prop, dir, slot);
+  else if (lootProps.includes(hit.prop) && heldProp !== hit.prop) {
+    const m = hit.prop;
+    strokeEffects.burst(...m.position.toArray(), 0xcb7941, 15);
+    soundscape?.event(1300, 220, 0.25, 0.23, 0, 0, true);
+    lootProps.splice(lootProps.indexOf(m), 1);
+    remove(m);
+  }
+}
+function deflate(b, dt, floorY) {
+  const p = b.g.position;
+  b.damage += dt;
+  b.vy = max(-9, b.vy - 5.8 * dt);
+  p.y = max(floorY, p.y + b.vy * dt);
+  const landed = p.y <= floorY + 0.001;
+  if (!landed && b.damage < 1.6) {
+    const drift = Math.exp(-dt * 2);
+    b.vx *= drift;
+    b.vz *= drift;
+    const u = p.x + b.vx * dt,
+      v = p.z + b.vz * dt;
+    if (ground(u, v) < p.y && !obstructed(u, v, p.y)) {
+      p.x = u;
+      p.z = v;
+    }
+  }
+  if (landed && !b.repair) {
+    b.repair = t + 42;
+    strokeEffects.burst(
+      p.x,
+      p.y + 0.1,
+      p.z,
+      p.y === 0 ? 0xb5e7ff : 0xb49565,
+      18,
+      p.y === 0,
+    );
+    soundscape?.event(132, 38, 0.51, 0.38, 0, 0, true);
+  }
+  const flat = b.repair ? min(1, (t + 42 - b.repair) * 1.25) : 0;
+  const inflate = b.repair ? max(0, min(1, (t - b.repair + 5) / 5)) : 0;
+  const sag = (1 - inflate) * min(1, b.damage * 0.35 + flat);
+  b.cloth.scale.set(
+    1 - 0.25 * sag,
+    1 - (0.52 + 0.46 * flat) * sag,
+    1 - 0.25 * sag,
+  );
+  b.cloth.position.y = 4.5 * (1 - b.cloth.scale.y);
+  b.g.rotation.z = landed ? 0 : 0.14 * sin(b.damage * 3);
+  if (b.repair && t >= b.repair) {
+    b.damage = b.repair = b.vy = b.vx = b.vz = 0;
+    b.wait = t + 6;
+    b.phase = 1;
+  }
+  if (b === balloonRide) {
+    x = p.x + 0.51;
+    z = p.z;
+    y = p.y + 0.18;
+  }
+}
+const fist = makeGlove();
+cam.add(fist);
+fist.visible = false;
+const yardCable = new T.Line(
+  new T.BufferGeometry().setFromPoints([new Vec(), new Vec()]),
+  new T.LineBasicMaterial({ color: 0xc2e9ff }),
+);
+yardCable.visible = false;
+yardCable.frustumCulled = false;
+scene.add(yardCable);
+function tugSample(ray, limit) {
+  const h = pickPhysical(ray, limit);
+  if (!h?.obj.prop || !yard.props.includes(h.obj.prop)) return false;
+  const m = h.obj.prop;
+  m.userData.pulled = t + 0.29;
+  soundscape?.event(850, 240, 0.29, 0.15, 0, 0, true);
+  return true;
+}
+function yardMotion(dt) {
+  yardCable.visible = false;
+  for (const m of yard.props)
+    if (m.userData.pulled > t && m !== heldProp) {
+      const hand = new Vec(x, y + 1.23, z),
+        v = hand.clone().sub(m.position);
+      m.userData.speed = v.multiplyScalar(min(5, 19 / max(0.1, v.length())));
+      yardCable.geometry.setFromPoints([hand, m.position]);
+      yardCable.visible = true;
+    }
+  for (const m of [
+    ...dockHands,
+    coach.driver,
+    coach.draft,
+    ...airFleet.map((b) => b.pilot),
+  ])
+    recoverPassenger(m);
+  fist.visible = false;
+  yardStep(dt);
+  if (yard.punch > t) {
+    const amount = sin(((yard.punch - t) * PI) / 0.34);
+    limbs[3].rotation.x += 1.36 * amount;
+    if (!hero.visible) {
+      fist.visible = true;
+      fist.position.set(0.23, -0.27 + 0.11 * amount, -0.35 - 0.39 * amount);
+    }
+  }
+}

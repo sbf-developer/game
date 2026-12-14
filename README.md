@@ -2,6 +2,10 @@
 
 Explore an endless fantasy coast in first or third person. The first town, **Alder Crown**, is northeast of the starting meadow near 16 E, 17 N. Look for its four towers and red banners.
 
+ **Practice yard** · Look for the pink square at 4 W, 6 S. At the crate, E cycles the display and Y takes an item. Y places it ahead of you or lifts a nearby target. Click to throw, or use F to tug a loose target. The yard supports up to 24 loose targets. With the journal slot selected, click for a hand strike and use E to interact.
+
+**Sky ferry damage** · A torn envelope loses lift and collapses after landing. The crew restores it after 42 seconds of active game time.
+
  **Sky ferries** appear as orange squares on the minimap. The red balloon stops at 8 W, 7 S. Press **E** to board as a passenger, then **E** again to take or return control. Steer with WASD, climb with Space and descend with C. X leaves the basket and G launches the glider.
 
 **Western quay** has two trading piers at 20 W, 18 N and 26 W, 10 N. Visit the blue markers and press I near a dock merchant. The Dawnstar crew sails between stops when the helm is free.

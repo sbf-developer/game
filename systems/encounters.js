@@ -61,6 +61,7 @@ function threat(o, dt) {
   return true;
 }
 function obstructed(u, v, h) {
+  if (atWall(u, v) && h < wallTop) return true;
   for (const c of neighbourhood)
     for (const o of c.objects) {
       if (o.gone || !o.r || abs(o.x - u) > 6 || abs(o.z - v) > 6) continue;

@@ -67,7 +67,17 @@ const wristLine = (() => {
     for (const c of chunks.values())
       if (hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z) < 73) solids.push(c.land);
     for (const o of plants) if (o.m && !o.gone) solids.push(o.m);
-    const hit = ray.intersectObjects(solids, false)[0];
+    let hit = ray.intersectObjects(solids, false)[0];
+    const wallPoint = ray.ray.intersectBox(yardWall, new Vec());
+    if (
+      wallPoint &&
+      wallPoint.distanceTo(ray.ray.origin) < (hit?.distance ?? 54)
+    )
+      hit = {
+        point: wallPoint,
+        distance: wallPoint.distanceTo(ray.ray.origin),
+      };
+    if (tugSample(ray.ray, hit?.distance ?? 54)) return;
     if (
       !hit ||
       hit.point.y < 0 ||

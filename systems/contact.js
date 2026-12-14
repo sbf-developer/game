@@ -64,10 +64,26 @@ function movingCast() {
   for (const trip of visitors)
     if (trip.ready && trip.group.visible && !trip.crashing)
       add(trip.group.children[0], trip);
+  for (const body of [
+    ...dockHands,
+    coach.driver,
+    coach.draft,
+    ...airFleet.map((b) => b.pilot),
+  ]) {
+    if (body.parent?.visible) add(body, null);
+  }
+  if (wyrm.model?.visible && !wyrm.riding) add(wyrm.model, null);
   return cast;
 }
 function guestImpact(o) {
   const m = o.body;
+  if (m === wyrm.model) {
+    wyrm.grounded = false;
+    wyrm.until = t + 7;
+    wyrm.cx = m.position.x - 22 * cos(wyrm.angle);
+    wyrm.cz = m.position.z + 22 * sin(wyrm.angle);
+    return;
+  }
   m.userData.stunned = t + 1.6;
   soundscape?.event(260, 97, 0.14, 0.26);
   if (o.trip?.air) {
@@ -121,6 +137,17 @@ function sceneryImpact(o, amount) {
 }
 function contactEvent(o, damage) {
   if (o.guest) return guestImpact(o);
-  if (o.h || !targets.includes(o.name)) return sceneryImpact(o, 1);
+  if (o.h || !o.body) return sceneryImpact(o, 1);
+  if (o.name === "Horse") {
+    o.startled = t + 4;
+    if (o === parked) {
+      o.ox = o.x;
+      o.oz = o.z;
+    }
+  }
+  if (!targets.includes(o.name) && !uplandGame.includes(o.name)) {
+    o.body.rotation.z = 0.38;
+    o.flinch = t + 0.33;
+  }
   wound(o, damage);
 }
