@@ -274,9 +274,12 @@ function chunk(a, b) {
           : hash(x, z) < 0.51
             ? "Hill monastery"
             : name;
+      const hall = hallPlan(name),
+        floorY = hall ? hallDeck(x, z, hall) : deck(x, z);
       const masonryStart = pos.length;
       if (keep) citadel(x, y, z, k);
-      else drawHouse(x, deck(x, z), z, name, k);
+      else if (hall) buildHall(x, floorY, z, hall);
+      else drawHouse(x, floorY, z, name, k);
       add(name, x, z, keep ? 5.15 : 2.74);
       Object.assign(objects.at(-1), {
         door: true,
@@ -284,7 +287,8 @@ function chunk(a, b) {
         keep,
         region: k,
         open: !keep,
-        deck: deck(x, z),
+        hall,
+        deck: floorY,
       });
     }
     if (capital && objects.length && ground(X + 16, Z + 25) > 0) {
@@ -314,7 +318,13 @@ function chunk(a, b) {
     if (
       y < 0.65 ||
       hypot(x + 12, z - 10) < 4 ||
-      objects.some((o) => hypot(o.x - x, o.z - z) < o.r + 2)
+      objects.some((o) =>
+        o.hall
+          ? abs(o.x - x) < o.hall.width + 1 &&
+            z > o.z - o.hall.back - 1 &&
+            z < o.z + 4
+          : hypot(o.x - x, o.z - z) < o.r + 2,
+      )
     )
       continue;
     let f = noise(x + 341, z, 60);
@@ -577,6 +587,26 @@ function chunk(a, b) {
   for (const o of objects)
     if (o.name === "Crown stables" && ground(o.x - 2.6, o.z + 3) > 1)
       spawn("Horse", o.x - 2.6, o.z + 3);
+  for (const inn of objects)
+    if (inn.hall?.bar) {
+      for (const [dx, dz, role] of [
+        [0, -4.46, "Innkeeper"],
+        [-1.42, 0.4, "Bard"],
+        [1.47, 0.36, "Traveller"],
+        [2.62, -2.62, "Brewer"],
+      ]) {
+        spawn("Wayfarer", inn.x + dx, inn.z + dz, (actors.length % 4) + 1);
+        const o = actors.at(-1);
+        o.region = k;
+        o.role = role;
+        o.pub = inn;
+        o.y = inn.deck;
+        o.body.position.set(o.x, o.y, o.z);
+      }
+    }
+  for (const shop of objects)
+    if (["Guild armoury", "Cloth market"].includes(shop.name))
+      staffShop(shop, objects, actors, spawn, k);
   chunks.set(a + "," + b, { a, b, land, objects, actors, meadow, detailStart });
 }
 const models = {};

@@ -18,6 +18,8 @@ const emblems = [
         ? '<circle fill="' + c + '" cx="35" cy="28" r="' + (4 + i) + '"/>'
         : ""),
   ),
+  '<circle cx="32" cy="32" r="20" fill="#284459"/><path d="M32 4V60M4 32H60"/><circle cx="32" cy="32" r="5" fill="#98dff9"/>',
+  '<path d="M10 55L50 12" stroke="#cf9957" stroke-width="7"/><path d="M13 8Q46 18 55 50L13 8M23 41L13 8M23 41L55 50" stroke-width="3"/>',
 ];
 const itemTitle = (i) => (i < 4 ? goods[i] : tools[i - 4]);
 const heldCount = (i) => (i < 4 ? bag[goods[i]] : Number(owned[i - 4]));

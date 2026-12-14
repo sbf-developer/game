@@ -549,8 +549,9 @@ function roomFrame(dt) {
   if (inside.crypt) {
     if (v < -25) return cryptExit();
     if (v > 4.1) return leave();
-    if (abs(u) < 1.17) roomX = u;
-    roomZ = v;
+    if (abs(u) > 16.7) return cryptExit(inside.branches[u < 0 ? 0 : 1]);
+    if (abs(u) < 1.17 || abs(roomZ + 9) < 1.17) roomX = u;
+    if (abs(roomX) < 1.17 || abs(v + 9) < 1.17) roomZ = v;
   } else if (inside.mine) {
     let open = true;
     for (let a of [-0.54, 0.54])
@@ -601,7 +602,15 @@ function roomFrame(dt) {
         ? "Space · Leap through window"
         : "");
   if (inside.crypt)
-    hint.textContent = "Walk through to " + inside.outlet.name + " · E Return";
+    hint.textContent =
+      abs(roomZ + 9) < 2.4
+        ? "West · " +
+          inside.branches[0].name +
+          " / North · " +
+          inside.outlet.name +
+          " / East · " +
+          inside.branches[1].name
+        : "North · " + inside.outlet.name + " · E Return";
   renderer.render(room, eye);
 }
 function construct(kind) {
@@ -1062,6 +1071,14 @@ function traffic(dt) {
         }
       }
       if (!npc.ready) continue;
+    }
+    if (!air) {
+      if (npc.pauseUntil > t) continue;
+      if (!npc.decideAt || npc.decideAt < t) {
+        npc.decideAt = t + 12 + Math.random() * 17;
+        npc.angle += Math.random() * 1.7 - 0.85;
+        if (Math.random() < 0.35) npc.pauseUntil = t + 5 + Math.random() * 9;
+      }
     }
     let a = npc.angle,
       l =

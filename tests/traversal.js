@@ -3,7 +3,7 @@
     if (!v) throw Error(m);
   };
   const c = chunks.get("0,-1"),
-    house = c.objects.find((o) => o.open),
+    house = c.objects.find((o) => o.open && !o.hall),
     keep = c.objects.find((o) => o.keep);
   neighbourhood = [c];
   x = house.x;

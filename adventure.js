@@ -188,10 +188,21 @@ function cameraView(local, dt = 0.016) {
   hero.children[0].rotation.y = -stride * 0.21;
   hero.children[0].position.x = 0.024 * stride;
 
-  hero.visible = third && !shelter;
-  let lift = mounted ? 0.95 + rideWeight * 0.035 : 0;
+  hero.visible = third && (!shelter || !!shelter.hall);
+  for (const i of [0, 2]) {
+    limbs[i].position.x = i === 0 ? -0.112 : 0.112;
+    limbs[i].rotation.order = "XYZ";
+    limbs[i].children[0].rotation.z = 0;
+  }
+  let lift = mounted ? 1.09 + rideWeight * 0.035 : 0;
   const fov = aiming
-    ? 29
+    ? tool === 9
+      ? 21
+      : tool === 5
+        ? 56
+        : tool === 10
+          ? 49
+          : 41
     : 69 +
       (glide
         ? min(11, airspeed * 0.32)
@@ -334,12 +345,14 @@ function cameraView(local, dt = 0.016) {
       if (
         w < ground(u, v) + 0.18 ||
         local.some((c) =>
-          c.objects.some(
-            (o) =>
-              o.r > 2 &&
-              w < roof(o, u, v) - 0.06 &&
-              abs(u - o.x) < (o.keep ? 5 : 2.22) &&
-              abs(v - o.z) < (o.keep ? 5 : 2.22),
+          c.objects.some((o) =>
+            o.hall
+              ? (w < roof(o, u, v) && (!inHall(o, x, z) || !inHall(o, u, v))) ||
+                (inHall(o, x, z) && !inHall(o, u, v))
+              : o.r > 2 &&
+                w < roof(o, u, v) - 0.06 &&
+                abs(u - o.x) < (o.keep ? 5 : 2.22) &&
+                abs(v - o.z) < (o.keep ? 5 : 2.22),
           ),
         )
       )
@@ -379,7 +392,12 @@ function cameraView(local, dt = 0.016) {
       m.position.set(min(0.36, cam.aspect * 0.28), -0.305, -0.58);
       m.rotation.set(-0.42 - swing, 0, 0.17 + swing * 0.5);
       m.scale.setScalar(0.68);
-      if (aiming) m.visible = false;
+      if (aiming) {
+        m.visible = tool !== 9;
+        m.position.set(tool === 5 ? 0.13 : 0, -0.165, -0.72);
+        m.rotation.set(-1.34, 0, 0);
+        m.scale.setScalar(0.41);
+      }
     }
   }
   if (aiming) hero.visible = false;

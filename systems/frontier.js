@@ -128,6 +128,36 @@ function tribalSite(X, Z, add) {
     const w = u + s * 4;
     canvasTent(w, ground(w, v - 3), v - 3, 0x854031);
     add("Hide lodge", w, v - 3, 2);
+    const px = w - s * 1.64,
+      py = ground(px, v - 1);
+    ring(px, py, v - 1, 0.095, 3.54, 0.047, 0x563925);
+    ring(px, py + 3.51, v - 1, 0.133, 0.28, 0.01, 0xd4a35a);
+    box(px, py + 3.15, v - 1, 1.23, 0.09, 0.11, 0x694632);
+    box(px, py + 1.23, v - 1, 0.99, 1.92, 0.05, 0x913521);
+    for (const face of [-1, 1])
+      for (const a of [-1, 1])
+        ring(
+          px,
+          py + 1.86,
+          v - 1 + face * 0.05,
+          0.044,
+          0.54,
+          0.044,
+          0xf5c990,
+          6,
+          1,
+          a * 0.32,
+        );
+    for (let i = 0; i < 3; i++)
+      box(
+        px + (i - 1) * 0.33,
+        py + 1.05 - 0.26 * (i === 1),
+        v - 1,
+        0.29,
+        0.45,
+        0.05,
+        0x913521,
+      );
   }
   for (let i = 0; i < 10; i++)
     round(

@@ -54,7 +54,12 @@ function descendCrypt() {
   const cost = (p) => hypot(p.x - x, p.z - z) + (sacred(p.name) ? 0 : 80);
   exits.sort((a, b) => cost(a) - cost(b));
   if (!exits.length) return say("The passage is sealed");
-  enter({ name: "Pilgrim’s undercroft", crypt: true, outlet: exits[0] });
+  enter({
+    name: "Pilgrim’s undercroft",
+    crypt: true,
+    outlet: exits[0],
+    branches: [exits[1] || exits[0], exits[2] || exits[0]],
+  });
 }
 function vaultGallery() {
   for (let i = 0; i < 10; i++) {
@@ -62,8 +67,8 @@ function vaultGallery() {
     box(0, -0.22, v, 4, 0.22, 3, 0x62545a);
     box(0, 3.45, v, 4, 0.2, 3, 0x292332);
     for (const s of [-1, 1]) {
-      box(2 * s, 0, v, 0.23, 3.5, 3, 0x504956);
-      ring(1.7 * s, 0, v, 0.25, 2.1, 0.22, 0x8e7560, 8);
+      if (i !== 4) box(2 * s, 0, v, 0.23, 3.5, 3, 0x504956);
+      if (i !== 4) ring(1.7 * s, 0, v, 0.25, 2.1, 0.22, 0x8e7560, 8);
       for (let j = 0; j < 5; j++)
         box(
           s * (1.73 - j * 0.174),
@@ -74,16 +79,34 @@ function vaultGallery() {
           0.43,
           0x937963,
         );
-      if ((i % 2 ? 1 : -1) === s) {
+      if (i !== 4 && (i % 2 ? 1 : -1) === s) {
         ring(s * 1.42, 0.96, v, 0.053, 0.68, 0.093, 0x492824);
         oval(s * 1.42, 1.79, v, 0.115, 0.25, 0.115, 0xff8835);
         oval(s * 1.42, 1.73, v, 0.129, 0.125, 0.129, 0xffdb72);
       }
     }
   }
+  for (const s of [-1, 1])
+    for (let i = 0; i < 5; i++) {
+      const u = s * (3.5 + i * 3);
+      box(u, -0.22, -9, 3, 0.22, 4, 0x62545a);
+      box(u, 3.45, -9, 3, 0.22, 4, 0x292332);
+      for (const d of [-1, 1]) {
+        box(u, 0, -9 + d * 1.65, 3, 3.5, 0.22, 0x504956);
+        box(u, 0, -9 + d * 1.5, 0.31, 3.5, 0.31, 0x917563);
+      }
+      box(u, 3, -9, 0.38, 0.45, 3.5, 0x92745e);
+      ring(u, 0.95, -7.68, 0.06, 0.65, 0.1, 0x4b291f);
+      oval(u, 1.76, -7.68, 0.12, 0.27, 0.12, 0xff8421);
+      oval(u, 1.72, -7.75, 0.09, 0.16, 0.09, 0xffdf74);
+    }
 }
-function cryptExit() {
-  const p = inside.outlet;
+function atHatch() {
+  return shelter.hall?.church
+    ? hypot(x - shelter.x, z - shelter.z + 3.76) < 1.2
+    : z < shelter.z - 0.32;
+}
+function cryptExit(p = inside.outlet) {
   leave();
   x = p.x;
   z = p.z + 0.46;

@@ -2,6 +2,12 @@
 
 Explore an endless fantasy coast in first or third person. The first town, **Alder Crown**, is northeast of the starting meadow near 16 E, 17 N. Look for its four towers and red banners.
 
+ **Sky ferries** appear as orange squares on the minimap. The red balloon stops at 8 W, 7 S. Press **E** to board as a passenger, then **E** again to take or return control. Steer with WASD, climb with Space and descend with C. X leaves the basket and G launches the glider.
+
+**Western quay** has two trading piers at 20 W, 18 N and 26 W, 10 N. Visit the blue markers and press I near a dock merchant. The Dawnstar crew sails between stops when the helm is free.
+
+**Alder Crown** has a two-room Hearth inn at 6 E, 15 N. Buy supper at the rear counter for three crowns. The armoury and cloth market trade while staffed between 08:00 and 19:00. At 24 E, 26 N, look for the hatch near the cathedral organ. Follow the torchlit junction to three destinations or press E to retrace your steps.
+
 ![Alder Crown coast and ridge in the running game](docs/coastline.jpg)
 
 **Try the wind spire.** Walk west from the meadow to **18 W, 9 S**. Face the floating turquoise crystal and press **E**. The rising air carries your glider above the trees. Steer toward the harbour, press **C** to break out of the updraft or **G** to fold the wing. Spires also appear near other settlements and in the wilderness.

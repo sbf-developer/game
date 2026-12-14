@@ -51,6 +51,50 @@ function hatchDragon() {
     }
   }
   round(0, 0.49, 0, 0.51, 0.15, 0.46, 0x773620);
+  // Overlapping gilded scales and a raised saddle rim.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const z = -1.05 + i * 0.27;
+      round(
+        s * (0.55 - 0.12 * z * z),
+        0.17,
+        z,
+        0.105,
+        0.17,
+        0.23,
+        i % 2 ? 0x327067 : 0x367f75,
+        7,
+      );
+      ring(
+        s * 0.38,
+        0.41,
+        z,
+        0.074,
+        0.14,
+        0.006,
+        bronze,
+        6,
+        1,
+        s * 0.047,
+        0.12,
+      );
+    }
+    ring(
+      s * 0.22,
+      0.91,
+      -2.61,
+      0.043,
+      0.15,
+      0.025,
+      bronze,
+      6,
+      1,
+      s * 0.17,
+      0.23,
+    );
+    round(s * 0.21, 0.827, -3, 0.044, 0.03, 0.067, 0x1d2121);
+  }
+  round(0, 0.57, 0.32, 0.41, 0.19, 0.09, 0x6a3726);
   root.add(mesh());
   for (const s of [-1, 1]) {
     const wrist = [s * 1.63, 0.37, -0.92],
@@ -89,7 +133,14 @@ function hatchDragon() {
 }
 function dragonNear() {
   return (
-    glide &&
+    (glide ||
+      (wyrm.grounded &&
+        !mounted &&
+        !swim &&
+        !falling &&
+        !climb &&
+        !sailing &&
+        !shelter)) &&
     !ascend &&
     wyrm.model?.visible &&
     wyrm.model.position.distanceTo(hero.position) < 5.4
@@ -102,6 +153,15 @@ function rideDragon() {
     return;
   }
   if (!dragonNear()) return;
+  if (wyrm.grounded) {
+    x = wyrm.model.position.x;
+    z = wyrm.model.position.z;
+    y = ground(x, z) + 0.95;
+    yaw = wyrm.model.rotation.y;
+    pitch = 0.12;
+    wyrm.grounded = false;
+    launch();
+  }
   wyrm.riding = true;
   airspeed = max(12, airspeed);
   rollAngle = 0;
@@ -109,7 +169,41 @@ function rideDragon() {
 }
 function dragonFrame(dt) {
   if (!active) return;
+  if (
+    wyrm.riding &&
+    !glide &&
+    !swim &&
+    !falling &&
+    ground(x, z) > 0.1 &&
+    abs(y - ground(x, z)) < 0.24
+  ) {
+    wyrm.grounded = true;
+    wyrm.model.position.set(x, y + 0.9, z);
+    wyrm.model.rotation.set(0, yaw, 0, "YXZ");
+    wyrm.until = t + 120;
+    for (const s of [1, -1]) {
+      const u = x + s * 1.76 * cos(yaw),
+        v = z - s * 1.76 * sin(yaw),
+        h = ground(u, v);
+      if (h > 0.08 && abs(h - y) < 0.9 && !obstructed(u, v, h + 0.6)) {
+        x = u;
+        z = v;
+        y = h;
+        break;
+      }
+    }
+    soundscape?.event(146, 41, 0.26, 0.45, 0, 0, true);
+  }
   if (!glide || ascend) wyrm.riding = false;
+  if (
+    wyrm.grounded &&
+    t > wyrm.until &&
+    wyrm.model.position.distanceTo(hero.position) > 28
+  ) {
+    wyrm.grounded = false;
+    wyrm.model.visible = false;
+    wyrm.next = t + 180;
+  }
   if (!wyrm.model?.visible) {
     if (t < wyrm.next || ascend || swim) return;
     if (!wyrm.model) hatchDragon();
@@ -123,13 +217,31 @@ function dragonFrame(dt) {
   const m = wyrm.model;
   wyrm.phase += dt * (wyrm.riding ? 3.7 + max(0, vertical) * 0.19 : 3.4);
   const beat = sin(wyrm.phase);
+  const stroke = floor((wyrm.phase - PI * 0.5) / tau);
+  if (wyrm.riding && stroke !== wyrm.stroke) {
+    soundscape?.event(550, 85, 0.43, 0.69, 0, -0.43, true);
+    soundscape?.event(460, 64, 0.37, 0.77, 0.053, 0.43, true);
+    soundscape?.event(105, 40, 0.11, 0.44, 0.08);
+  }
+  wyrm.stroke = stroke;
+  wyrm.fold = mix(wyrm.fold || 0, wyrm.grounded ? 1 : 0, 1 - Math.exp(-dt * 5));
+  wyrm.wings.forEach((w, i) => {
+    w.rotation.order = "YXZ";
+    w.rotation.y = (i ? -1 : 1) * 1.24 * wyrm.fold;
+  });
   wyrm.wings.forEach(
-    (w, i) => (w.rotation.z = (i ? 1 : -1) * (0.18 + 0.58 * beat)),
+    (w, i) =>
+      (w.rotation.z = (i ? 1 : -1) * mix(0.18 + 0.58 * beat, 0.35, wyrm.fold)),
   );
   wyrm.tail.forEach((j, i) => {
     j.rotation.y = 0.118 * sin(t * 2.3 - i * 0.53);
     j.rotation.x = 0.055 * cos(t * 2 - i * 0.6);
   });
+  if (wyrm.grounded) {
+    m.position.y =
+      ground(m.position.x, m.position.z) + 0.9 + 0.023 * sin(t * 2.6);
+    return;
+  }
   if (wyrm.riding) {
     m.position.set(x, y + 0.04 + 0.085 * beat, z);
     m.rotation.set(pitch * 0.64, yaw, bank * 0.72, "YXZ");

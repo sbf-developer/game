@@ -31,7 +31,11 @@ sky.material.fragmentShader =
 
  c=mix(c,mix(vec3(.53,.626,.735)+.19*lace,vec3(1.,.972,.90),smoothstep(.42,.74,cloud)),smoothstep(.48,.69,cloud)*smoothstep(.005,.15,d.y)*smoothstep(.04,.16,r));
  float silver=pow(max(0.,1.-r*.87),6.)*smoothstep(.3,.55,cloud);
- c+=vec3(.56,.41,.25)*silver;
+ vec2 axis=d.xy-normalize(solar).xy;
+ float theta=atan(axis.y,axis.x);
+ float rays=.5+.24*sin(theta*17.+t*.09)+.15*cos(theta*27.-t*.07)+.11*sin(theta*41.);
+ float shafts=pow(max(0.,rays),3.)*exp(-3.9*r)*smoothstep(.0,.13,r)*smoothstep(.0,.2,solar.y)*(1.-rain)*(1.-smoothstep(.54,.76,cloud));
+ c+=vec3(.56,.41,.25)*silver+vec3(1.,.79,.46)*shafts*.56;
  float sunset=1.-smoothstep(.03,.34,abs(solar.y));
  c=mix(c,vec3(1.,.51,.25)+.29*cloud,sunset*.64*(1.-smoothstep(.01,.56,d.y)));
  vec3 storm=mix(vec3(.18,.24,.31),vec3(.68,.735,.77),clamp(.24+cloud*.62+lace*.25-d.y*.45,0.,1.));

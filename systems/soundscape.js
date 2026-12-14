@@ -114,7 +114,10 @@ function createSoundscape(ctx) {
     const flightSpeed = air ? min(1, (glide ? airspeed : abs(vy)) / 26) : 0;
     wind(
       open
-        ? 0.065 + 0.044 * windPower.value + 0.058 * gust + flightSpeed * 0.35
+        ? 0.065 +
+            0.044 * windPower.value +
+            0.058 * gust +
+            flightSpeed * (wyrm.riding ? 0.1 : 0.35)
         : realm === "city"
           ? 0.09
           : 0.014,

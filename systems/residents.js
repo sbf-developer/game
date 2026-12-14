@@ -1,6 +1,7 @@
 // Costumes share geometry across streamed towns.
 const costumes = new Map();
 const greetings = {
+  Clerk: "We open at eight and close at seven.",
   Clansfolk: "The fire belongs to everyone who keeps it burning.",
   Monk: "Beyond the altar, the old road still runs beneath the hills.",
   Courier: "I came over the ridge on the morning wind.",
@@ -112,6 +113,19 @@ function residentPatrol(o, c) {
 // Plans advance with the world clock. A shared pause lets two walkers
 // actually meet before either moves on to their next errand.
 function routine(o, c, dt) {
+  if (o.pub) {
+    o.plan = o.role === "Innkeeper" ? "Serving supper" : "Sharing stories";
+    faceTraveller(
+      o,
+      hypot(o.x - x, o.z - z) < 2.6 ? x - o.x : o.pub.x - o.x,
+      hypot(o.x - x, o.z - z) < 2.6
+        ? z - o.z
+        : o.pub.z - o.z + 0.4 + 0.23 * sin(t + o.phase),
+      dt,
+    );
+    return true;
+  }
+  if (o.work) return clerkRoutine(o, dt);
   o.interest ??= [
     "Wild iris",
     "Market",

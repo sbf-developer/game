@@ -141,7 +141,7 @@ function visitHouse(o, dt) {
   }
   const stage = o.visit;
   const u = h.x,
-    v = h.z + [0, 4.24, 2.77, 0.7, 2.77, 4.24][stage];
+    v = h.z + [0, 4.24, 2.77, o.work ? -0.22 : 0.7, 2.77, 4.24][stage];
   const dx = u - o.x,
     dz = v - o.z,
     d = hypot(dx, dz);
@@ -166,7 +166,7 @@ function visitHouse(o, dt) {
         h.unlatched = false;
       o.opened = false;
     }
-    if (stage === 3) o.wait = t + 5 + Math.random() * 9;
+    if (stage === 3 && !o.work) o.wait = t + 5 + Math.random() * 9;
     o.visit = (stage + 1) % 6;
     if (!o.visit) {
       o.visitAt = t + 14 + Math.random() * 30;

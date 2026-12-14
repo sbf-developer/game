@@ -98,7 +98,7 @@ function paneFrame(local) {
   const live = new Set();
   for (const c of local)
     for (const o of c.objects) {
-      if (!o.open || hypot(o.x - x, o.z - z) > 24) continue;
+      if (o.hall || !o.open || hypot(o.x - x, o.z - z) > 24) continue;
       if (!o.furnished) {
         o.furnished = true;
         looseItem(o.x - 0.69, o.deck + 0.18, o.z + 1.07);
@@ -123,7 +123,12 @@ function paneFrame(local) {
     }
 }
 function sideWindow() {
-  if (!shelter || abs(z - shelter.z) > 0.94 || abs(sin(yaw)) < 0.64)
+  if (
+    !shelter ||
+    shelter.hall ||
+    abs(z - shelter.z) > 0.94 ||
+    abs(sin(yaw)) < 0.64
+  )
     return null;
   const s = sin(yaw) > 0 ? -1 : 1;
   if ((x - shelter.x) * s < 0.32) return null;

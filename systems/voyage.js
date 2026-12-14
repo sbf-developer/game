@@ -231,15 +231,7 @@ function steerBrig(dt) {
   );
   const u = brig.position.x - sin(r) * helm.speed * dt,
     v = brig.position.z - cos(r) * helm.speed * dt;
-  for (const d of [-8, -4, 0, 4, 8])
-    for (const w of [-2, 2])
-      if (
-        ground(u + d * sin(r) + w * cos(r), v + d * cos(r) - w * sin(r)) > -1.32
-      ) {
-        helm.speed = 0;
-        return;
-      }
-  if (hullBlocked(brig, u, v, r)) {
+  if (!brigClear(u, v, r)) {
     helm.speed = 0;
     return;
   }
@@ -348,4 +340,14 @@ function coachFrame(dt) {
     if (world.y > 0 && !obstructed(world.x, world.z, world.y + 0.4))
       beginStop(coach, coach.driver, cart.worldToLocal(world));
   }
+}
+
+function brigClear(u, v, r) {
+  for (const d of [-8, -4, 0, 4, 8])
+    for (const w of [-2, 2])
+      if (
+        ground(u + d * sin(r) + w * cos(r), v + d * cos(r) - w * sin(r)) > -1.32
+      )
+        return false;
+  return !hullBlocked(brig, u, v, r);
 }

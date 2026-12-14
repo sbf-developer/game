@@ -11,6 +11,7 @@ let neighbourhood = [],
 function roof(o, u, v) {
   const a = abs(u - o.x),
     b = v - o.z;
+  if (o.hall) return hallTop(o, a, b);
   if (o.keep) {
     const r = hypot(a - 3.65, abs(b) - 3.12);
     if (r < 1.73) return o.y + (b > 0 ? 8.22 : 10.22) + 3.28 * (1 - r / 1.79);
@@ -119,7 +120,7 @@ function flyStep(dt, local) {
       }
     }
   if (shipWall(x, z) && oy < 4.06 && y > 1.8) return impact();
-  const deck = shipFloor(x, z);
+  const deck = max(shipFloor(x, z), wharf(x, z));
   if (deck >= y && oy >= deck - 0.24) return touchdown(deck);
   if (falling && y < -0.99 && ground(x, z) < -1.03) {
     wristLine.release();
@@ -143,6 +144,13 @@ function cycleView() {
 function focusView(on) {
   aiming = on;
   document.body.classList.toggle("focused", on);
+  document.body.dataset.sight = on
+    ? tool === 9
+      ? "scope"
+      : tool === 5 || tool === 10
+        ? "open"
+        : "ring"
+    : "";
 }
 const cords = new T.LineSegments(
   new T.BufferGeometry(),

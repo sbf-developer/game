@@ -281,7 +281,20 @@
   color: #172932;
   background: #efcb81;
 }
-.focused #hud:after {
+body[data-sight="ring"] #hud:after {
+  content:"";
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:clamp(72px,14vh,130px);
+  aspect-ratio:1;
+  border:4px solid #182329de;
+  border-radius:50%;
+  box-shadow:inset 0 0 7px #0008,0 0 0 1px #e6ca88;
+  pointer-events:none;
+}
+body[data-sight="scope"] #hud:after {
   content: "";
   position: absolute;
   inset: 0;
@@ -314,10 +327,9 @@
 }
 
 #motionMeter {
-  position: fixed;
-  top: 54%;
-  left: 50%;
-  transform: translateX(-50%);
+  margin-top:5px;
+  position:relative;
+  z-index:2;
   pointer-events: none;
   padding: 4px 10px 6px;
   color: #fff4d4;

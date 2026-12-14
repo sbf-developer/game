@@ -1,5 +1,20 @@
 // Overlapping circles along each keel give continuous hulls at every heading.
 function hullBlocked(self, u, v, angle, walker = false) {
+  if (!walker)
+    for (const [row, end, shore] of piers) {
+      const big = self === brig,
+        radius = big ? 3.2 : 1.15;
+      for (let i = -1; i <= 1; i++) {
+        const a = u + i * (big ? 6 : 1) * sin(angle),
+          b = v + i * (big ? 6 : 1) * cos(angle);
+        if (
+          a > end - radius &&
+          a < shore + radius &&
+          abs(b - row) < 1.32 + radius
+        )
+          return true;
+      }
+    }
   function against(other) {
     if (self === other || !other.visible) return false;
     const dx = u - other.position.x,

@@ -62,6 +62,10 @@ function miniMap() {
         for (const npc of c.actors)
           if (npc.name === "Wayfarer") marker(npc.x, npc.z, "#5affce", 2.8);
       }
+    for (const b of airFleet)
+      marker(b.g.position.x, b.g.position.z, "#ff8541", 5);
+    for (const [row, end] of piers) marker(end, row, "#74e6ff", 5);
+    marker(brig.position.x, brig.position.z, "#b7f4ff", 6);
     if (campsite) marker(campsite.x, campsite.z, "#ff9954", 5);
     for (const o of builds) marker(o.x, o.z, "#ffd56d", 4);
   } else {
@@ -118,7 +122,7 @@ function hudFrame() {
             '">' +
             (i ? icon(i + 4) : journalGlyph) +
             "<kbd>" +
-            (i + 1) +
+            (i < 9 ? i + 1 : i === 9 ? "0" : "–") +
             "</kbd></button>"
           : "",
       )

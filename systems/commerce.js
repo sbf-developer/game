@@ -5,18 +5,36 @@ let crowns = 60,
   receipt = "";
 const capacity = 6,
   goods = ["Provisions", "Timber", "Stone", "Herbs"];
-const prices = [6, 10, 7, 8, 0, 9, 6, 16, 24, 29, 39, 48];
+const prices = [6, 10, 7, 8, 0, 9, 6, 16, 24, 29, 39, 48, 52, 54, 32];
 function initOutfitters() {
   for (let [i, name] of [
     "Crown rifle",
     "Arc caster",
     "Pulse carbine",
+    "Starfall sniper",
+    "Ash crossbow",
   ].entries()) {
     tools.push(name);
     owned.push(i === 0);
-    box(0, -0.28, 0, 0.1, 0.76, 0.14, [0x724427, 0x263e5b, 0x354854][i]);
+    box(
+      0,
+      -0.28,
+      0,
+      0.1,
+      0.76,
+      0.14,
+      [0x724427, 0x263e5b, 0x354854, 0x293f58, 0x85451d][i],
+    );
     ring(0, 0.39, 0, 0.041, 0.44, 0.038, 0x60687a, 8);
     box(0, 0.13, 0.08, 0.102, 0.21, 0.08, i ? 0x59e5ff : 0xc39c5d);
+    if (i === 3) {
+      round(0, 0.27, 0.12, 0.068, 0.25, 0.068, 0x293f58);
+      ring(0, 0.5, 0.12, 0.06, 0.02, 0.06, 0x81d0dd);
+    }
+    if (i === 4) {
+      for (const s of [-1, 1])
+        ring(0, 0.32, 0, 0.048, 0.16, 0.017, 0x915831, 8, 1, s * 0.43);
+    }
     gear.push(mesh());
   }
 }
@@ -27,7 +45,8 @@ function shopInterior() {
   );
 }
 function merchant() {
-  if (shopInterior()) return states[shelter.region];
+  if (realm === "home" && !inside && dockMarket()) return states[0];
+  if (shopInterior()) return staffed(shelter) ? states[shelter.region] : null;
   if (realm === "home" && deckAction(false) === "E Trade with crew")
     return states[0];
   if (tower) return besideClerk() ? states[4 + zone(tower.u, tower.v)] : null;
@@ -81,9 +100,20 @@ function shopName() {
   return names[shop.id];
 }
 function stockList() {
-  return [0, 1, 2, 3, 5, 6, 7, 8, 9, ...(shop.id < 4 ? [10] : [11, 12])].filter(
-    (i) => i < 4 || i !== 5 + (shop.id % 3),
-  );
+  return [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    ...(shop.id < 4
+      ? [10, ...(shelter?.name === "Guild armoury" ? [13, 14] : [])]
+      : [11, 12, 13]),
+  ].filter((i) => i < 4 || i !== 5 + (shop.id % 3));
 }
 function equipmentCount() {
   return owned.slice(1).filter(Boolean).length;

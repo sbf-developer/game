@@ -50,9 +50,13 @@ function weatherFrame(dt) {
     0.65 * sin(t * 0.022 + x * 0.0028) + 0.35 * sin(t * 0.037 + z * 0.0033);
   const amount =
     smooth(min(1, max(0, (front - 0.48) * 3.1))) *
-    max(0, min(1, (88 - y) / 36));
+    max(0, min(1, (88 - max(0, y - ground(x, z))) / 36));
   snowfall.value =
-    province(x, z) === 2 || ground(x, z) > 26 || day % 4 === 3 ? 1 : 0;
+    ground(x, z) > 26 ||
+    province(x, z) === 2 ||
+    (day % 4 === 3 && province(x, z) !== 3)
+      ? 1
+      : 0;
   weather.rain = amount * (1 - snowfall.value);
   weather.wet = mix(
     weather.wet,
@@ -78,7 +82,8 @@ function weatherFrame(dt) {
     mistTint.set(0x899aa7).multiplyScalar(0.16 + 0.84 * sunLevel.value),
     amount * 0.84,
   );
-  sun.intensity *= 1.24 - 0.97 * amount;
+  sun.intensity *= 1.24 - 1.08 * amount;
   sun.color.set(0xffebcc).lerp(mistTint.set(0xff9254), dusk * 0.82);
+  sun.color.lerp(mistTint.set(0xc9d8ed), amount * 0.8);
   ambient.intensity *= 0.83 + 0.14 * amount;
 }

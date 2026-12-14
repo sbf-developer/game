@@ -10,13 +10,15 @@ const performanceClips = [
   { length: 0.52, capacity: 5, refill: 1.55, tint: 0xffc979 },
   { length: 0.36, capacity: 7, refill: 1.24, tint: 0x91faff },
   { length: 0.24, capacity: 10, refill: 1.12, tint: 0xd9a5ff },
+  { length: 1.04, capacity: 3, refill: 2.2, tint: 0xd9eeff },
+  { length: 0.58, capacity: 1, refill: 1.28, tint: 0xffdd9b },
 ];
 const charges = performanceClips.map((c) => c?.capacity);
 const gesture = { slot: 0, age: 0, loading: false, pending: false };
 const motionMeter = document.createElement("div");
 motionMeter.id = "motionMeter";
 motionMeter.hidden = true;
-document.body.append(motionMeter);
+document.querySelector("#supply .vitals").append(motionMeter);
 function resetGesture() {
   gesture.slot = 0;
   gesture.pending = gesture.loading = false;
@@ -216,6 +218,7 @@ function swimDepth(dt, g) {
   y = max(g, min(limit, y + waterSpeed * dt));
   if (y === g || y === limit) waterSpeed = 0;
 }
+const seatOffset = new T.Vector3();
 function bodyMotion(dt, run) {
   const body = hero.children[0];
   if (swim || falling || glide) body.rotation.y = 0;
@@ -289,12 +292,23 @@ function bodyMotion(dt, run) {
   strokeMix = 0;
   waterSpeed = 0;
   if (mounted) {
-    hero.rotation.x = saddlePitch * 0.64;
-    hero.rotation.z = saddleLean * 0.83;
-    hero.position.y += horseSeat + mounted.body.position.y - y;
+    // Place the pelvis, rather than the feet, on the moving saddle.
+    const horse = mounted.body;
+    hero.quaternion.copy(horse.quaternion);
+    hero.rotateY(PI);
+    horse.children[0].localToWorld(hero.position.set(0, 1.923, -0.04));
+    hero.position.sub(
+      seatOffset.set(0, 0.832, 0).applyQuaternion(hero.quaternion),
+    );
+    body.rotation.x = -0.12 + 0.05 * sin(gait) * rideWeight;
     body.rotation.x -= 0.21 * horseTuck;
     for (const i of [0, 2]) {
-      limbs[i].rotation.x += 0.12 * horseTuck;
+      const side = i === 0 ? -1 : 1,
+        thigh = limbs[i];
+      thigh.position.x = side * 0.19;
+      thigh.rotation.set(0.81 + 0.09 * horseTuck, 0, side * 1.04, "ZXY");
+      thigh.children[0].rotation.set(-1.04, 0, -side * 0.82);
+
       limbs[i + 1].rotation.x += 0.11 * sin(gait) + 0.14 * saddleLean * (i - 1);
     }
     return;

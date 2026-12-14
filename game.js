@@ -415,6 +415,13 @@ onkeydown = (e) => {
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
+  if (basketKey(k)) return;
+  if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
+    if (crowns < 3) return say("A meal costs 3 crowns");
+    crowns -= 3;
+    bag.Provisions++;
+    return say("Warm supper · +1 food");
+  }
   if (k === "KeyE" && (wyrm.riding || dragonNear())) return rideDragon();
   if (wyrm.riding && k === "KeyG") return rideDragon();
   if (wyrm.riding && ["KeyO", "KeyF"].includes(k)) return;
@@ -436,7 +443,7 @@ onkeydown = (e) => {
   if (k === "KeyU" && !design) return pitchCamp();
   if (k === "KeyT" && shelter) return rest();
   if (k === "KeyE" && sacred(shelter?.name)) {
-    if (z < shelter.z - 0.32) return descendCrypt();
+    if (atHatch()) return descendCrypt();
     energy = 100;
     return say("Sun blessing · Health restored");
   }
@@ -498,6 +505,7 @@ onkeydown = (e) => {
     launch();
   }
   if (k === "KeyX") drop();
+  if (k === "Digit0" && owned[9]) tool = 9;
   if (/^Digit[1-9]$/.test(k)) {
     let n = +k.slice(-1) - 1;
     if (owned[n]) tool = n;
@@ -522,6 +530,7 @@ let travelX = 0,
   forwardPace = 0,
   sidePace = 0;
 function move(dt, local) {
+  if (balloonRide) return;
   if (helm.active || sailing || ascend || glide || falling || climb)
     travelX = travelZ = forwardPace = sidePace = 0;
   let f = +!!keys.KeyW - !!keys.KeyS,
@@ -580,7 +589,11 @@ function move(dt, local) {
     v = z + travelZ * dt;
   for (let c of local)
     for (let o of c.objects) {
-      if (o.gone || !o.r || y > o.y + (o.h || (o.keep ? 14 : o.r > 2 ? 7 : 1)))
+      if (
+        o.gone ||
+        !o.r ||
+        y > o.y + (o.h || (o.hall ? 24 : o.keep ? 14 : o.r > 2 ? 7 : 1))
+      )
         continue;
       if (
         mounted &&
@@ -711,7 +724,10 @@ function wildlife(c, dt) {
     }
     if (o.name === "Wayfarer") {
       o.body.material = restingCloth(o.loyalty ?? o.region);
-      if (o.wait > t || (!glide && hypot(x - o.x, y - o.y, z - o.z) < 2.95)) {
+      if (
+        o.wait > t ||
+        (!o.work && !glide && hypot(x - o.x, y - o.y, z - o.z) < 2.95)
+      ) {
         faceTraveller(o, x - o.x, z - o.z, dt);
         o.body.position.set(o.x, o.y, o.z);
         continue;
@@ -837,6 +853,7 @@ function frame(now) {
   });
   if (active) {
     neighbourhood = local;
+    fleetFrame(dt, local);
     let n = Math.ceil(dt * 90);
     for (let i = 0; i < n && !inside; i++) move(dt / n, local);
     if (inside) {
@@ -855,9 +872,8 @@ function frame(now) {
     for (let o of c.objects)
       if (
         o.open &&
-        abs(o.x - x) < 1.9 &&
-        abs(o.z - z) < 1.9 &&
-        y < o.deck + 2.7
+        (o.hall ? inHall(o, x, z) : abs(o.x - x) < 1.9 && abs(o.z - z) < 1.9) &&
+        y < o.deck + (o.hall?.eaves ?? 2.7)
       )
         shelter = o;
   campFrame();
@@ -994,12 +1010,14 @@ function frame(now) {
       hint.textContent = "A/D Turn · Shift Gallop · Space Jump · E Dismount";
     if (glide && y >= 145) hint.textContent = "O  Orbit";
     else if (glide) hint.textContent = "";
-    if (shopInterior()) hint.textContent = shelter.name + " · I Trade";
-    if (sacred(shelter?.name))
+    if (shopInterior())
       hint.textContent =
-        z < shelter.z - 0.32
-          ? "E · Lift the crypt hatch"
-          : "E · Receive blessing";
+        shelter.name +
+        (staffed(shelter) ? " · I Trade" : " · Clerk away · 08–19");
+    if (sacred(shelter?.name))
+      hint.textContent = atHatch()
+        ? "E · Lift the crypt hatch"
+        : "E · Receive blessing";
     if (shelter?.name === "Royal library")
       hint.textContent = "E · Read chronicles";
     if (near?.name === "Wind spire" && !glide)
@@ -1053,8 +1071,20 @@ function frame(now) {
       ":" +
       String(floor((hours % 1) * 60)).padStart(2, "0");
   }
-  if (wyrm.riding) hint.textContent = "E · Return to glider";
-  else if (dragonNear()) hint.textContent = "E · Mount dragon";
+  if (balloonRide)
+    hint.textContent = balloonRide.manual
+      ? "WASD · Space rise · C descend · E hand back · X exit"
+      : "E Pilot · X Leave · G Glide";
+  else if (basketNear()) hint.textContent = "E · Board sky ferry";
+  else if (dockMarket()) hint.textContent = "I · Trade at the quay";
+  else if (shelter?.hall?.bar)
+    hint.textContent =
+      z < shelter.z - 2.45
+        ? "E · Supper · 3 crowns"
+        : "Hearth inn · Meals at the back";
+  else if (wyrm.riding) hint.textContent = "E · Return to glider";
+  else if (dragonNear())
+    hint.textContent = wyrm.grounded ? "E · Take flight" : "E · Mount dragon";
   if (ascend) flightHUD();
   updateLight();
   renderer.render(scene, cam);
