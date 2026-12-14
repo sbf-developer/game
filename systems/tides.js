@@ -16,16 +16,38 @@ sea.geometry = swellGrid;
 sea.material.uniforms.amplitude = swellHeight;
 sea.material.vertexShader = `
 uniform float amplitude,t;
+uniform sampler2D depthGrid;
+varying float exposure;
 varying vec3 p;
 void main(){
  p=(modelMatrix*vec4(position,1.)).xyz;
  float a=.31*p.x+.47*p.z-t*1.63;
- float b=.59*p.x-.29*p.z+t*1.97;
- p.y+=amplitude*(.68*sin(a)+.32*sin(b));
+ float phaseB=.59*p.x-.29*p.z+t*1.97;
+ vec2 b=mod(p.xz+vec2(256.,128.),384.)-192.;
+ float lake=length(b*vec2(.88,1.));
+ if(length(p.xz)>280.)lake=min(lake,length((b-vec2(57.,-8.))*vec2(.88,1.)));
+ float river=abs(b.x-6.*sin((b.y+12.)*.11));
+ if(b.y<0.&&b.y> -148.)lake=min(lake,river+10.);
+ float depth=texture2D(depthGrid,(p.xz*.5+.5)/256.).r*15.9375-2.;
+ float shore=mix(smoothstep(.45,4.,depth),1.,smoothstep(68.,100.,distance(cameraPosition.xz,p.xz)));
+ exposure=shore*mix(.018,1.,smoothstep(21.,34.,lake));
+ p.y+=exposure*amplitude*(.68*sin(a)+.32*sin(phaseB));
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
+function waveExposure(u, v) {
+  let [a, b] = basin(u, v);
+  let lake = hypot(a * 0.88, b);
+  if (hypot(u, v) > 280) lake = min(lake, hypot((a - 57) * 0.88, b + 8));
+  if (b < 0 && b > -148)
+    lake = min(lake, 10 + abs(a - 6 * sin((b + 12) * 0.11)));
+  return (
+    smooth(min(1, max(0, (-ground(u, v) - 0.45) / 3.55))) *
+    mix(0.018, 1, smooth(min(1, max(0, (lake - 21) / 13))))
+  );
+}
 function waterLevel(u, v) {
   return (
+    waveExposure(u, v) *
     swellHeight.value *
     (0.68 * sin(0.31 * u + 0.47 * v - t * 1.63) +
       0.32 * sin(0.59 * u - 0.29 * v + t * 1.97))
@@ -39,8 +61,9 @@ function floatHull(g) {
   const { x: u, z: v } = g.position;
   const a = 0.31 * u + 0.47 * v - t * 1.63,
     b = 0.59 * u - 0.29 * v + t * 1.97;
-  const dx = swellHeight.value * (0.211 * cos(a) + 0.189 * cos(b)),
-    dz = swellHeight.value * (0.32 * cos(a) - 0.093 * cos(b));
+  const height = waveExposure(u, v) * swellHeight.value;
+  const dx = height * (0.211 * cos(a) + 0.189 * cos(b)),
+    dz = height * (0.32 * cos(a) - 0.093 * cos(b));
   const heading = g.rotation.y;
   g.rotation.set(
     -dx * sin(heading) - dz * cos(heading),
@@ -51,10 +74,10 @@ function floatHull(g) {
   g.position.y = waterLevel(u, v);
 }
 function tideFrame(dt) {
-  const open = waterName() === "Glass Ocean" ? 1 : 0.23;
-  const amplitude =
-    open *
-    (0.07 + 0.13 * (1 + sin(t * 0.084 + x * 0.004)) + 0.28 * rainAmount.value);
+  const amplitude = min(
+    0.64,
+    0.025 + 0.19 * windPower.value + 0.095 * rainAmount.value,
+  );
   swellHeight.value = mix(
     swellHeight.value,
     amplitude,

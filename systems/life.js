@@ -56,14 +56,41 @@ function animalFrame(o, c, dt) {
       abs(h - o.y) < 0.62 &&
       benchTop(u, v) < h + 0.24 &&
       !c.objects.some(
-        (p) => p.r && !p.gone && hypot(u - p.x, v - p.z) < p.r + 0.34,
+        (p) =>
+          p.r &&
+          !p.gone &&
+          hypot(u - p.x, v - p.z) < p.r + 0.34 &&
+          hypot(u - p.x, v - p.z) <= hypot(o.x - p.x, o.z - p.z),
       )
     ) {
       o.x = u;
       o.z = v;
       o.y = h;
     } else if (o.velocity > 0.1) {
-      o.heading = m.rotation.y + PI * 0.78;
+      // Commit to an escape bearing while turning, even inside a collider.
+      if (!(o.avoidUntil > t)) {
+        o.avoidUntil = t + 1.45;
+        const a = m.rotation.y;
+        o.heading = a + PI;
+        for (const delta of [0.85, -0.85, 1.98, -1.98, 2.4, -2.4]) {
+          const X = o.x + sin(a + delta),
+            Z = o.z + cos(a + delta);
+          if (
+            ground(X, Z) > 0.15 &&
+            !c.objects.some(
+              (p) =>
+                p.r &&
+                !p.gone &&
+                (hypot(X - p.x, Z - p.z) < p.r + 0.36 ||
+                  (hypot(o.x - p.x, o.z - p.z) < p.r + 0.48 &&
+                    (o.x - p.x) * (X - o.x) + (o.z - p.z) * (Z - o.z) < 0.1)),
+            )
+          ) {
+            o.heading = a + delta;
+            break;
+          }
+        }
+      }
       o.velocity = 0;
     }
   }

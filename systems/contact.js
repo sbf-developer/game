@@ -19,9 +19,9 @@ function hullBlocked(self, u, v, angle, walker = false) {
     if (self === other || !other.visible) return false;
     const dx = u - other.position.x,
       dz = v - other.position.z;
-    if (dx * dx + dz * dz > 256) return false;
-    const large = self === brig,
-      big = other === brig;
+    if (dx * dx + dz * dz > 400) return false;
+    const large = self === brig || !!self?.userData.escort,
+      big = other === brig || !!other.userData.escort;
     const n = walker ? 0 : large ? 3 : 1,
       m = big ? 3 : 1;
     const radius = (walker ? 0.26 : large ? 3.05 : 1.04) + (big ? 3.05 : 1.04);
@@ -35,6 +35,7 @@ function hullBlocked(self, u, v, angle, walker = false) {
       }
     return false;
   }
+  for (const s of flotilla) if (s.hp > 0 && against(s.g)) return true;
   if ((!walker && against(brig)) || against(vessel)) return true;
   for (const trip of visitors)
     if (!trip.air && trip.ready && against(trip.group)) return true;

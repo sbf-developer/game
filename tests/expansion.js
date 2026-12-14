@@ -46,6 +46,7 @@
   freeDrop(0, 0);
   for (let n = 0; n < 100 && falling; n++) move(0.01, [c]);
   check(!falling && abs(y - roof(inn, x, z)) < 0.1, "tavern roof");
+  third = true;
   const church = c.objects.find((o) => o.hall?.church);
   for (const side of [-1, 1]) {
     shelter = church;

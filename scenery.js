@@ -58,29 +58,33 @@ sea.material.fragmentShader =
  if(uv.x+uv.y>1.){cell+=1.;uv=1.-uv;stepDir=-1.;}
  return dot(vec3(1.-uv.x-uv.y,uv),vec3(depthAt(cell),depthAt(cell+vec2(stepDir,0.)),depthAt(cell+vec2(0.,stepDir))));
  }
- uniform float amplitude;uniform float rain,snowAtSea;uniform vec4 wake,keelWake;uniform float t;varying vec3 p;
+ varying float exposure; uniform float amplitude;uniform float rain,snowAtSea;uniform vec4 wake,keelWake;uniform float t;varying vec3 p;
 void main(){
  vec3 d=normalize(p-cameraPosition);
  vec2 q=p.xz*vec2(1.2,4.7);
- float wave=fb(q+vec2(.4*t,t))+.38*fb(q.yx*.5-vec2(t,.15*t));
+ float drift=.19*t;
+ float wave=fb(q+vec2(.4*drift,drift));
+ // Blend fields, not time, so shallow ripples stay coherent on long journeys.
+ wave=mix(wave*1.14,wave+.38*fb(q.yx*.5-vec2(t,.15*t)),exposure);
  float glint=pow(max(0.,dot(normalize(d.xz),normalize(vec2(.48,-1.)))),28.);
  vec3 c=mix(vec3(.06,.38,.48),vec3(.18,.76,.71),smoothstep(.0,.86,-d.y+wave*.42));
  c=mix(c,vec3(.74,.87,.91),.54*pow(1.-abs(d.y),4.));
  c+=vec3(1.,.84,.56)*(.16+glint)*smoothstep(.85-glint*.14,1.1,wave);
  float rangeXZ=length(p.xz-cameraPosition.xz);
  float depth=mix(max(0.,sounding(p.xz)),9.,smoothstep(70.,106.,rangeXZ));
- float swell=sin(p.x*.85+p.z*.61+t*1.6+wave+2.6*n(p.xz*.19+t*.03))+.5*sin(p.z*1.47-t*.87);
+ float swell=sin(p.x*.85+p.z*.61+drift*1.6+wave+2.6*n(p.xz*.19+drift*.03))+.5*sin(p.z*1.47-drift*.87);
  vec3 ripple=normalize(vec3(.13*(wave-.65),1.,.049*swell+.18*(wave-.71)));
- ripple.xz-=amplitude*(vec2(.211,.32)*cos(.31*p.x+.47*p.z-t*1.63)+vec2(.189,-.093)*cos(.59*p.x-.29*p.z+t*1.97));
- vec2 chop=vec2(n(q*.78+t*.32),n(q.yx*1.7-t*.59))-.5;
+ ripple.xz-=exposure*amplitude*(vec2(.211,.32)*cos(.31*p.x+.47*p.z-t*1.63)+vec2(.189,-.093)*cos(.59*p.x-.29*p.z+t*1.97));
+ vec2 chop=vec2(n(q*.78+drift*.32),n(q.yx*1.7-drift*.59))-.5;
  ripple=normalize(ripple+vec3(chop.x,0.,chop.y)*(.105+.17*rain));
+ ripple=normalize(vec3(ripple.x*mix(.26,1.,exposure),1.,ripple.z*mix(.26,1.,exposure)));
  vec3 skyRay=reflect(d,ripple);
  float spark=pow(max(0.,dot(reflect(d,ripple),normalize(solar))),92.);
  c=mix(c,vec3(.016,.145,.263)+.08*wave,.83*smoothstep(.35,11.,depth));
  c=mix(c,vec3(.24,.77,.68)+.14*wave,.59*(1.-smoothstep(.05,1.9,depth)));
  float breaker=abs(depth-.29-.16*swell-.25*(wave-.56));
  float froth=(1.-smoothstep(.018,.19,breaker))*smoothstep(.38,.86,wave);
- c=mix(c,vec3(.87,.98,.93),.86*froth);
+ c=mix(c,vec3(.87,.98,.93),.86*froth*clamp(amplitude*2.,.04,1.)*smoothstep(.0,.04,exposure));
  vec3 skyLight=mix(vec3(.76,.85,.93),vec3(.12,.38,.59),smoothstep(.02,.84,skyRay.y));
  c=mix(c,skyLight,.08+.65*pow(1.-clamp(dot(-d,ripple),0.,1.),4.));
  c=mix(c,vec3(.29,.39,.45)+wave*.09,rain*.76);
@@ -135,9 +139,19 @@ const gust = { value: new T.Vector4() };
 // Tag tree vertices at chunk creation. Ground and architecture stay stationary.
 function windWeights(m, trees) {
   const position = m.geometry.attributes.position;
-  const stone = new Uint8Array(position.count);
+  const stone = new Int8Array(position.count);
   for (const o of trees)
-    if (o.masonry) stone.fill(1, o.masonry[0] / 3, o.masonry[1] / 3);
+    if (
+      o.h &&
+      o.begin !== undefined &&
+      ["Amber maple", "Green ash"].includes(o.name)
+    ) {
+      o.cherry =
+        o.name === "Green ash" &&
+        o.z > 85 &&
+        hash(floor(o.x), floor(o.z)) < 0.55;
+      stone.fill(o.cherry ? -2 : -1, o.begin / 3, o.end / 3);
+    } else if (o.masonry) stone.fill(1, o.masonry[0] / 3, o.masonry[1] / 3);
   m.geometry.setAttribute("built", new T.BufferAttribute(stone, 1));
   const weight = new Uint8Array(position.count);
   for (const o of trees)
@@ -252,7 +266,9 @@ landscape.onBeforeCompile = (s) => {
  }
  }
  if(diffuseColor.g>diffuseColor.b*1.6&&diffuseColor.g>diffuseColor.r*.9&&loc.y>1.){
+ if(kind.y<-.5 || (kind.y==0. && kind.x==0. && slope.y>.65))
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.22,.038),smoothstep(.2,.8,season)*.76);
+ if(kind.y < -1.5 && season<.1) diffuseColor.rgb=mix(vec3(.56,.16,.28),vec3(1.,.72,.79),pat);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.9,1.),smoothstep(.81,1.,season)*smoothstep(.19,.62,pat));
  }
  // Moving cloud shadow and wet sand along the tide line.

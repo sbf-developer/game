@@ -165,7 +165,7 @@ function aerostat(u, v, height, color) {
   const pilot = villager(2);
   pilot.material = characterMaterial(animatedMaterial("Resting"));
   pilot.position.set(-0.58, 0.18, 0);
-  pilot.rotation.y = 1.6;
+  pilot.rotation.set(0, 1.6, 0, "YXZ");
   g.add(pilot);
   g.position.set(u, max(0, ground(u, v)) + height, v);
   scene.add(g);

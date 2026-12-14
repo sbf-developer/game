@@ -209,3 +209,9 @@ Expand **Crowns & alliances** in the journal to see rulers, occupations and wars
 Face a level clearing and press **U** outside build mode. Walk in through the opening, then press **T** for dawn or **Y** for dusk. Press **U** near your tent to pack it. The tent is reusable and marked on both maps.
 
 Board a passing rowboat with **B** while swimming nearby. Oars follow a stroke cycle, sailing speed responds to wind, and open water has larger waves than lakes. Look for an active crater near **448 E, 192 N** and a linked lake near **377 E, 328 N**.
+
+### Petal Vale and offshore encounters
+
+Look south of the starting coast (world Z above 85 in the Heartlands) in spring for flowering cherry groves. On Balanced or High, look near grass for insects and seed heads. Climbing broadleaf trees disturbs leaves outside winter. Lakes and river mouths have sheltered ripples while offshore swell follows the same wind as the canopy.
+
+During a regional war, two squadrons can appear in sufficiently deep, open water nearby. Treasury levels determine escort numbers. These are ambient encounters with solid hulls and visible damage events. The existing brig remains the boardable large ship.

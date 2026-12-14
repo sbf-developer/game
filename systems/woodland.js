@@ -53,7 +53,9 @@ const leavesMaterial = new T.ShaderMaterial({
  dapple*=.95+.12*sin(dot(anchor.xz,vec2(.83,1.31))+clock*.36);
  if(crown) dapple*=.84+.27*uv.y;
  tint=mix(vec3(.69,.85,.77),vec3(1.04,1.04,.78),uv.y)*dapple*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
- if(species==2.)tint*=vec3(.76,1.,.84);
+ if(species==6.) sampleAt.y=(.008+.984*uv.y)*.5;
+ if(species==2.||species==6.)tint*=mix(vec3(.76,1.,.84),vec3(1.95,.59,.22),smoothstep(.23,.72,season));
+ if(species==6. && season<.1)tint=-tint;
  if(species==4.){
  sampleAt.y=(.008+.984*uv.y)*.5;
  tint*=vec3(1.72,.59,.26);
@@ -72,6 +74,7 @@ const leavesMaterial = new T.ShaderMaterial({
  float pigment=1.-min(tex.r,min(tex.g,tex.b));
  if(tex.a*opacity<.29||pigment<.51||depth<.48)discard;
  vec3 c=max(vec3(.015),tex.rgb-.42*(1.-pigment))*tint;
+ if(tint.r<0.)c=vec3(1.,.65,.76)*(-tint.r)*1.48;
  gl_FragColor=vec4(mix(c,pow(haze,vec3(.455)),smoothstep(9.,92.,depth)*.45),1.);
  }`,
 });
@@ -109,7 +112,7 @@ function understory(c) {
           w,
           w * 0.87,
           -a,
-          fir ? 3 : o.name === "Amber maple" ? 4 : 2,
+          fir ? 3 : o.cherry ? 6 : o.name === "Amber maple" ? 4 : 2,
           0.91 + 0.27 * t,
         );
       }

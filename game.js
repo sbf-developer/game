@@ -163,6 +163,7 @@ function interact() {
     y = max(y, ground(x, z));
     orbit = Math.atan2(x - o.x, z - o.z);
     climb = o;
+    o.shakenUntil = t + 5;
     vy = 0;
     swim = false;
     say("W / S　 Climb　　 Space　 Leap away");
@@ -767,7 +768,23 @@ function wildlife(c, dt) {
       let dx = o.goalX - o.x,
         dz = o.goalZ - o.z,
         d = hypot(dx, dz);
-      if (d > 0.15) {
+      if (d > 0.15 && !(o.pauseUntil > t)) {
+        const previous = o.bestDistance ?? Infinity;
+        if (
+          o.routeX !== o.goalX ||
+          o.routeZ !== o.goalZ ||
+          d < previous - 0.18
+        ) {
+          o.routeX = o.goalX;
+          o.routeZ = o.goalZ;
+          o.bestDistance = d;
+          o.progressAt = t;
+        } else if (t - o.progressAt > 2.6) {
+          o.pauseUntil = t + 2 + Math.random() * 3;
+          o.next = o.pauseUntil;
+          o.bestDistance = Infinity;
+          continue;
+        }
         // Slide around stalls and trunks, keeping the chosen side at corners.
         const heading = Math.atan2(dx, dz),
           side = o.phase < PI ? 1 : -1;
@@ -902,6 +919,8 @@ function frame(now) {
   cloudsNear();
   atmosphere();
   meadowFrame();
+  fieldLife(local);
+  navalFrame(active ? dt : 0);
   cascade();
   frontierFrame(local);
   sky.position.copy(cam.position);
@@ -977,7 +996,9 @@ function frame(now) {
             ? "WASD · Look up or down to swim" +
               (near ? " · E " + near.name : "")
             : near
-              ? "E " + (near.h ? "Climb " : "") + near.name
+              ? "E " +
+                (near.h ? "Climb " : "") +
+                (near.cherry ? "Flowering cherry" : near.name)
               : "";
     if (sailing) hint.textContent = "W S Sail · A D Turn · B Disembark";
     else if (!climb && !glide && !dropped && near?.name === "Wayfarer")
@@ -1056,9 +1077,11 @@ function frame(now) {
             ? "Golden Strand"
             : province(x, z) !== 0
               ? realms[province(x, z)][1]
-              : noise(x + 341, z, 60) > 0.67
-                ? "Amberwood"
-                : "Verdant Reach") +
+              : z > 85
+                ? "Petal Vale"
+                : noise(x + 341, z, 60) > 0.67
+                  ? "Amberwood"
+                  : "Verdant Reach") +
       "　 ·　 " +
       Math.round(x) +
       " / " +

@@ -206,7 +206,7 @@ function swimPitch() {
   return Math.sign(elevation) * max(0, (abs(elevation) - 0.14) / 0.86);
 }
 function swimDepth(dt, g) {
-  const limit = -1.05 + sin(t * 3) * 0.035;
+  const limit = -1.19 + waterLevel(x, z) + sin(t * 2.4) * 0.022;
   const drive = +!!keys.KeyW - !!keys.KeyS;
   const verticalInput = swimPitch() * drive;
   const target = verticalInput
@@ -238,11 +238,15 @@ function bodyMotion(dt, run) {
     const old = strokeTime;
     strokeTime += dt * (2.5 + strokeMix * (deep ? 2.45 : 3.1));
     const a = strokeTime;
-    const level = min(1, max(0, (-y - 1.23) * 2.1));
+    const level = min(1, max(0, (waterLevel(x, z) - y - 1.23) * 2.1));
     const reach = strokeMix * (1 - level);
-    hero.rotation.x = -0.19 - strokeMix * 1.21 + waterSpeed * 0.109;
+    hero.rotation.x =
+      -0.19 -
+      strokeMix * (1.07 + level * 0.24) +
+      waterSpeed * 0.109 +
+      0.042 * sin(a * 2) * reach;
     hero.rotation.z = 0.27 * sin(a) * reach - 0.13 * steer;
-    hero.position.y = y + 0.21 + strokeMix * 0.94 + 0.04 * sin(a * 2);
+    hero.position.y = y - 0.055 + strokeMix * 0.79 + 0.045 * sin(a * 2);
     for (let j = 0; j < 2; j++) {
       const side = j ? 1 : -1,
         arm = limbs[j * 2 + 1],
