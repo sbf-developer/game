@@ -11,7 +11,9 @@ const leavesMaterial = new T.ShaderMaterial({
     windPower,
     reach: { value: 30 },
   },
-  vertexShader: `
+  vertexShader:
+    windField +
+    `
  uniform float clock,daylight,season,reach;
  uniform vec4 wind;uniform float windPower;
  attribute vec4 anchor,shape;
@@ -36,13 +38,20 @@ const leavesMaterial = new T.ShaderMaterial({
  float breeze=.73+.34*sin(clock*.81+anchor.x*.15+anchor.z*.08);
  float flutter=sin(clock*1.9+p.x*.66+p.z*.34)+.27*sin(clock*4.2+p.z);
  p.xz+=uv.y*(vec2(.09,.044)*flutter*windPower*breeze+delta*push*.16)*(crown?1.:.52);
- if(crown)p.xz+=windPower*vec2(.082,.043)*sin(clock*1.7+anchor.x*.46+anchor.z*.33);
+ p.xz+=windPower*woodlandWind(anchor.xyz,clock)*(crown?1.:.56*uv.y);
+ if(!crown){
+ float flatten=(1.-smoothstep(.18,.96,length(delta)))*(1.-smoothstep(1.7,2.38,abs(wind.y-p.y)))*uv.y;
+ p.xz+=delta*flatten*.64;
+ p.y-=flatten*shape.x*.52;
+ }
  p.y-=push*uv.y*.27;
  p.y+=flutter*windPower*.031*uv.x*uv.y;
 
  sampleAt=(vec2(mod(species,2.),1.-floor(species*.5))+.008+.984*uv)*.5;
  opacity=fade;
- float dapple=.94+.085*sin(anchor.x*2.7+anchor.z*1.84+flutter*.45);
+ float dapple=.93+.107*sin(anchor.x*2.7+anchor.z*1.84+flutter*.45);
+ dapple*=.95+.12*sin(dot(anchor.xz,vec2(.83,1.31))+clock*.36);
+ if(crown) dapple*=.84+.27*uv.y;
  tint=mix(vec3(.69,.85,.77),vec3(1.04,1.04,.78),uv.y)*dapple*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
  if(species==2.)tint*=vec3(.76,1.,.84);
  if(species==4.){

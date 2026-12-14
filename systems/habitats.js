@@ -247,3 +247,66 @@ function orchard(X, Z, objects, add, region) {
           );
     }
 }
+
+// A slowly drifting orbit keeps each flyer near its streamed home. The
+// derivatives give a continuous heading and a bank proportional to turn rate.
+function skyPath(o, dt) {
+  const bird = o.name === "Gull" || raptors.includes(o.name);
+  const eagle = o.name === "Golden eagle";
+  const rate = bird ? (eagle ? 0.31 : 0.46) + 0.039 * sin(o.phase) : 1.24;
+  const radius = bird ? (eagle ? 14 : 9) + 1.4 * cos(o.phase) : 1.09;
+  const a = t * rate + o.phase,
+    b = 1.73 * a + o.phase,
+    c = 0.42 * a + o.phase;
+  const offset = bird ? 0.21 : 0.39;
+  const u = o.ox + radius * (sin(a) + offset * sin(b) + 0.29 * sin(c));
+  const v = o.oz + radius * (0.86 * cos(a) + offset * cos(b) - 0.37 * cos(c));
+  const du = cos(a) + offset * 1.73 * cos(b) + 0.29 * 0.42 * cos(c);
+  const dv = -0.86 * sin(a) - offset * 1.73 * sin(b) + 0.37 * 0.42 * sin(c);
+  const heading = Math.atan2(du, dv);
+  const turn = heading - o.body.rotation.y;
+  const bank = dt > 0 && o.placed ? Math.atan2(sin(turn), cos(turn)) / dt : 0;
+  const clearance =
+    (bird
+      ? (eagle ? 14 : 8.8) + 2 * sin(c) + 1.3 * sin(b)
+      : 0.87 + 0.28 * sin(b) + 0.11 * sin(t * 4.3 + o.phase)) +
+    max(0, (o.startled || 0) - t) * 2;
+  const level = max(0, ground(u, v));
+  let ahead = max(0, ground(u + du * radius * 0.31, v + dv * radius * 0.31));
+  if (bird)
+    for (const chunk of neighbourhood)
+      for (const house of chunk.objects) {
+        if (
+          !house.door ||
+          house.gone ||
+          abs(house.x - u) > 12 ||
+          abs(house.z - v) > 12
+        )
+          continue;
+        ahead = max(ahead, roof(house, u + du * 3, v + dv * 3));
+      }
+  const target = max(level + clearance, ahead + (bird ? 3 : 0.42));
+  const blend = 1 - Math.exp(-dt * (bird ? 2.36 : 5));
+  const h = o.placed
+    ? max(level + 0.32 * clearance, mix(o.y, target, blend))
+    : target;
+  const climbAngle = max(
+    -0.44,
+    min(0.44, ((h - o.y) / max(dt, 0.001)) * -0.122),
+  );
+  o.body.rotation.set(
+    o.placed ? mix(o.body.rotation.x, climbAngle, blend) : 0,
+    heading,
+    mix(
+      o.body.rotation.z,
+      bird ? max(-0.57, min(0.57, -bank * 0.48)) : 0.16 * sin(a * 8),
+      blend,
+    ),
+    "YXZ",
+  );
+  o.x = u;
+  o.y = h;
+  o.z = v;
+  o.placed = true;
+  o.body.position.set(u, h, v);
+}

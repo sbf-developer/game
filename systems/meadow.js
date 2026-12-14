@@ -40,7 +40,9 @@ function makeMeadow() {
         rain: rainAmount,
         season: seasonTint,
       },
-      vertexShader: `
+      vertexShader:
+        windField +
+        `
  uniform vec4 walker;uniform float clock,rain,daylight,season;
  attribute vec4 root;
  varying vec3 dye;
@@ -49,9 +51,9 @@ function makeMeadow() {
  float tip=max(0.,position.y);
  float fade=1.-smoothstep(6.,10.,distance(root.xyz,cameraPosition));
  vec2 delta=p.xz-walker.xz;
- float bend=1.-smoothstep(.15,.83,length(delta));
+ float bend=(1.-smoothstep(.15,.83,length(delta)))*(1.-smoothstep(1.75,2.4,abs(p.y-walker.y)));
  float sway=sin(p.x*.87+p.z*.51+clock*2.4)+.32*sin(clock*4.4+p.x*3.);
- p.xz+=tip*(vec2(.43,.21)*sway*(.61+rain)+delta*bend*2.);
+ p.xz+=tip*(vec2(.22,.11)*sway*(.61+rain)+woodlandWind(root.xyz,clock)*(2.1+rain)+delta*bend*2.);
  p.y=root.y+min(0.,position.y)+tip*(.58+.59*root.w)*fade*(1.-.75*bend);
  vec3 leaf=mix(vec3(.215,.33,.109),vec3(.62,.648,.24),root.w);
  leaf=mix(leaf,vec3(.72,.55,.27),smoothstep(.33,.75,season)*.61);

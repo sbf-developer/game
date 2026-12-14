@@ -46,6 +46,8 @@ sea.material.uniforms.rain = rainAmount;
 sea.material.uniforms.grain = { value: grain };
 const wake = { value: new T.Vector4() };
 sea.material.uniforms.wake = wake;
+const keelWake = { value: new T.Vector4() };
+sea.material.uniforms.keelWake = keelWake;
 sea.material.fragmentShader =
   field +
   `uniform sampler2D depthGrid;
@@ -56,7 +58,7 @@ sea.material.fragmentShader =
  if(uv.x+uv.y>1.){cell+=1.;uv=1.-uv;stepDir=-1.;}
  return dot(vec3(1.-uv.x-uv.y,uv),vec3(depthAt(cell),depthAt(cell+vec2(stepDir,0.)),depthAt(cell+vec2(0.,stepDir))));
  }
- uniform float amplitude;uniform float rain;uniform vec4 wake;uniform float t;varying vec3 p;
+ uniform float amplitude;uniform float rain,snowAtSea;uniform vec4 wake,keelWake;uniform float t;varying vec3 p;
 void main(){
  vec3 d=normalize(p-cameraPosition);
  vec2 q=p.xz*vec2(1.2,4.7);
@@ -83,6 +85,23 @@ void main(){
  c=mix(c,skyLight,.08+.65*pow(1.-clamp(dot(-d,ripple),0.,1.),4.));
  c=mix(c,vec3(.29,.39,.45)+wave*.09,rain*.76);
  c+=vec3(1.,.82,.52)*spark*1.65*(1.-rain);
+ if(keelWake.w>.01 && distance(p.xz,keelWake.xy)<36.){
+ vec2 heading=vec2(sin(keelWake.z),cos(keelWake.z)),rel=p.xz-keelWake.xy;
+ float along=dot(rel,heading),across=abs(dot(rel,vec2(heading.y,-heading.x)));
+ float rim=abs(across-2.65-.26*along+.73*(wave-.57));
+ float frothBand=(1.-smoothstep(.07,.67+max(along,0.)*.065,rim))*smoothstep(-8.,-1.,along);
+ float churn=smoothstep(4.,8.,along)*(1.-smoothstep(.3,2.7,across))*.53;
+ float foam=(frothBand+churn)*(1.-smoothstep(7.,32.,along))*smoothstep(.18,.92,wave);
+ c=mix(c,vec3(.81,.95,.98),foam*keelWake.w);
+ }
+ if(rain>.04 && snowAtSea<.5 && rangeXZ<16.){
+ vec2 cell=p.xz*1.72;
+ float seed=n(floor(cell)*3.1);
+ float age=fract(t*1.88+seed*19.);
+ float radius=length(fract(cell)-.5);
+ float ring=(1.-smoothstep(.008,.04,abs(radius-.43*age)))*(1.-age);
+ c+=vec3(.22,.28,.31)*ring*rain*(1.-smoothstep(6.,16.,rangeXZ));
+ }
  if(wake.w>0.){
  vec2 f=vec2(sin(wake.z),cos(wake.z)), offset=p.xz-wake.xy;
  float aft=dot(offset,f), side=abs(dot(offset,vec2(f.y,-f.x)));
@@ -104,6 +123,14 @@ void main(){
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
 const windPower = { value: 1 };
+// One travelling pressure front for solid branches and instanced leaf sprays.
+const windField = `
+vec2 woodlandWind(vec3 p,float clock){
+ float front=sin(dot(p.xz,vec2(.132,.065))-clock*1.29);
+ float rush=.45+.55*smoothstep(-.8,.91,front);
+ float bend=.087*sin(clock*1.7-p.x*.28-p.z*.14)+.087*rush;
+ return vec2(bend,.48*bend+.028*sin(2.42*clock+p.x*.18))*rush;
+}`;
 const gust = { value: new T.Vector4() };
 // Tag tree vertices at chunk creation. Ground and architecture stay stationary.
 function windWeights(m, trees) {
@@ -152,6 +179,7 @@ landscape.onBeforeCompile = (s) => {
   s.uniforms.windPower = windPower;
   s.uniforms.season = seasonTint;
   s.vertexShader =
+    windField +
     "uniform float windPower;uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
     s.vertexShader.replace(
       "#include <begin_vertex>",
@@ -160,8 +188,7 @@ landscape.onBeforeCompile = (s) => {
  if(flex>.001){
  vec3 delta=loc-gust.xyz;
  float push=gust.w*(1.-smoothstep(1.,8.,length(delta)));
- float sway=sin(clock*1.7+loc.x*.46+loc.z*.33)*.085+.025*sin(clock*4.+loc.y*2.);
- transformed.xz+=flex*(vec2(sway,.54*sway)*windPower+delta.xz*push*.17);
+ transformed.xz+=flex*((woodlandWind(loc,clock)+vec2(.016*sin(clock*4.+loc.y*2.)))*windPower+delta.xz*push*.17);
  transformed.y-=flex*push*.39;
  }`,
     );
@@ -428,14 +455,57 @@ function makeAnimal(name) {
       round(0, 0.068, 0.25, 0.085, 0.081, 0.099, 0xffffff);
       oval(0, 0.045, 0.36, 0.038, 0.038, 0.084, 0xffaf39);
     }
-    for (let j of [-1, 1]) {
-      let a = [0, 0, -r * 0.19],
-        b = [0, 0, r * 0.19],
-        c = [j * r * 0.52, r * 0.21, -r * 0.16],
-        d = [j * r * 0.62, r * 0.24, r * 0.23];
-      tri(a, b, c, bird ? 0xe2e4e6 : 0xff9f22);
-      tri(b, c, d, bird ? 0xffffff : 0xffb12c);
-      tri(c, d, [j * r, r * 0.12, -r * 0.33], bird ? 0x454954 : 0x662a32);
+    for (const side of [-1, 1]) {
+      if (bird) {
+        round(0.072 * side, 0.088, 0.29, 0.012, 0.014, 0.014, 0x151920);
+        const root = [0, 0.03, -0.16],
+          wrist = [side * 0.49, 0.14, 0.18];
+        tri(root, [0, 0.02, 0.15], wrist, 0xe3e6ee);
+        tri(root, wrist, [side * 0.47, 0.11, -0.14], 0xc2cbd8);
+        for (let i = 0; i < 6; i++) {
+          const f = i / 6;
+          tri(
+            [side * 0.42, 0.112, 0.18 - 0.31 * f],
+            [side * 0.54, 0.141, 0.15 - 0.3 * f],
+            [side * (0.91 - 0.17 * f * f), 0.052, -0.14 - 0.21 * f],
+            i < 3 ? 0x343b51 : 0x9ca8b7,
+          );
+        }
+        tri(
+          [0, 0, -0.17],
+          [side * 0.17, 0.026, -0.46],
+          [0, 0.04, -0.42],
+          0xf3f2eb,
+        );
+      } else {
+        // Paired forewings, hindwings, dark veins and pearl spots.
+        for (const lobe of [-1, 1]) {
+          const root = [0, 0, 0.01 * lobe];
+          const rim = (a, scale) => [
+            side * (0.069 + scale * 0.068 * cos(a)) * (lobe < 0 ? 0.84 : 1),
+            0.01,
+            0.047 * lobe + scale * 0.047 * sin(a) + lobe * 0.024 * cos(a),
+          ];
+          for (let j = 0; j < 14; j++) {
+            const a = (tau * j) / 14,
+              b = (tau * (j + 1)) / 14;
+            const p = rim(a, 1),
+              q = rim(b, 1),
+              m = rim(a, 0.78),
+              n = rim(b, 0.78);
+            tri(root, m, n, j % 4 ? 0xff9827 : 0xcd5019);
+            tri(m, p, q, 0x34212a);
+            tri(m, n, q, 0x34212a);
+            if (j % 2 === 0)
+              tri(
+                rim(a, 0.89),
+                rim(a + 0.16, 0.93),
+                rim(a + 0.31, 0.86),
+                0xfff0cc,
+              );
+          }
+        }
+      }
     }
     return;
   }
@@ -586,10 +656,10 @@ function animatedMaterial(name, pose) {
   if (uplandGame.includes(name)) name = "Stag";
   let m = mat.clone();
   let motion =
-    name === "Gull" || name === "Butterfly"
-      ? "transformed.y+=abs(position.x)*sin(beat*" +
-        (name === "Gull" ? "5." : "21.") +
-        ")*.51;"
+    name === "Butterfly"
+      ? `float hinge=.39+.83*sin(beat*20.+modelMatrix[3].x);
+         transformed.x=position.x*cos(hinge);
+         transformed.y+=abs(position.x)*sin(hinge);`
       : oceanLife.includes(name)
         ? "transformed.y+=sin(beat*2.7+position.z*2.)*abs(position.x)*.18;"
         : name === "Reef fish"
@@ -705,7 +775,9 @@ function rigCanvas(m, kind) {
     if (kind === "brig" && v > 4.4) {
       const billow = (z < -2 ? -3.83 : 1.27) - z;
       if (billow > 0.01 && billow < 1.17) weight[i] = billow;
-    } else if (kind === "skiff" && v > 1.2)
+    } else if (kind === "silk")
+      weight[i] = max(0, sin(((v - 4.5) * PI) / 8.15)) * 0.36;
+    else if (kind === "skiff" && v > 1.2)
       weight[i] = max(0, abs(u) - 0.09) * 0.59;
     else if (kind === "wing" && v > 1.7) weight[i] = 0.24 * abs(u);
   }

@@ -39,7 +39,28 @@ scene.add(cloudsAbove);
 function atmosphere() {
   windPower.value =
     0.82 + 0.48 * sin(t * 0.79 + 0.4 * sin(t * 0.56)) + 1.47 * rainAmount.value;
-  wake.value.set(x, z, yaw, glide ? min(1, max(0, 1.8 - y)) : 0);
+  if (sailing)
+    wake.value.set(
+      x,
+      z,
+      boatHeading + (skiffSpeed < 0 ? PI : 0),
+      min(1, abs(skiffSpeed) * 0.2),
+    );
+  else if (swim)
+    wake.value.set(
+      x,
+      z,
+      Math.atan2(-travelX, -travelZ),
+      min(0.54, hypot(travelX, travelZ) * 0.16) * max(0, min(1, (y + 1.6) * 2)),
+    );
+  else wake.value.set(x, z, yaw, glide ? min(1, max(0, 1.8 - y)) : 0);
+  const speed = helm.active ? helm.speed : captain.speed;
+  keelWake.value.set(
+    brig.position.x,
+    brig.position.z,
+    brig.rotation.y + (speed < 0 ? PI : 0),
+    min(1, abs(speed) / 3),
+  );
   cloudsAbove.visible = cam.position.y > 68;
   cloudsAbove.position.copy(cam.position);
   cloudsAbove.material.uniforms.level.value = min(

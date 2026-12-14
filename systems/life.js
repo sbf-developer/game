@@ -36,8 +36,15 @@ function animalFrame(o, c, dt) {
   o.pose.z = mix(o.pose.z, rest ? 1 : 0, 1 - Math.exp(-dt * (alarm ? 12 : 4)));
   o.pose.w = mix(o.pose.w, o.mode === "browse" ? 1 : 0, 1 - Math.exp(-dt * 4));
   if (!chasing && !fleeing) {
+    const grade =
+      (ground(o.x + 0.65 * sin(o.heading), o.z + 0.65 * cos(o.heading)) - o.y) /
+      0.65;
+    const resistance =
+      1 / (1 + 0.66 * max(0, grade) + 0.44 * max(0, -grade - 0.31));
     const target =
-      (running ? 3.9 : o.mode === "walk" ? 0.74 : 0) * (1 - o.pose.z);
+      (running ? 3.9 : o.mode === "walk" ? 0.74 : 0) *
+      (1 - o.pose.z) *
+      resistance;
     o.velocity = mix(o.velocity || 0, target, 1 - Math.exp(-dt * 5));
     const turn = o.heading - m.rotation.y;
     m.rotation.y += Math.atan2(sin(turn), cos(turn)) * (1 - Math.exp(-dt * 5));
@@ -47,6 +54,7 @@ function animalFrame(o, c, dt) {
     if (
       h > 0.12 &&
       abs(h - o.y) < 0.62 &&
+      benchTop(u, v) < h + 0.24 &&
       !c.objects.some(
         (p) => p.r && !p.gone && hypot(u - p.x, v - p.z) < p.r + 0.34,
       )
@@ -70,14 +78,32 @@ function animalFrame(o, c, dt) {
   o.pose.y = mix(o.pose.y, min(1.45, speed * 1.12), 1 - Math.exp(-dt * 10));
   const compression = max(0, 1 - abs(t - (o.leap ?? -1) - 0.61) / 0.09);
   m.position.set(o.x, o.y, o.z);
-  terrainStance(m, 0.485, stag ? 0.145 : 0.174, dt, arc, o.pose);
+  terrainStance(
+    m,
+    0.485,
+    stag ? 0.145 : 0.174,
+    dt,
+    arc,
+    o.pose,
+    0.34 * arc * (2 * f - 1),
+  );
   m.position.y += arc * (stag ? 0.74 : 0.46) - compression * 0.025;
+
+  m.position.y += 0.008 * sin(2.53 * t + o.phase) * (1 - min(1, speed));
 }
 
 // Fit the body to the support plane, then sample the rotated hoof positions.
 // Keep simulation height independent of visual clearance and stride.
 const hoofPoint = new T.Vector3();
-function terrainStance(m, length, width, dt, arc = 0, pose = null) {
+function terrainStance(
+  m,
+  length,
+  width,
+  dt,
+  arc = 0,
+  pose = null,
+  leapPitch = 0,
+) {
   const { x: u, y: h, z: v } = m.position,
     a = m.rotation.y,
     s = sin(a),
@@ -92,7 +118,7 @@ function terrainStance(m, length, width, dt, arc = 0, pose = null) {
     (2 * width);
   const blend = 1 - Math.exp(-dt * 17);
   m.rotation.order = "YXZ";
-  m.rotation.x = mix(m.rotation.x, -Math.atan(slope) + arc * 0.23, blend);
+  m.rotation.x = mix(m.rotation.x, -Math.atan(slope) + leapPitch, blend);
   m.rotation.z = mix(
     m.rotation.z,
     Math.atan(cross / Math.hypot(1, slope)) * (1 - arc),

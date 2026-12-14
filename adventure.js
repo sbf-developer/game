@@ -169,8 +169,7 @@ function cameraView(local, dt = 0.016) {
   );
   const speed = hypot(forwardPace, sidePace);
   const run = smooth(min(1, max(0, (speed - 4.3) / 4.3)));
-  strideClock +=
-    dt * (climb || swim ? 7.3 : min(13, speed * (2.03 - 0.59 * run)));
+  strideClock += dt * (climb || swim ? 7.3 : strideRate(speed));
   clothSpeed.value = mix(
     clothSpeed.value,
     glide
@@ -297,6 +296,7 @@ function cameraView(local, dt = 0.016) {
   }
   airbornePose(dt);
   bodyMotion(dt, run);
+  groundPose(dt);
   if (!inspecting || !third || ascend) {
     lookAround =
       Math.atan2(sin(lookAround), cos(lookAround)) * Math.exp(-dt * 11);

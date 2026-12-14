@@ -493,11 +493,7 @@ function deflate(b, dt, floorY) {
     b.wait = t + 6;
     b.phase = 1;
   }
-  if (b === balloonRide) {
-    x = p.x + 0.51;
-    z = p.z;
-    y = p.y + 0.18;
-  }
+  seatPassenger(b);
 }
 const fist = makeGlove();
 cam.add(fist);

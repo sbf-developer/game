@@ -78,15 +78,80 @@ function buildBrig() {
     box(0, 2 + j * 0.345, -3.28, 0.68, 0.069, 0.112, giltEdge);
   ring(0, 6.42, -3.6, 1.05, 0.17, 0, oakHull, 16);
   for (let s of [-1, 1]) {
-    box(s * 1.71, 1.78, 5.51, 0.13, 2.32, 3.28, oakHull);
+    // Continuous sill and lintel, with open panes between the mullions.
+    for (const [h, height] of [
+      [1.78, 0.96],
+      [3.57, 0.54],
+    ]) {
+      box(s * 1.71, h, 5.51, 0.13, height, 3.28, oakHull);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const v = 3.96 + i * 0.79;
+      box(s * 1.72, 2.65, v, 0.16, 0.99, 0.13, gunwale);
+      if (i < 4) box(s * 1.72, 2.69, v + 0.395, 0.06, 0.93, 0.039, giltEdge);
+    }
+    for (const h of [2.66, 3.12, 3.57, 3.94])
+      box(s * 1.735, h, 5.51, 0.17, 0.052, 3.32, giltEdge);
+    for (const v of [3.95, 7.09]) {
+      box(s * 1.72, 1.76, v, 0.22, 2.4, 0.22, gunwale);
+      for (const h of [2.47, 3.65, 4.01])
+        box(s * 1.72, h, v, 0.245, 0.085, 0.245, giltEdge);
+    }
+    // Stern lanterns and compass rose.
+    ring(s * 1.55, 3.02, 7.39, 0.17, 0.39, 0.17, 0xffbc53, 8);
+    ring(s * 1.55, 3.41, 7.39, 0.23, 0.22, 0.046, gunwale, 8);
+    ring(s * 1.55, 2.91, 7.39, 0.11, 0.11, 0.22, giltEdge, 8);
+    box(s * 1.55, 3.59, 7.25, 0.092, 0.084, 0.43, giltEdge);
+    for (const v of [-3.6, 1.5]) {
+      // Shrouds spread outward from the masthead to the chain plates.
+      for (const dz of [-1.12, 1.12])
+        ring(
+          s * 2.85,
+          1.81,
+          v + dz,
+          0.023,
+          7.1,
+          0.017,
+          gunwale,
+          5,
+          1,
+          -s * 2.85,
+          -dz,
+        );
+      for (let j = 1; j <= 10; j++) {
+        const f = j / 13;
+        box(
+          s * 2.85 * (1 - f),
+          1.81 + 7.1 * f,
+          v,
+          0.041,
+          0.046,
+          2.26 * (1 - f),
+          oakHull,
+        );
+      }
+    }
     box(s * 1.08, 1.78, 3.94, 1.25, 2.33, 0.115, gunwale);
     box(s * 1.22, 1.78, 5.69, 0.75, 0.49, 2.26, 0x354858);
     box(s * 1.22, 2.27, 6.43, 0.68, 0.152, 0.59, 0xffedc4);
     box(s * 0.81, 2.76, 3.8, 0.18, 0.36, 0.19, 0xffcc69);
   }
-  box(0, 1.78, 7.11, 3.47, 2.35, 0.14, oakHull);
-  for (let i = -2; i <= 2; i++)
-    box(0.56 * i, 2.61, 7, 0.47, 0.86, 0.12, 0xffbc53);
+  box(0, 1.78, 7.11, 3.47, 0.94, 0.14, gunwale);
+  box(0, 3.57, 7.11, 3.47, 0.56, 0.14, gunwale);
+  for (let i = -3; i <= 3; i++)
+    box(0.55 * i, 2.69, 7.11, 0.102, 0.94, 0.16, oakHull);
+  for (const height of [2.66, 3.11, 3.57, 4.02])
+    box(0, height, 7.11, 3.55, 0.059, 0.19, giltEdge);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4;
+    tri(
+      [0.22 * sin(a), 3.81 + 0.22 * cos(a), 7.24],
+      [0.084 * sin(a - 0.39), 3.81 + 0.084 * cos(a - 0.39), 7.24],
+      [0.084 * sin(a + 0.39), 3.81 + 0.084 * cos(a + 0.39), 7.24],
+      giltEdge,
+    );
+  }
+  round(0, 3.81, 7.25, 0.09, 0.09, 0.045, 0x33b6bc, 8);
   box(0, 4.09, 5.5, 3.8, 0.18, 3.56, gunwale);
   box(0, 4.22, 5.5, 3.89, 0.1, 3.61, giltEdge);
   box(0, 1.78, 2.86, 0.24, 1.07, 0.26, oakHull);

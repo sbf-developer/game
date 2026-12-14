@@ -2,6 +2,7 @@
 // streaks stays anchored to the ground as the player turns or travels.
 const weather = { rain: 0, wet: 0, cabin: false };
 const snowfall = { value: 0 };
+sea.material.uniforms.snowAtSea = snowfall;
 const droplets = new T.BufferGeometry(),
   dropVertices = new Float32Array(900 * 6);
 for (let i = 0; i < 900; i++) {

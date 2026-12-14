@@ -389,3 +389,96 @@ function gearMotion() {
     m.rotation.x = tool >= 6 ? -2.68 : -1.3 - 0.47 * chop - 0.57 * slash;
   }
 }
+
+// Visual leg solver. Sample the walking plane only on bare terrain, so steps
+// never reach through floors, decks or rooftops to the landscape below.
+const gaitState = { rise: [0, 0], pitch: 0, lean: 0, previous: 0, beat: 0 };
+function strideRate(speed) {
+  const run = smooth(min(1, max(0, (speed - 4.3) / 4.3)));
+  return min(13, speed * (2.03 - 0.59 * run));
+}
+function groundPose(dt) {
+  const g = gaitState;
+  const grounded =
+    !swim &&
+    !glide &&
+    !climb &&
+    !falling &&
+    !mounted &&
+    !sailing &&
+    !balloonRide &&
+    !helm.active &&
+    vy === 0;
+  if (!grounded) {
+    g.pitch = g.lean = g.previous = g.rise[0] = g.rise[1] = 0;
+    return;
+  }
+  const blend = 1 - Math.exp(-14 * dt),
+    u = sin(yaw),
+    v = cos(yaw);
+  const terrain = !shelter && abs(y - ground(x, z)) < 0.09;
+  const grade = terrain
+    ? max(
+        -0.72,
+        min(
+          0.72,
+          ground(x - u * 0.5, z - v * 0.5) - ground(x + u * 0.5, z + v * 0.5),
+        ),
+      )
+    : 0;
+  const accel = (forwardPace - g.previous) / max(0.01, dt);
+  g.previous = forwardPace;
+  g.pitch = mix(g.pitch, grade, blend);
+  g.lean = mix(g.lean, max(-0.11, min(0.11, accel * 0.004)), blend);
+  const chest = hero.children[0];
+  chest.rotation.x -= 0.21 * g.pitch * pace + g.lean;
+  chest.rotation.z += 0.018 * sidePace;
+  chest.position.x += 0.025 * sin(strideClock + 0.48) * pace;
+  const beat = floor((strideClock + PI * 0.5) / PI);
+  if (beat !== g.beat && pace > 0.49 && terrain) {
+    const s = beat % 2 ? 1 : -1;
+    const soft =
+      snowfall.value || y < 1.6 || province(x, z) === 3 || weather.wet > 0.18;
+    if (soft && qualityIndex > 0)
+      tracks.print(
+        x + s * 0.11 * v,
+        z - s * 0.11 * u,
+        yaw,
+        snowfall.value ? 30 : y < 1.6 ? 8 : 15,
+      );
+    if (!snowfall.value && weather.wet > 0.18)
+      strokeEffects.burst(
+        x + s * 0.11 * v,
+        y + 0.06,
+        z - s * 0.11 * u,
+        0xacc5c8,
+        3,
+        true,
+      );
+  }
+  g.beat = beat;
+  for (let j = 0; j < 2; j++) {
+    const thigh = limbs[j * 2],
+      shin = thigh.children[0],
+      s = j ? 1 : -1;
+    const reach =
+      0.38 * sin(thigh.rotation.x) +
+      0.4 * sin(thigh.rotation.x + shin.rotation.x);
+    const side = s * 0.11;
+    const gap = terrain
+      ? ground(x + side * v - u * reach, z - side * u - v * reach) - y
+      : 0;
+    g.rise[j] = mix(g.rise[j], max(-0.15, min(0.26, gap)), blend);
+  }
+  // Distribute downhill extension across the hips, compress the uphill leg.
+  const sink = min(0, ...g.rise);
+  hero.position.y += sink;
+  for (let j = 0; j < 2; j++) {
+    const thigh = limbs[j * 2],
+      shin = thigh.children[0];
+    const bend = Math.acos(1 - min(0.36, g.rise[j] - sink) / 0.78);
+    const lift = bend * (1 - 0.46 * max(0, -shin.rotation.x));
+    thigh.rotation.x += lift;
+    shin.rotation.x -= 2 * lift;
+  }
+}

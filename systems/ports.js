@@ -141,35 +141,26 @@ function aerostat(u, v, height, color) {
       );
   }
   ring(0, 3.8, 0, 0.52, 0.24, 0.63, gunwale, 16);
-  ring(0, 4, 0, 0.33, 0.81, 0.04, 0xffb335);
-  g.add(mesh());
-  const profile = [
-    [4.5, 0.72],
-    [5, 1.24],
-    [6.8, 2.99],
-    [8.6, 3.73],
-    [10, 3.67],
-    [11.3, 3.09],
-    [12.35, 1.66],
-    [12.62, 0.02],
-  ];
-  for (let j = 1; j < profile.length; j++)
-    for (let i = 0; i < 24; i++) {
-      const point = (k, n) => [
-        profile[k][1] * sin((n * tau) / 24),
-        profile[k][0],
-        profile[k][1] * cos((n * tau) / 24),
-      ];
-      const tone =
-        j === 1 || j === 6 ? giltEdge : i % 3 === 0 ? 0xffe6bc : color;
-      const a = point(j - 1, i),
-        b = point(j - 1, i + 1),
-        c = point(j, i + 1),
-        d = point(j, i);
-      tri(a, b, c, tone);
-      tri(a, c, d, tone);
+  // Lashing, brass corners, ballast bags and a separately animated burner.
+  for (const side of [-1, 1])
+    for (const end of [-1, 1]) {
+      const u = side * 1.17,
+        v = end * 0.94;
+      ring(u, 0.11, v, 0.079, 0.88, 0.068, oakHull, 8);
+      for (const l of [0.19, 0.76, 0.92])
+        ring(u, l, v, 0.088, 0.05, 0.088, giltEdge, 8);
+      round(u * 1.16, 0.52, v * 0.66, 0.17, 0.24, 0.14, 0xba9263, 9);
+      ring(u * 1.16, 0.7, v * 0.66, 0.092, 0.16, 0.045, 0x6a462e);
+      ring(u * 0.31, 3.83, v * 0.31, 0.044, 0.67, 0.044, giltEdge, 6);
     }
-  const cloth = mesh();
+  ring(0, 3.82, 0, 0.54, 0.07, 0.55, giltEdge, 16);
+  g.add(mesh());
+  ring(0, 0, 0, 0.285, 0.72, 0.01, 0xffad29, 12);
+  ring(0, 0, 0, 0.31, 0.33, 0.15, 0xffed95, 12);
+  const flame = mesh(new T.MeshBasicMaterial({ vertexColors: true }));
+  flame.position.y = 4;
+  g.add(flame);
+  const cloth = sewnEnvelope(color);
   g.add(cloth);
   const pilot = villager(2);
   pilot.material = characterMaterial(animatedMaterial("Resting"));
@@ -180,6 +171,7 @@ function aerostat(u, v, height, color) {
   scene.add(g);
   airFleet.push({
     pilot,
+    flame,
     cloth,
     g,
     u,
@@ -246,6 +238,14 @@ function basketKey(k) {
   }
   return !["KeyV", "Escape", "KeyJ"].includes(k);
 }
+const basketSeat = new Vec();
+function seatPassenger(b) {
+  if (b !== balloonRide) return;
+  const seat = b.g.localToWorld(basketSeat.set(0.51, 0.18, 0));
+  x = seat.x;
+  y = seat.y;
+  z = seat.z;
+}
 function fleetFrame(dt, local) {
   crewSail(dt);
   for (const b of airFleet) {
@@ -254,6 +254,7 @@ function fleetFrame(dt, local) {
       dz = 0,
       lift = 0;
     if (b.damage) {
+      b.flame.visible = false;
       deflate(
         b,
         dt,
@@ -296,6 +297,27 @@ function fleetFrame(dt, local) {
         if (distance < 1.6 && p.y > 23) b.phase = (b.phase + 1) % 4;
       }
     } else b.vx = b.vz = b.vy = 0;
+    const flightWeight = min(1, max(0, (p.y - max(0, ground(p.x, p.z))) / 4));
+    const drift = windPower.value * flightWeight;
+    const pressure = sin(t * 1.29 - p.x * 0.132 - p.z * 0.065);
+    if (b.manual || b.phase !== 0) {
+      dx += drift * (0.49 + 0.32 * pressure);
+      dz += drift * (0.21 + 0.18 * sin(t * 1.8 + p.x * 0.15));
+    }
+    // Basket swings against changes in horizontal velocity.
+    const tilt =
+      flightWeight *
+      max(-0.14, min(0.14, (dx - b.vx) * 0.021 + 0.025 * pressure));
+    b.g.rotation.z = mix(b.g.rotation.z, tilt, 1 - Math.exp(-dt * 3.4));
+    b.g.rotation.x = mix(
+      b.g.rotation.x,
+      flightWeight * max(-0.1, min(0.1, (b.vz - dz) * 0.017)),
+      1 - Math.exp(-dt * 3.4),
+    );
+    b.flame.visible = true;
+    b.flame.scale.y =
+      (lift > 0 ? 1.42 : 0.45) + 0.11 * sin(t * 19) + 0.05 * sin(t * 35);
+    b.pilot.rotation.z = -b.g.rotation.z * 0.76;
     const k = 1 - Math.exp(-2 * dt);
     b.vx = mix(b.vx, dx, k);
     b.vz = mix(b.vz, dz, k);
@@ -323,10 +345,76 @@ function fleetFrame(dt, local) {
         p.y + dt * b.vy,
       ),
     );
-    if (balloonRide === b) {
-      x = p.x + 0.51;
-      z = p.z;
-      y = p.y + 0.18;
-    }
+    seatPassenger(b);
   }
+}
+
+// Twelve inflated gores. The inset seams, scallops and inlaid diamonds
+// deform with the cloth, including during a forced landing.
+function sewnEnvelope(color) {
+  const profile = [
+    [4.5, 0.72],
+    [4.81, 0.94],
+    [5.16, 1.31],
+    [5.9, 2.1],
+    [6.68, 2.88],
+    [7.38, 3.37],
+    [8.2, 3.67],
+    [9.1, 3.8],
+    [10, 3.68],
+    [10.78, 3.41],
+    [11.52, 2.9],
+    [12.1, 2.07],
+    [12.49, 1.12],
+    [12.65, 0.04],
+  ];
+  function point(j, i, offset = 0) {
+    const [y, r] = profile[j],
+      a = (i * tau) / 72;
+    const radius = r * (1 - 0.042 * cos(12 * a)) + offset;
+    return [sin(a) * radius, y, cos(a) * radius];
+  }
+  const cream = 0xffe6bc,
+    blue = 0x143348;
+  for (let j = 1; j < profile.length; j++)
+    for (let i = 0; i < 72; i++) {
+      const a = point(j - 1, i),
+        b = point(j - 1, i + 1),
+        c = point(j, i + 1),
+        d = point(j, i);
+      const panel = floor(i / 6),
+        edge = j === 1 || j === 11;
+      const base = edge
+        ? giltEdge
+        : j <= 3 || j >= 12
+          ? blue
+          : panel % 3 === 0
+            ? cream
+            : color;
+      tri(a, b, c, base);
+      tri(a, c, d, base);
+      if (i % 6 === 0) {
+        const e = point(j - 1, i + 0.105, 0.015),
+          f = point(j, i + 0.105, 0.015);
+        tri(a, e, f, giltEdge);
+        tri(a, f, d, giltEdge);
+      }
+      if (i % 6 === 3 && j === 7) {
+        for (const side of [-1, 1]) {
+          const width = [0, 1.2, 2.35, 1.2, 0];
+          for (let k = 5; k < 9; k++) {
+            const left = point(k, i, 0.065),
+              right = point(k, i + side * width[k - 5], 0.065);
+            const next = point(k + 1, i + side * width[k - 4], 0.065),
+              up = point(k + 1, i, 0.065);
+            if (k !== 5) tri(left, right, next, giltEdge);
+            if (k !== 8) tri(left, next, up, giltEdge);
+          }
+          const jewel = point(7, i + side * 1.16, 0.125);
+          tri(point(6, i, 0.13), jewel, point(7, i, 0.15), blue);
+          tri(point(7, i, 0.15), jewel, point(8, i, 0.13), blue);
+        }
+      }
+    }
+  return rigCanvas(mesh(), "silk");
 }

@@ -211,10 +211,12 @@ function characterMaterial(base) {
     s.uniforms.grain = { value: grain };
     s.uniforms.breeze = time;
     s.uniforms.clothSpeed = clothSpeed;
+    s.uniforms.tailWind = windPower;
     const vary = "varying vec3 complexion,localPoint;\n";
     s.vertexShader =
       vary +
-      "attribute vec3 portraitUV;uniform float breeze,clothSpeed;\n" +
+      windField +
+      "attribute vec3 portraitUV;uniform float breeze,clothSpeed,tailWind;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -223,6 +225,10 @@ function characterMaterial(base) {
  transformed.z+=hem*(.044+.045*sin(breeze*4.+position.x*8.+position.y*4.));
  transformed.x+=hem*.042*sin(breeze*2.7+position.y*3.);
  if(portraitUV.z<-.5){
+   vec2 gust=woodlandWind((modelMatrix*vec4(position,1.)).xyz,breeze);
+   vec3 drift=vec3(gust.x,0.,gust.y);
+   transformed.x+=hem*tailWind*dot(modelMatrix[0].xyz,drift)*.63;
+   transformed.z+=hem*tailWind*abs(dot(modelMatrix[2].xyz,drift))*.54;
    float pull=hem*clothSpeed;
    transformed.z+=pull*(.34+.055*sin(position.y*9.+breeze*10.));
    transformed.y+=pull*(.148+.054*sin(breeze*9.+position.x*5.));

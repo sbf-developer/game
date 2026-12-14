@@ -151,7 +151,11 @@ function createSoundscape(ctx) {
       (swim || vy === 0)
     ) {
       side = -side;
-      const wood = shelter || shipFloor(x, z) > 0,
+      const wood =
+          shelter ||
+          shipFloor(x, z) > 0 ||
+          wharf(x, z) > 0 ||
+          benchTop(x, z) > 0,
         stone = y > 18;
       nextStep =
         now +
@@ -159,9 +163,25 @@ function createSoundscape(ctx) {
           ? 0.63
           : mounted
             ? max(0.19, 0.42 - abs(horseSpeed) * 0.015)
-            : max(0.24, 0.48 - pace * 0.025));
+            : max(
+                0.23,
+                min(
+                  0.48,
+                  PI / max(1, strideRate(hypot(forwardPace, sidePace))),
+                ),
+              ));
       event(
-        swim ? 1100 : wood ? 410 : stone ? 900 : 730,
+        swim
+          ? 1100
+          : wood
+            ? 410
+            : snowfall.value
+              ? 1450
+              : stone
+                ? 900
+                : weather.wet > 0.2
+                  ? 530
+                  : 730,
         swim ? 270 : 130,
         0.135,
         swim ? 0.43 : 0.15,

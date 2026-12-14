@@ -793,31 +793,7 @@ function wildlife(c, dt) {
       o.body.position.set(o.x, o.y, o.z);
       continue;
     }
-    const bird = o.name === "Gull" || raptors.includes(o.name),
-      p = t * (bird ? 0.45 : 1.3) + o.phase,
-      r = bird ? 10 : 1.4;
-    const u = o.ox + r * sin(p),
-      v = o.oz + r * cos(p);
-    const clearance =
-      (bird ? 9 + sin(p) : 1 + 0.3 * sin(t * 3)) +
-      max(0, (o.startled || 0) - t) * 2;
-    const target = max(0, ground(u, v)) + clearance;
-    o.x = u;
-    o.z = v;
-    o.y = o.placed
-      ? max(
-          target - clearance * 0.66,
-          mix(o.y, target, 1 - Math.exp(-dt * 2.4)),
-        )
-      : target;
-    o.placed = true;
-    o.body.position.set(u, o.y, v);
-    o.body.rotation.set(
-      0,
-      PI / 2 + p,
-      bird ? -0.28 + 0.14 * sin(t * 0.9 + o.phase) : sin(t * 18) * 0.14,
-      "YXZ",
-    );
+    skyPath(o, dt);
   }
 }
 function frame(now) {
@@ -919,6 +895,7 @@ function frame(now) {
   wristLine.show();
   if (active) yardMotion(dt);
   contacts(local);
+  tracks.frame();
   windFrame(local);
   cycle(active ? dt : 0);
   weatherFrame(active ? dt : 0);

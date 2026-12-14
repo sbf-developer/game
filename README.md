@@ -166,6 +166,10 @@ Prepare soil with the spade, then use seeds in the same spot. Gather berries or 
 
 ![Underwater near Mirror Lake](docs/turtle.jpg)
 
+## Wind, trails and water
+
+On Balanced and High, walking across snow, sand or wet ground leaves fading boot prints. Up to 64 prints share one draw call. Watch the grass part around your boots and the wind travel across the canopy. In a sky ferry, the burner responds to lift and the basket swings as you steer. On the water, swimming and moving vessels leave wakes that depend on speed and heading.
+
 ## Scope and performance
 
 - Try Economy on integrated graphics. It disables shadows and caps rendering at 850 pixels wide. Economy and Balanced can lower resolution under load. High stays at the selected resolution.
