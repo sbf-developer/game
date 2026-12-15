@@ -75,18 +75,7 @@ function obstructed(u, v, h) {
     }
   return false;
 }
-function council() {
-  const edge = borders[inside.region];
-  if (edge.mode === "war") return say("Already at war");
-  if (warConfirm < t || !warConfirm) {
-    warConfirm = t + 4;
-    return say("Y again · Declare war on " + states[edge.b].name);
-  }
-  edge.mode = "war";
-  edge.age = 0;
-  warConfirm = 0;
-  say(states[edge.a].name + " at war with " + states[edge.b].name);
-}
+function council(){kingdoms.council(inside.region);}
 // Lightweight nearby glazing and reusable hand props, keyed by structure.
 const broken = new Set(),
   windowPanes = new Map(),

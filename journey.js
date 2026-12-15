@@ -430,7 +430,7 @@ function wound(o, damage) {
     if (followed === tie) followed = null;
   }
   o.down = true;
-  civic.death(o);
+  kingdoms.death(o);civic.death(o);
   o.body.material = mat;
   found.add(o.name);
   let p = o.body.position;

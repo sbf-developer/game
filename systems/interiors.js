@@ -35,10 +35,13 @@ function decorateRoom() {
   courtLight.visible = fireRack.visible = !!(inside.keep || inside.crypt);
   if (inside.keep) {
     if (!court.children.length) {
+      for(const i of [1,2]){
+        const child=villager(i);child.userData.heir=i;child.position.set(i===1?-3.2:3.2,.01,-.45);court.add(child);
+      }
       for (const s of [-1,0,1]) {
         const person = villager(s ? 2 : 1);
         person.position.set(s*1.77,s ? 0.01 : 0.27,s ? -2.03 : -2.98);
-        person.name = s ? "Royal guard" : "Queen";
+        person.name = s ? "Royal guard" : "Queen";person.userData.monarch=!s;
         if (s) {
           ring(0,1.6,0,0.174,0.14,0.12,0x354158,10);
           ring(0,1.74,0,0.12,0.1,0.02,0xc79946,10);
@@ -115,6 +118,10 @@ function interiorView(dt, level, distance) {
     if (inside.portal && abs(eye.position.x)<1.4 && eye.position.z>1.3 && roomZ<1.3)
       eye.position.z=1.3;
     if (inside.keep && eye.position.z>4.5) eye.position.z = 4.5;
+  }
+  if(court.visible)for(const p of court.children){
+    if(p.userData.monarch)p.name=states[inside.region].ruler;
+    if(p.userData.heir)p.name=states[inside.region].line[p.userData.heir].name;
   }
   if (court.visible) for (const p of court.children)
     p.rotation.y = PI+Math.atan2(roomX-p.position.x,roomZ-p.position.z)*0.48;
@@ -203,10 +210,10 @@ function courtSpeaker() {
 function speakAtCourt() {
   const body=courtSpeaker();
   if (!body) return false;
-  const region=inside.region, role=body.name;
+  const region=inside.region, role=body.userData.monarch?states[region].ruler:body.name;
   dialogue.speak({body,role,region,label:role+" · "+realms[region][0],x:body.position.x,z:body.position.z},
-    role==="Queen" ? (conflict(region) ? "Our ships are at sea. I hope the crews come home safely."
-      : "Welcome to my hall. Have you come far?")
+    body.userData.monarch ? (conflict(region)?.cause || "My heir is "+states[region].line[1].name+". Our granaries hold "+states[region].stock[0]+" provisions.")
+      : body.userData.heir ? "I am "+(body.userData.heir===1?"first":"second")+" in line to the throne. Our house serves "+states[region].population+" people."
       : "The council meets in the east wing. Follow the carpet.");
   return true;
 }

@@ -59,6 +59,10 @@
     text-shadow: 0 1px 5px #112c34;
   }
   #book {width:min(360px,88vw);box-sizing:border-box;border:1px solid #bc9964;border-radius:12px;box-shadow:0 12px 50px #06152180;z-index:8}
+  #book:has(.census[open]){width:min(510px,92vw);max-height:76vh;top:8%}
+  .census>summary{font:20px Georgia}
+  .census details[open]{background:#10232b85;padding:5px 10px;border-radius:6px}
+  .census details p{font:13px/1.45 system-ui;color:#e3ddca;margin:7px 0}
   .ties {border-bottom:1px solid #897654;margin-bottom:16px;padding-bottom:12px}
   .ties summary{cursor:pointer;color:#f2c77f;margin-top:8px}
   .ties h3{font:24px Georgia;color:#ffdfa3;margin:0 0 8px}
@@ -375,6 +379,7 @@
   <script src="systems/wild.js"></script>
   <script src="systems/dragon.js"></script>
   <script src="systems/bonds.js"></script>
+  <script src="systems/kingdoms.js"></script>
   <script src="systems/tides.js"></script>
   <script src="systems/camp.js"></script>
   <script src="systems/frontier.js"></script>

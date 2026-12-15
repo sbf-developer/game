@@ -33,6 +33,7 @@ function erase(o) {
   renderer.shadowMap.needsUpdate = true;
 }
 function gather(o, item, amount = 1) {
+  if(o.crop&&item==="Provisions"){const s=states[o.kingdom??kingdoms.local(o.x,o.z)];s.stock[0]=max(0,s.stock[0]-amount);}
   harvested.add(o.id);
   erase(o);
   bag[item] += amount;

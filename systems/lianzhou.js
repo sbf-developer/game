@@ -361,5 +361,5 @@ const lotusCity=(()=>{
     const o=contact();
     if(o)hint.textContent="E Talk · "+o.localName+" · "+o.role+(canBuy()?" · F Buy "+wards[order.ward][5]:"");
   }
-  return {material,district,populate,routine,roofGrid,talk,hud,key};
+  return {house,material,district,populate,routine,roofGrid,talk,hud,key};
 })();

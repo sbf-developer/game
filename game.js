@@ -484,6 +484,7 @@ onkeydown = (e) => {
   if(wyrm.walking)return groundDragonKey(k);
   if(k==="KeyT"&&!shelter&&!railway.aboard&&company.talk())return;
   if(k==="KeyT"&&railway.aboard&&abs(railway.aboard.u+3)>=2.4&&company.talk())return;
+  if(k==="KeyY"&&shelter?.name==="Crown granary")return kingdoms.supply();
   if (civic.key(k) || lotusCity.key(k) || railway.key(k) || linerKey(k) || rangeKey(k) || basketKey(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
     const host = neighbourhood.flatMap(c=>c.actors).find(o=>o.pub===shelter && o.role==="Innkeeper" && !o.down);
@@ -667,7 +668,7 @@ function move(dt, local) {
       if (
         o.gone ||
         !o.r ||
-        y > o.y + (o.name === "Moonstone" ? o.r : o.h || (o.hall ? 24 : o.keep ? 14 : o.r > 2 ? 7 : 1))
+        y > o.y + (o.name === "Moonstone" ? o.r : o.h || o.wallHeight || (o.hall ? 24 : o.keep ? 14 : o.r > 2 ? 7 : 1))
       )
         continue;
       if (
@@ -814,6 +815,7 @@ function wildlife(c, dt) {
       continue;
     }
     if (wildlifeState(o, dt) || threat(o, dt)) continue;
+    if(o.guild){kingdoms.routine(o,dt);continue;}
     if(o.cafe){civic.routine(o,dt);continue;}
     if (o.lotus) {lotusCity.routine(o,dt);continue;}
     if (o.name === "Pack camel" || o.name === "Frost seal") {
@@ -1034,7 +1036,7 @@ function frame(now) {
     let best = Infinity;
     for (let c of local)
       for (let o of [...c.objects, ...c.actors]) {
-        if (o.gone || (o.body && !o.body.visible)) continue;
+        if (o.wallHeight || o.gone || (o.body && !o.body.visible)) continue;
         let dx = o.x - x,
           dz = o.z - z,
           d = hypot(dx, dz),
@@ -1194,7 +1196,7 @@ function frame(now) {
       Math.round(-z);
     north.textContent +=
       "  ·  " +
-      (lianzhou(x,z)?"Lianzhou":administration(province(x, z)).name) +
+      administration(kingdoms.local(x,z)).name +
       "  ·  " +
       seasons[day % 4] +
       "  " +
@@ -1228,6 +1230,7 @@ function frame(now) {
   if (pickEquipped && !near && !shelter && rockPick.visible)
     hint.textContent = "Pickaxe · Click to strike · 1 Put away";
   if (!ascend) {linerHint();railway.hud();lotusCity.hud();civic.hud();if(active)company.frame();}
+  if(shelter?.name==="Crown granary")hint.textContent="Y Give provisions · "+states[shelter.kingdom].stock[0]+" stored · J Census";
   if (ascend) flightHUD();
   updateLight();
   previewMines();

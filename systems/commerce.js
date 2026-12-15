@@ -66,7 +66,7 @@ function merchant() {
           hypot(o.x - x, o.z - z) < 5 &&
           abs(o.y - y) < 4
         )
-          return states[province(o.x, o.z)];
+          return states[o.kingdom??kingdoms.local(o.x,o.z)];
   }
   return null;
 }
@@ -96,6 +96,7 @@ function shopName() {
     "Quayside depot",
     "Violet arcade",
     "Fern cooperative",
+    "Lianzhou market",
   ];
   return names[shop.id];
 }
@@ -110,7 +111,7 @@ function stockList() {
     7,
     8,
     9,
-    ...(shop.id < 4
+    ...(shop.id < 4 || shop.id===8
       ? [10, ...(shelter?.name === "Guild armoury" ? [13, 14] : [])]
       : [11, 12, 13]),
   ].filter((i) => i < 4 || i !== 5 + (shop.id % 3));
@@ -123,6 +124,7 @@ function trade(i, buy) {
   const k = i - 4,
     supply = i < 4,
     amount = buy ? price(i) : max(1, floor(price(i) * 0.56));
+  if(!buy&&i===0&&shop.stock[0]>=shop.capacity)return "Granary full";
   if (buy) {
     if (
       !stockList().includes(i) ||

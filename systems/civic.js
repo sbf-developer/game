@@ -174,7 +174,7 @@ const civic=(()=>{
   }
   function update(){
     if(sitting&&hypot(x-sitting.x,z-sitting.z)>1)sitting=null;
-    for(const e of borders.slice(0,4)){
+    for(const e of borders){
       if(relations.has(e)&&relations.get(e)!==e.mode)news(states[e.a].name+" and "+states[e.b].name+" · "+e.mode);
       relations.set(e,e.mode);
     }
@@ -191,8 +191,8 @@ const civic=(()=>{
       line("h3",name,"margin:12px 0 3px;border-bottom:1px solid #554731;font:italic bold 20px Georgia");
       for(const row of lines)line("div",row);
     }
-    section("Dispatches from the courts",borders.slice(0,4).map(e=>states[e.a].name+" and "+states[e.b].name+
-      ({war:" are at war.",alliance:" are allied.",peace:" are at peace."}[e.mode]||" · "+e.mode)));
+    section("Dispatches from the courts",borders.filter(e=>e.mode!=="peace"||!e.remote&&e.a<4).map(e=>states[e.a].name+" and "+states[e.b].name+
+      ({war:" are at war.",alliance:" are allied.",peace:" are at peace."}[e.mode]||" · "+e.mode)+(e.mode==="war"&&e.cause?" "+e.cause:"")));
     section("Port & sky",liners.map(c=>c.name+" · "+c.mode+" · "+abs(Math.round(c.g.position.x))+(c.g.position.x<0?" W / ":" E / ")+abs(Math.round(c.g.position.z))+(c.g.position.z<0?" N":" S")));
     section("Latest reports",reports.length?reports.slice(0,5):["No new reports this edition."]);
     section("In memoriam",deaths.length?deaths.slice(0,4):["No deaths reported."]);

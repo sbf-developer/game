@@ -80,7 +80,8 @@ function height(x, z) {
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  return (gridY[slot] = civic.level(x,z,valleyLevel(x,z,railGrade(x,z,sculpt(x, z, sampleHeight(x, z))))));
+  const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,sculpt(x,z,sampleHeight(x,z)))));
+  return (gridY[slot]=typeof kingdoms==="undefined"?h:kingdoms.level(x,z,h));
 }
 function sampleHeight(x, z) {
   let coast =
@@ -226,6 +227,19 @@ function chunk(a, b) {
     }
   const terrainVertices = pos.length / 3;
   let actors = [];
+  const quarter=kingdoms.site(X+16,Z+16);
+  if(quarter){
+    const buildings=kingdoms.build(quarter,add);
+    const land=mesh([landscape,mat]),end=land.geometry.attributes.position.count;
+    land.geometry.addGroup(0,terrainVertices,0);
+    land.geometry.addGroup(terrainVertices,end-terrainVertices,1);
+    finishGround(land.geometry,terrainVertices);windWeights(land,objects);
+    for(const obj of objects){obj.land=land;if(harvested.has(obj.id))erase(obj);}
+    land.castShadow=land.receiveShadow=true;scene.add(land);
+    kingdoms.populate(quarter,buildings,spawn,actors);
+    chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:end});
+    return;
+  }
   if(civic.site(X+16,Z+16)){
     const o=civic.build(a,b,add);
     const land=mesh([landscape,mat,civic.glass]),end=land.geometry.attributes.position.count;

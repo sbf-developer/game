@@ -11,6 +11,7 @@ let neighbourhood = [],
 function roof(o, u, v) {
   const a = abs(u - o.x),
     b = v - o.z;
+  if(o.wallHeight&&hypot(a,b)<=o.r)return o.y+o.wallHeight;
   if (o.lotus) return lotusCity.roofGrid(o,u,v);
   if (o.hall) return hallTop(o, a, b);
   if (o.keep) {

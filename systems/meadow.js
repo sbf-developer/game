@@ -100,7 +100,7 @@ function makeMeadow() {
     let count = 0;
     for (let i = a - 13; i < a + 13; i++)
       for (let j = b - 13; j < b + 13; j++) {
-        if (civic.site(i,j)||lianzhou(i,j)||railReserve(i,j)||province(i, j) >= 2) continue;
+        if (kingdoms.site(i,j)||civic.site(i,j)||lianzhou(i,j)||railReserve(i,j)||province(i, j) >= 2) continue;
         const density = noise(i, j, 3);
         for (let k = 0; k < 3; k++) {
           const seed = hash(i + 37 * k, j);

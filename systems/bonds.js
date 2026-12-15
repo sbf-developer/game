@@ -153,7 +153,7 @@ function renderTies() {
   const note = document.createElement("small");
   note.textContent =
     "Select a name to track · Meet again to build trust · J close";
-  section.append(note, courtLedger());
+  section.append(note);section.prepend(courtLedger());
   section.querySelector("summary").title = "Rulers, alliances and wars";
   book.prepend(section);
 }
@@ -185,50 +185,9 @@ function trackMark(g, scale, w, h) {
   g.restore();
 }
 
-const dynasties = realms.map((_, i) => ({
-  ruler: ["Queen Aveline", "King Leif", "Queen Inga", "King Samir"][i],
-  pretender: ["Lord Tor", "Lady Siv", "Lord Erik", "Lady Noor"][i],
-  last: -1,
-}));
-function succession(random = Math.random) {
-  for (let i = 0; i < 4; i++) {
-    const house = dynasties[i],
-      state = states[i];
-    if (state.owner !== i || house.last === day) continue;
-    house.last = day;
-    if (random() < (state.wealth < 35 || conflict(i) ? 0.21 : 0.025)) {
-      [house.ruler, house.pretender] = [house.pretender, house.ruler];
-      state.power = max(20, state.power - 12);
-      state.wealth = max(0, state.wealth - 7);
-    }
-  }
-}
-function courtLedger() {
-  const list = document.createElement("details");
-  const title = document.createElement("summary");
-  title.textContent = "Crowns & alliances";
-  list.append(title);
-  for (const [i, s] of states.slice(0, 4).entries()) {
-    const line = document.createElement("p");
-    const relations = borders
-      .filter((e) => e.mode !== "peace" && (e.a === i || e.b === i))
-      .map(
-        (e) =>
-          (e.mode === "war" ? "At war with " : "Allied with ") +
-          states[e.a === i ? e.b : e.a].name,
-      );
-    line.textContent =
-      s.name +
-      " · " +
-      dynasties[s.owner].ruler +
-      " — " +
-      (s.owner !== i
-        ? "Under " + states[s.owner].name
-        : relations.join(" · ") || "At peace");
-    list.append(line);
-  }
-  return list;
-}
+const dynasties=[];
+function succession(random=Math.random){kingdoms.succession(random);}
+function courtLedger(){return kingdoms.ledger();}
 function personalPlan(o, c) {
   if (o.hearth && (hours > 17 || hours < 7)) {
     o.goalX = o.ox;

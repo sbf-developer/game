@@ -128,7 +128,11 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns and the Crown rifle in slot 7. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
 
-Four fantasy kingdoms and four Lumen states simulate production, alliances, conflict, occupation and independence. Every 15 seconds of play, neighbouring states exchange supplies or resolve disputes. Watch for changing banners and patrols at fantasy markets, lower air traffic in contested city districts, and differences in local stock and prices. Battles resolve at the state level.
+Five kingdoms and four Lumen states update every 15 seconds of active play. Open **J → Kingdoms** to inspect each census, royal line, supplies, treaties and reasons for war. The first dispute concerns the western toll road. A shortage can lead to relief, trade, failed negotiations or a claim on a neighbour. Defence pacts can widen a war. Peace starts an eight-turn truce. Mercenary companies review bids every four turns.
+
+Visit the guild quarters at Alder Crown (48 E, 48 N), Skeld (272 E, 16 N), Isenreach (656 E, 48 S), Saffron Court (176 W, 48 S) and Lianzhou (16 E, 304 N). Talk to residents for reports or press **Y** inside a granary to donate provisions. Farms supply the stores used by local markets. Smiths maintain tools, builders add capacity and garrisons protect the settlement. Hunger, illness and war can reduce the census.
+
+Houses and workers in each quarter represent larger households and professions. Population, construction and campaigns run at state level even when the district is unloaded. The four Lumen states use the simulation without medieval guild quarters.
 
 ## Regional discoveries
 
@@ -230,7 +234,7 @@ Talk with **E**, then open **J**. Select a name to track it on the compass and *
 
 Conversations at least 12 seconds apart build trust. Share food once per game day through the journal while nearby. At three trust, friends offer daily provisions and knights can offer a regional trading discount through **Swear allegiance**. At four trust you can court a princess. Hostility breaks these ties. Contacts survive leaving and revisiting an area during the current game session. Reloading starts a fresh game.
 
-Expand **Crowns & alliances** in the journal to see rulers, occupations and wars. Contested crowns are more likely to change hands during war or poverty.
+Royal succession follows the displayed order. Meet the ruler and two heirs in a keep. A ruler's death passes the crown to the first surviving heir.
 
 ### Camps and crossings
 

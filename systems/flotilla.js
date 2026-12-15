@@ -89,8 +89,8 @@ function navalFrame(dt) {
   if (!flotilla.length) {
     if (t < nextBattle) return;
     nextBattle = t + 5;
-    const region=province(x,z),local=conflict(region);
-    const wars=borders.slice(0,4).filter(e=>e.mode==="war");
+    const region=province(x,z),local=borders.find(e=>e.a<4&&e.b<4&&e.mode==="war"&&(e.a===region||e.b===region));
+    const wars=borders.filter(e=>e.a<4&&e.b<4).filter(e=>e.mode==="war");
     const edge=local|| (wars.length&&Math.random()<.54?wars[floor(Math.random()*wars.length)]:borders[region]);
     if(y>38||y< -2)return;
     // Search for a clear patch offshore, away from docks and river mouths.

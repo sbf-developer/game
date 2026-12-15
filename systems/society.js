@@ -21,87 +21,7 @@ const borders = states.map(({ id }) => ({
   mode: id === 3 ? "war" : id % 4 === 0 ? "alliance" : "peace",
   age: 0,
 }));
-function evolve(random = Math.random) {
-  for (let s of states) {
-    if (random() < 0.4) {
-      const k = floor(random() * 4);
-      s.stock[k] = min(30, s.stock[k] + 1);
-    }
-    s.stock[s.id % 4] = min(30, s.stock[s.id % 4] + 2);
-    s.wealth = min(100, s.wealth + 1);
-    s.power = min(95, s.power + s.wealth * 0.04);
-    if (s.owner !== s.id && ++s.occupation > 7 && random() < 0.17) {
-      s.owner = s.id;
-      s.power = 50;
-    }
-  }
-  for (let edge of borders) {
-    let a = states[edge.a],
-      b = states[edge.b];
-    edge.age++;
-    if (a.owner !== a.id || b.owner !== b.id) {
-      edge.mode = "peace";
-      edge.age = 0;
-      continue;
-    }
-    if (edge.mode === "war") {
-      for (let ally of borders)
-        if (ally.mode === "alliance") {
-          for (let s of [a, b])
-            if (ally.a === s.id || ally.b === s.id) {
-              const patron = states[ally.a === s.id ? ally.b : ally.a];
-              if (patron.wealth > 10) {
-                patron.wealth -= 2;
-                s.power += 2;
-              }
-            }
-        }
-      for (let s of [a, b]) {
-        s.wealth = max(0, s.wealth - 6);
-        s.power -= random() * 21 + 3;
-        s.stock[0] = max(0, s.stock[0] - 1);
-      }
-      if (min(a.power, b.power) < 15) {
-        let [loser, winner] = a.power < b.power ? [a, b] : [b, a];
-        for (let s of states)
-          if (s.owner === loser.id) {
-            s.owner = winner.id;
-            s.occupation = 0;
-          }
-        winner.wealth = min(100, winner.wealth + 12);
-        loser.power = 25;
-        edge.mode = "peace";
-        edge.age = 0;
-      } else if (edge.age > 3 && random() < 0.13) {
-        edge.mode = "peace";
-        edge.age = 0;
-      }
-    } else if (edge.mode === "alliance") {
-      for (let s of [a, b]) {
-        s.wealth = min(100, s.wealth + 2);
-        const other = s === a ? b : a,
-          k = s.id % 4;
-        if (s.stock[k] > other.stock[k] + 1) {
-          s.stock[k]--;
-          other.stock[k]++;
-        }
-      }
-      if (edge.age > 4 && random() < 0.16) {
-        edge.mode = "peace";
-        edge.age = 0;
-      }
-    } else if (edge.age > 1) {
-      const roll = random();
-      if (roll < 0.09 + abs(a.wealth - b.wealth) * 0.001) {
-        edge.mode = "war";
-        edge.age = 0;
-      } else if (roll < 0.24) {
-        edge.mode = "alliance";
-        edge.age = 0;
-      }
-    }
-  }
-}
+function evolve(random=Math.random){kingdoms.advance(random);}
 function conflict(id) {
   return borders.find((e) => e.mode === "war" && (e.a === id || e.b === id));
 }
@@ -151,9 +71,9 @@ function societyFrame(dt) {
     if (!market) continue;
     let id = province(market.x, market.z),
       edge = conflict(id),
-      owner = administration(id).id;
+      owner = administration(id).id===8?id:administration(id).id;
     const friend = borders.find(
-      (e) => e.mode === "alliance" && (e.a === id || e.b === id),
+      (e) => e.a<4 && e.b<4 && e.mode === "alliance" && (e.a === id || e.b === id),
     );
     if (!edge && i > 1) continue;
     if (!edge && friend && i === 1)

@@ -89,6 +89,18 @@ const company=(()=>{
   function strike(){
     if(inside?.keep){
       const p=courtSpeaker();if(!p)return;
+      if(t<swing)return;
+      swing=t+.5;
+      if(p.userData.monarch||p.userData.heir){
+        const index=p.userData.heir||0;
+        const s=states[inside.region],r=s.line[index];
+        r.hp=(r.hp??4)-1;
+        if(!r.hp){
+          kingdoms.succeed(s,"in the royal hall",index);p.name=index?s.line[index].name:s.ruler;
+          court.userData.alert=t+16;court.userData.next=t+.55;
+          return say(index?"The heir has fallen. Next in line is "+s.line[1].name:"The crown passes to "+s.ruler);
+        }
+      }
       court.userData.alert=t+16;court.userData.next=t+.55;
       p.rotation.x=.41;say("The court guard intervenes");return;
     }

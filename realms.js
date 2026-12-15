@@ -925,6 +925,7 @@ function burn(dt) {
 }
 function talk(o) {
   if (o.hostile > t) return say("They refuse to speak.");
+  if(o.guild)return kingdoms.talk(o);
   if(o.cafe)return civic.talk(o);
   if(o.lotus)return lotusCity.talk(o);
   const relation = remember(o);
