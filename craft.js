@@ -392,8 +392,8 @@ function deck(u, v) {
 }
 function walkSurface(u, v, local) {
   let h = ground(u, v);
-  h = max(h, wharf(u, v), benchTop(u, v));
-  const deckY = shipFloor(u, v);
+  h = max(h, railway.surface(u,v), wharf(u, v), benchTop(u, v));
+  const deckY = max(shipFloor(u, v),escortDeck(u,v));
   if (y >= deckY - 0.25) h = max(h, deckY);
   for (let c of local)
     for (let o of c.objects) {
@@ -403,6 +403,7 @@ function walkSurface(u, v, local) {
       }
       const top = roof(o, u, v);
       if (y >= top - 0.25) h = max(h, top);
+      if(o.cafe&&abs(u-o.x)<5.7&&v-o.z>2&&v-o.z<8.17)h=max(h,o.deck-.03);
       if (o.open) {
         let a = abs(u - o.x),
           b = v - o.z;

@@ -2,6 +2,7 @@
 const ties = new Map();
 let followed = null;
 function personalName(o) {
+  if(o.localName)return o.localName;
   const first = [
     "Aster",
     "Bryn",

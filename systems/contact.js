@@ -35,7 +35,20 @@ function hullBlocked(self, u, v, angle, walker = false) {
       }
     return false;
   }
-  for (const s of flotilla) if (s.hp > 0 && against(s.g)) return true;
+  for (const s of flotilla) {
+    if (s.hp<=0) continue;
+    if (walker) {
+      const q=relativePoint(s.g,u,y,v);
+      if (q.y<1.04 && q.y>-.98 && hypot(q.x,q.z/2.65)<1.9) return true;
+    } else if (against(s.g)) return true;
+  }
+  for(const submarine of liners) if(!walker && !submarine.air && submarine.g.position.y> -3.72) {
+    const radius=self===brig || self?.userData.escort?2.9:1;
+    for(const d of [-1,0,1]) {
+      const q=relativePoint(submarine.g,u+d*radius*1.8*sin(angle),0,v+d*radius*1.8*cos(angle));
+      if(abs(q.x)<2.37+radius && abs(q.z)<8.6+radius) return true;
+    }
+  }
   if ((!walker && against(brig)) || against(vessel)) return true;
   for (const trip of visitors)
     if (!trip.air && trip.ready && against(trip.group)) return true;
@@ -74,7 +87,7 @@ function movingCast() {
     if (body.parent?.visible) add(body, null);
   }
   if (wyrm.model?.visible && !wyrm.riding) add(wyrm.model, null);
-  return cast;
+  return cast.concat(company.extra());
 }
 function guestImpact(o) {
   const m = o.body;
@@ -137,7 +150,7 @@ function sceneryImpact(o, amount) {
   } else soundscape?.event(420, 98, 0.12, 0.17, 0, 0, true);
 }
 function contactEvent(o, damage) {
-  if (o.guest) return guestImpact(o);
+  if (o.guest) {company.provoke(o.body);return guestImpact(o);}
   if (o.h || !o.body) return sceneryImpact(o, 1);
   if (o.name === "Horse") {
     o.startled = t + 4;

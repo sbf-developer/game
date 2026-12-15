@@ -84,6 +84,8 @@ function tideFrame(dt) {
     1 - Math.exp(-dt * 0.6),
   );
   floatHull(vessel);
+  const rudder=helm.active?(+!!keys.KeyA-!!keys.KeyD):0;
+  helm.wheel.rotation.z=mix(helm.wheel.rotation.z,rudder*1.56,1-Math.exp(-dt*5));
   // Long keels average the swell across several crests.
   const p = brig.position,
     dx = sin(brig.rotation.y) * 6,

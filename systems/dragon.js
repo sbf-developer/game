@@ -1,5 +1,5 @@
 // One persistent sky encounter. The rider shares the glider's collision solver.
-const wyrm = { riding: false, next: 28, phase: 0, wings: [], tail: [] };
+const wyrm = { riding: false, next: 28, phase: 0, legs: [], wings: [], tail: [] };
 function hatchDragon() {
   const root = new T.Group(),
     jade = 0x185252,
@@ -31,6 +31,7 @@ function hatchDragon() {
       0.49,
     );
     round(s * 0.31, 0.91, -2.615, 0.066, 0.059, 0.084, 0xffcc44);
+    root.add(mesh());
     for (const z of [-0.68, 0.74]) {
       round(s * 0.39, -0.32, z, 0.233, 0.31, 0.44, scale);
       ring(s * 0.42, -0.75, z + 0.4, 0.078, 0.42, 0.154, jade, 8, 1, 0, -0.44);
@@ -48,6 +49,9 @@ function hatchDragon() {
           0,
           -0.14,
         );
+      const leg=part(root,s*.39,-.32,z);
+      leg.geometry.translate(-s*.39,.32,-z);
+      wyrm.legs.push({leg,offset:s*z>0?0:PI});
     }
   }
   round(0, 0.49, 0, 0.51, 0.15, 0.46, 0x773620);
@@ -181,17 +185,7 @@ function dragonFrame(dt) {
     wyrm.model.position.set(x, y + 0.9, z);
     wyrm.model.rotation.set(0, yaw, 0, "YXZ");
     wyrm.until = t + 120;
-    for (const s of [1, -1]) {
-      const u = x + s * 1.76 * cos(yaw),
-        v = z - s * 1.76 * sin(yaw),
-        h = ground(u, v);
-      if (h > 0.08 && abs(h - y) < 0.9 && !obstructed(u, v, h + 0.6)) {
-        x = u;
-        z = v;
-        y = h;
-        break;
-      }
-    }
+    wyrm.walking=true;wyrm.moving=false;travelX=travelZ=0;
     soundscape?.event(146, 41, 0.26, 0.45, 0, 0, true);
   }
   if (!glide || ascend) wyrm.riding = false;
@@ -237,6 +231,20 @@ function dragonFrame(dt) {
     j.rotation.y = 0.118 * sin(t * 2.3 - i * 0.53);
     j.rotation.x = 0.055 * cos(t * 2 - i * 0.6);
   });
+  for(const {leg,offset} of wyrm.legs){
+    const moving=wyrm.walking&&wyrm.moving;
+    const phase=(wyrm.stride||0)+offset;
+    leg.rotation.x=moving?.38*sin(phase):0;
+    leg.position.y=-.32+(moving?.15*max(0,cos(phase)):0);
+  }
+  if(wyrm.walking){
+    m.position.set(x,y+.9,z);m.rotation.set(0,yaw,0,"YXZ");
+    hero.position.set(x,y+.74+.04*abs(sin(wyrm.stride||0)),z);
+    hero.rotation.copy(m.rotation);wing.visible=false;
+    for(const i of [0,2]){
+      limbs[i].rotation.set(.86,0,i?.64:-.64);limbs[i].children[0].rotation.x=-1.24;
+    }
+  }
   if (wyrm.grounded) {
     m.position.y =
       ground(m.position.x, m.position.z) + 0.9 + 0.023 * sin(t * 2.6);

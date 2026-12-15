@@ -155,6 +155,7 @@ function buildBrig() {
   box(0, 4.09, 5.5, 3.8, 0.18, 3.56, gunwale);
   box(0, 4.22, 5.5, 3.89, 0.1, 3.61, giltEdge);
   box(0, 1.78, 2.86, 0.24, 1.07, 0.26, oakHull);
+  brig.add(rigCanvas(mesh(), "brig"));
   for (let j = 0; j < 12; j++) {
     const a = (tau * j) / 12,
       b = a + tau / 12;
@@ -186,7 +187,10 @@ function buildBrig() {
     );
   }
   brig.userData.allegiance = 0;
-  brig.add(rigCanvas(mesh(), "brig"));
+  helm.wheel=mesh();
+  helm.wheel.geometry.translate(0,-2.87,-2.87);
+  helm.wheel.position.set(0,2.87,2.87);
+  brig.add(helm.wheel);
   for (let i = 0; i < 2; i++) {
     const sailor = villager(i + 1);
     sailor.material = characterMaterial(animatedMaterial("Resting"));
@@ -195,7 +199,7 @@ function buildBrig() {
     crew.push(sailor);
     brig.add(sailor);
   }
-  brig.position.set(-36, 0, -26);
+  brig.position.set(-36, 0, -32);
   scene.add(brig);
 }
 buildBrig();
@@ -245,9 +249,9 @@ function deckAction(run) {
     }
     return "E Release helm";
   }
-  if (swim && abs(b) < 1.65 && abs(a) < 4.8 && y > -2) {
+  if (swim && abs(b) < 6.85 && abs(a) < 4.8 && y > -2.35) {
     if (run) {
-      onBrig(Math.sign(a) * 2.51, 0, 1.78);
+      onBrig((Math.sign(a)||1)*1.31, max(-5.3,min(3.21,b)), 1.78);
       swim = false;
       vy = 0;
     }

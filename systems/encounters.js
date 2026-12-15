@@ -3,10 +3,10 @@ let safeAfter = 0,
   warConfirm = 0;
 function threat(o, dt) {
   const person = o.name === "Wayfarer";
-  if (!person && o.name !== "Tiger" && o.name !== "Wolf") return false;
+  if (!person && !["Bear","Snow tiger"].includes(o.name) && o.name !== "Tiger" && o.name !== "Wolf") return false;
   const d = hypot(x - o.x, z - o.z);
   if (
-    o.name === "Tiger" &&
+    ["Tiger","Snow tiger"].includes(o.name) &&
     d < 5.4 &&
     abs(y - o.y) < 2.1 &&
     !shelter &&
@@ -16,7 +16,7 @@ function threat(o, dt) {
     o.hostile = t + 7;
   if (!(o.hostile > t) || d > 19 || t < sanctuary || abs(o.y - y) > 3)
     return false;
-  if (person) o.body.material = cloth[o.region];
+  if(person)o.body.material=regionalCloth(o.region??0,o.body.material);
   const angle = Math.atan2(x - o.x, z - o.z);
   o.body.rotation.y = angle + (person ? PI : 0);
   if (d > 1.45) {
@@ -25,17 +25,17 @@ function threat(o, dt) {
       v = o.z + cos(angle) * dt * speed;
     if (
       ground(u, v) > 0.04 &&
-      (person || !animalWall(u, v)) &&
+      (person || (animalPass(o.name,u,v,o.x,o.z)&&!animalWall(u, v))) &&
       !obstructed(u, v, o.y + 0.6)
     ) {
       o.x = u;
       o.z = v;
-      o.y = ground(u, v);
+      o.y = o.home?.hall&&inHall(o.home,u,v)?o.home.deck:ground(u, v);
     }
   } else if (
     (o.strike || 0) <= t &&
     abs(y - o.y) < 1.65 &&
-    !shelter &&
+    (!shelter||person&&!obstructed((x+o.x)/2,(z+o.z)/2,y+.91)) &&
     !glide
   ) {
     o.strike = t + 1.37;
@@ -70,7 +70,7 @@ function obstructed(u, v, h) {
     for (const o of c.objects) {
       if (o.gone || !o.r || abs(o.x - u) > 6 || abs(o.z - v) > 6) continue;
       if (o.h && h <= o.y + o.h && hypot(o.x - u, o.z - v) < o.r) return true;
-      if (o.open && h < o.deck + 2.8 && blocked(u, v, o)) return true;
+      if (o.open && h < o.deck + (o.lotus?o.hall.eaves:2.8) && blocked(u, v, o)) return true;
       if (o.keep && h < roof(o, u, v)) return true;
     }
   return false;
@@ -144,6 +144,7 @@ function vault() {
   if (!key) return false;
   if (!broken.has(key)) {
     broken.add(key);
+    company.alarm(null,shelter);
     say("Window broken · Space to vault");
     return true;
   }

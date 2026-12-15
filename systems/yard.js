@@ -422,6 +422,11 @@ function pickPhysical(ray, limit) {
       { prop: m },
     );
   }
+  for(const zeppelin of liners) if (zeppelin.air && zeppelin.damage<3 && zeppelin.mode!=="Repairs") {
+    zeppelin.g.updateWorldMatrix(true,true);
+    const rc=new T.Raycaster(ray.origin,ray.direction,0,limit);
+    accept(rc.intersectObject(zeppelin.g,true)[0]?.point,{airship:zeppelin});
+  }
   for (const balloon of airFleet) {
     if (balloon.damage || balloon === balloonRide) continue;
     const cloth = balloon.cloth;
@@ -432,6 +437,7 @@ function pickPhysical(ray, limit) {
   return found;
 }
 function physicalHit(hit, dir, slot) {
+  if (hit.airship) return shipDamage(hit.airship);
   if (hit.wall) {
     soundscape?.event(224, 63, 0.18, 0.28, 0, 0, true);
     return;

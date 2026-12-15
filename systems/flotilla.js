@@ -27,6 +27,28 @@ function escort(id, large) {
     g.userData.escort = true;
     g.userData.allegiance = id;
     g.scale.setScalar(large ? 1.74 : 1.04);
+    // Painted battery deck and paired animated broadsides.
+    for(const side of [-1,1]){
+      for(let j=-2;j<=2;j++){
+        const d=j*.875,w=Math.sqrt(1-(d/4.7)**2)*1.76;
+        box(side*w,.84,d,.14,.35,.82,cloth);
+        box(side*w,1.16,d,.18,.07,.87,giltEdge);
+        box(side*w,.81,d,.18,.04,.86,giltEdge);
+        round(side*(w+.07),1.01,d,.16,.135,.17,0x231e21,10);
+        round(side*(w+.26),1.01,d,.32,.086,.093,0x474346,10);
+        round(side*(w+.55),1.01,d,.05,.101,.109,0x302a29,10);
+      }
+      const battery=mesh();battery.userData.battery=side;g.add(battery);
+      for(const d of [-3.6,-2.8,2.8,3.6]){
+        const w=Math.sqrt(1-(d/4.7)**2)*1.68;
+        box(side*w,1.19,d,.08,.37,.09,giltEdge);
+      }
+      ring(0,1.26,-3.86,.026,5.62,.023,oakHull,5,1,0,3.86);
+      ring(side*1.38,1.24,2.11,.023,5.37,.024,oakHull,5,1,-side*1.38,-2.11);
+      box(side*.86,1.21,2.62,.12,.87,1.71,oakHull);
+      for(let j=0;j<3;j++)box(side*.943,1.6,2.09+j*.51,.047,.31,.32,0xffdb94);
+      g.add(mesh());
+    }
     if (large) {
       ring(0,1.24,-2.36,0.083,4.35,0.051,oakHull);
       tri([0,5.6,-2.36],[0,2.1,-2.36],[0,1.45,-5.24],cloth);
@@ -36,12 +58,25 @@ function escort(id, large) {
         rails.push(mesh());
         const guard = villager((id+1)%4);
         guard.position.set(side*0.91,1.23,-0.87);
-        guard.rotation.y = -side*PI/2;
+        guard.rotation.set(0,-side*PI/2,0,"YXZ");
+        guard.scale.multiplyScalar(.65);
+        ring(0,1.66,0,.24,.085,.16,cloth,10);
+        ring(0,1.63,0,.21,.03,.22,giltEdge,10);
+        guard.add(mesh());
+        box(0,0,0,.063,.87,.039,0xd3dadb);
+        box(0,-.045,0,.29,.059,.069,giltEdge);
+        const blade=mesh();blade.position.set(.35,.91,-.21);
+        blade.userData.sabre=true;guard.add(blade);
         guard.material = restingCloth(id);
         guard.userData.allegiance = id;
         g.add(guard);
       }
       g.add(...rails);
+    }
+    if(!large){
+      const sailor=villager(2);sailor.material=restingCloth(id);
+      sailor.rotation.set(0,PI,0,"YXZ");sailor.position.set(.52,1.24,-.84);
+      sailor.userData.allegiance=id;g.add(sailor);
     }
     fleetModels.set(key, g);
   }
@@ -54,11 +89,13 @@ function navalFrame(dt) {
   if (!flotilla.length) {
     if (t < nextBattle) return;
     nextBattle = t + 5;
-    const edge = conflict(province(x, z)) || borders.slice(0,4).find(e=>e.mode==="war");
-    if (!edge || y > 38 || y < -2) return;
+    const region=province(x,z),local=conflict(region);
+    const wars=borders.slice(0,4).filter(e=>e.mode==="war");
+    const edge=local|| (wars.length&&Math.random()<.54?wars[floor(Math.random()*wars.length)]:borders[region]);
+    if(y>38||y< -2)return;
     // Search for a clear patch offshore, away from docks and river mouths.
     for (let i = 0; i < 72; i++) {
-      const a = -PI/2 + i*2.4,
+      const a = -PI/2 + i*2.4 + (i>12?Math.random()*.42:0),
         radius = 38 + 12*(i%5),
         u = x + radius*sin(a), v = z + radius*cos(a);
       if (ground(u,v)>-1) continue;
@@ -100,24 +137,36 @@ function navalFrame(dt) {
           });
         }
       }
-      say(states[edge.a].name+" vs "+states[edge.b].name+" · Fleet "+Math.round(abs(u-x))+(u<x?" W":" E")+" "+Math.round(abs(v-z))+(v<z?" N":" S"));
+      say(states[edge.a].name+(edge.mode==="war"?" vs ":" and ")+states[edge.b].name+" · Fleet "+Math.round(abs(u-x))+(u<x?" W":" E")+" "+Math.round(abs(v-z))+(v<z?" N":" S"));
       break;
     }
   }
   for (const s of flotilla) {
     const g = s.g,
       p = g.position;
+    const war=s.edge.mode==="war";
+    if(!war&&s.volley){s.volley=null;s.shot.visible=false;}
+    for(const child of g.children){
+      if(child.userData.battery){
+        const kick=max(0,1-(t-(s.flash??-2))*3.4);
+        child.position.x=child.userData.battery===s.side?-s.side*.21*kick:0;
+      }
+      if(child.userData.allegiance!==undefined){
+        const blade=child.children.find(m=>m.userData.sabre);
+        if(blade)blade.rotation.x=war?-.97+.61*sin(4*t+s.id):-.33;
+      }
+    }
     if (s.volley) {
       const f = min(1,1-(s.volley.due-t)/0.53);
       const q = s.volley.foe.g.position;
-      s.shot.position.set(mix(p.x,q.x,f),1.6+7*f*(1-f),mix(p.z,q.z,f));
+      s.shot.position.lerpVectors(s.origin,q,f);s.shot.position.y=s.origin.y+7*f*(1-f);
       s.shot.visible = f<1;
     }
     if (s.volley && t >= s.volley.due) {
       const { foe, hit } = s.volley;
       s.volley = null;
       const q = foe.g.position;
-      if (hit && foe.hp > 0) foe.hp--;
+      if(hit && foe.hp>0 && --foe.hp===0)civic.news(states[foe.id].name+" lost a ship off "+states[province(q.x,q.z)].name+".");
       strokeEffects.burst(
         q.x + (hit ? 0 : 4),
         hit ? 1.6 : 0,
@@ -132,26 +181,20 @@ function navalFrame(dt) {
       g.rotation.z += dt * 0.32;
       continue;
     }
-    floatHull(g);
-    const v = p.z - dt * cos(g.rotation.y) * 0.65;
-    if (
-      ground(p.x, v + Math.sign(v - p.z) * 6) < -2 &&
-      !hullBlocked(g, p.x, v, g.rotation.y)
-    )
-      p.z = v;
+    moveEscort(s,dt);
     if (t < s.next || s.edge.mode !== "war") continue;
-    const foes = flotilla.filter((f) => f.id !== s.id && f.hp > 0);
+    const foes = flotilla.filter((f) => f.edge===s.edge && f.id !== s.id && f.hp > 0 && f.g.position.distanceTo(p)<74);
     if (!foes.length) continue;
     const foe = foes[floor(Math.random() * foes.length)],
       q = foe.g.position;
     s.next = t + 4 + Math.random() * 5;
-    strokeEffects.burst(
-      p.x + Math.sign(q.x - p.x) * 1.9,
-      1.2,
-      p.z,
-      0xffbb55,
-      14,
-    );
+    s.side=Math.sign(g.worldToLocal(q.clone()).x)||1;s.flash=t;
+    s.origin=g.localToWorld(new Vec(s.side*2.28,1.01,0));
+    for(let i=-1;i<=1;i++){
+      const m=g.localToWorld(new Vec(s.side*2.24,1.04,i*.89));
+      strokeEffects.burst(m.x,m.y,m.z,0xffbb55,9);
+      strokeEffects.burst(m.x,m.y+.21,m.z,0xc3bdb3,7,true);
+    }
     soundscape?.event(
       96,
       31,
@@ -169,7 +212,7 @@ function navalFrame(dt) {
       if (s.shot) scene.remove(s.shot);
       scene.remove(s.g);
       flotilla.splice(i, 1);
-      nextBattle = t + 90;
+      nextBattle = t + 10+Math.random()*22;
     }
   }
 }

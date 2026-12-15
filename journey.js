@@ -395,13 +395,14 @@ const resilience = {
   Wayfarer: 4,
   Stag: 3,
   Wolf: 3,
-  Tiger: 5,
+  Tiger: 5, Bear: 8, "Snow tiger": 6,
   Gull: 1,
   "Reef fish": 1,
 };
 const remains = new Map();
 function wound(o, damage) {
   if (!o || o.gone || o.down) return;
+  if(o.name==="Wayfarer")company.alarm(o,o.home||o.pub);
   const tie = ties.get(o.id);
   if (tie) {
     tie.trust = -2;
@@ -418,7 +419,7 @@ function wound(o, damage) {
           : 3);
   o.hp = (o.hp ?? total) - damage;
   if (o.hp > 0) {
-    if (["Wayfarer", "Tiger", "Wolf"].includes(o.name)) o.hostile = t + 12;
+    if (["Wayfarer", "Tiger", "Wolf","Bear","Snow tiger"].includes(o.name)) o.hostile = t + 12;
     else o.flee = t + 2.7;
     o.escape = Math.atan2(o.x - x, o.z - z);
     say(o.name + " · " + o.hp + " / " + total + " health");
@@ -429,6 +430,7 @@ function wound(o, damage) {
     if (followed === tie) followed = null;
   }
   o.down = true;
+  civic.death(o);
   o.body.material = mat;
   found.add(o.name);
   let p = o.body.position;

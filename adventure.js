@@ -310,11 +310,12 @@ function cameraView(local, dt = 0.016) {
   );
   if (climb) treeFade.value.set(climb.x, climb.z);
   else treeFade.value.set(1e8, 1e8);
-  let below = y + 1.66 < 0;
+  const eyeHeight=civic.sitting?1.32:wyrm.walking?2.36:1.66;
+  let below = y + eyeHeight < 0;
   const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock);
   cam.position.set(
     x,
-    y + 1.66 + lift + bob + (mounted ? horseSeat * 0.48 : 0),
+    y + eyeHeight + lift + bob + (mounted ? horseSeat * 0.48 : 0),
     z,
   );
   if (mounted) cam.rotation.z += saddleLean * 0.16;
@@ -331,7 +332,7 @@ function cameraView(local, dt = 0.016) {
         v = z - dir.z * i,
         w =
           y +
-          1.66 +
+          eyeHeight +
           lift -
           dir.y * i +
           (sailing ? 0.43 : glide ? 0.12 : swim ? 0.11 : 0.056) * i;
@@ -340,9 +341,9 @@ function cameraView(local, dt = 0.016) {
         cameraBlocked(local,u,w,v)
       )
         break;
-      cam.position.set(u, below ? min(-0.16, w) : max(0.1, w), v);
+      cam.position.set(u, passageDeck ? w : below ? min(-0.16, w) : max(0.1, w), v);
     }
-    if (cam.position.distanceTo(new T.Vector3(x, y + 1.66, z)) < 0.42)
+    if (cam.position.distanceTo(new T.Vector3(x, y + eyeHeight, z)) < 0.42)
       hero.visible = false;
   }
   glove.visible = false;
@@ -412,7 +413,7 @@ function launch() {
     until = 0;
   }
 }
-const targets = ["Wayfarer", "Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
+const targets = ["Bear","Snow tiger","Wayfarer", "Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
 const bolts = [];
 function resolveAction() {
   let best = Infinity,
@@ -577,7 +578,7 @@ function animateItems(dt) {
       b.hit = null;
     }
     if (p.y < ground(p.x, p.z) || b.left <= 0) {
-      if (!b.left && (b.hit?.prop || b.hit?.balloon || b.hit?.wall))
+      if (!b.left && (b.hit?.airship || b.hit?.prop || b.hit?.balloon || b.hit?.wall))
         physicalHit(b.hit, b.dir, b.slot);
       else if (
         !b.left &&

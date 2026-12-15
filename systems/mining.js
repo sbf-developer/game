@@ -33,9 +33,12 @@ function mineFloor(u, v) {
 }
 function vein(i, j, depth) {
   const r = hash(floor(inside.x ?? x) + i * 17, floor(inside.z ?? z) + j * 31);
-  if (depth >= 15 && r < 0.028) return 4;
-  if (depth >= 6 && r < 0.12) return 3;
-  return r < 0.26 ? 2 : r < 0.46 ? 1 : r < 0.64 ? 0 : -1;
+  // Most faces are barren. Valuable seams occur only in deep workings.
+  if (depth >= 18 && r < 0.006) return 4;
+  if (depth >= 9 && r >= 0.006 && r < 0.022) return 3;
+  if (depth >= 3 && r >= 0.022 && r < 0.064) return 2;
+  if (depth >= 1 && r >= 0.064 && r < 0.128) return 1;
+  return r >= 0.128 && r < 0.208 ? 0 : -1;
 }
 function gradeTile(start, i, j) {
   const a = mineCorner(i, j),
@@ -131,7 +134,7 @@ eye.add(rockPick);
 room.add(eye);
 let excavation = null;
 function pickMotion() {
-  rockPick.visible = !!inside?.mine || (pickEquipped && (!inside || inside.cave || inside.crypt)
+  rockPick.visible = !!inside?.mine || (!passageDeck && pickEquipped && (!inside || inside.cave || inside.crypt)
     && !sailing && !heldProp && !mounted && !swim && !glide && !climb && !helm.active);
   if (!rockPick.visible) return;
   const hand = third && hero.visible;
@@ -147,4 +150,111 @@ function pickMotion() {
   }
   rockPick.position.set(0.36, -0.31 + 0.075 * s, -0.69 - 0.12 * s);
   rockPick.rotation.set(-0.35 - 1.08 * s, 0, -0.39 + 0.38 * s);
+}
+
+// A shared render target projects the actual gallery behind the entrance beams.
+// Only the closest visible doorway needs a second camera.
+const mineView = new T.PerspectiveCamera();
+const minePreview = new T.Scene();
+const mineSun = new T.PointLight(0xffedc4,9,10);
+mineSun.position.set(0,2,1.9);
+minePreview.add(new T.HemisphereLight(0xdacada,0x966049,1.08),mineSun);
+minePreview.background = new T.Color(0x2a211e);
+const mineTarget = new T.WebGLRenderTarget(640,384);
+const mouthMaterial = new T.ShaderMaterial({
+  uniforms:{viewMap:{value:mineTarget.texture},screen:{value:new T.Vector2()}},
+  vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D viewMap; uniform vec2 screen;
+  void main(){
+    gl_FragColor=texture2D(viewMap,gl_FragCoord.xy/screen);
+    #include <colorspace_fragment>
+  }`
+});
+const mineDay = new T.PointLight(0xffedc9,0,12);
+mineDay.position.set(0,2.4,1.66);
+room.add(mineDay);
+function mouthFrame() {
+  const oak=0x664029, iron=0x43434a;
+  for(const s of [-1,1]) {
+    box(s*1.28,-.85,0,.26,3.8,.33,oak);
+    box(s*1.28,-.85,-.83,.24,3.72,1.54,0x615651);
+    for(const h of [.19,1.92,2.45]) {
+      box(s*1.28,h,.02,.28,.14,.37,iron);
+      round(s*1.28,h+.07,.22,.038,.038,.034,0xc79954);
+    }
+    for(let i=0;i<5;i++)
+      boulder(s*(1.63+.14*sin(i)),.31*i,-.61,.74-.064*i);
+    ring(s*1.21,1.94,.11,.094,.69,.094,oak,7,1,-s*.59,0);
+    ring(s*1.03,1.6,.24,.086,.25,.086,0xffcb58,8);
+    ring(s*1.03,1.85,.24,.114,.11,.012,iron);
+    ring(s*1.03,1.55,.24,.108,.05,.108,iron);
+  }
+  box(0,2.57,0,3.05,.29,.45,oak);
+  box(0,2.83,-.81,3.12,.15,1.98,0x604839);
+  box(0,-.55,-1.62,2.72,3.48,.21,0x61544e);
+  box(0,-.17,.15,2.4,.19,.4,oak);
+}
+function registerMouth(o) {
+  o.heading=yaw;
+  o.m.rotation.y=yaw;
+  o.m.position.set(o.x,o.y,o.z);
+  const surface=new T.Mesh(new T.PlaneGeometry(2.37,2.63),mouthMaterial);
+  surface.position.set(0,1.29,.04);
+  o.m.add(surface);
+  o.portal=surface;
+  // Build once at creation. Reuse the last excavated geometry on later visits.
+  const previous=inside;
+  try {
+    inside=o;
+    buildGallery();
+    o.preview=mesh(mat);
+  } finally { inside=previous; }
+}
+function previewMines() {
+  let nearest=34,chosen;
+  for(const o of builds) {
+    if(!o.portal)continue;
+    o.portal.visible=false;
+    const distance=cam.position.distanceTo(o.m.position);
+    if(distance>=nearest || !o.m.visible)continue;
+    const q=o.m.worldToLocal(travelPoint.copy(cam.position));
+    if(q.z<=.01)continue;
+    nearest=distance;chosen=o;
+  }
+  if(!chosen)return;
+  const o=chosen;
+  o.portal.visible=true;
+  mineView.copy(cam,false);
+  o.m.worldToLocal(mineView.position);
+  mineView.position.z+=1.46;
+  mineView.quaternion.premultiply(o.m.quaternion.clone().invert());
+  mineSun.intensity=2.6+10*sunLevel.value;
+  minePreview.add(o.preview);
+  renderer.getDrawingBufferSize(mouthMaterial.uniforms.screen.value);
+  const target=renderer.getRenderTarget();
+  try {
+    renderer.setRenderTarget(mineTarget);
+    renderer.render(minePreview,mineView);
+  } finally {
+    renderer.setRenderTarget(target);
+    minePreview.remove(o.preview);
+  }
+}
+function exitMouth(o,walking) {
+  const p=o.m.localToWorld(new Vec(0,0,1.24));
+  x=p.x; z=p.z; y=ground(x,z);
+  if(walking) yaw+=o.heading;
+  travelX=travelZ=0;
+}
+function stepIntoMine(o,u,v) {
+  if(!o.portal||mounted||swim||climb||glide||falling)return false;
+  const p=o.m.worldToLocal(travelPoint.set(u,y,v));
+  if(abs(p.x)>.87 || p.z<.24 || p.z>1.04 || abs(p.y)>1.65)return false;
+  const direction=travelX*sin(o.heading)+travelZ*cos(o.heading);
+  if(direction>=-.1)return false;
+  const held=keys,view=yaw-o.heading,tilt=pitch;
+  enter(o);
+  roomX=p.x; roomZ=.79;
+  yaw=view; pitch=tilt; keys=held;
+  return true;
 }

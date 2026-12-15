@@ -2,6 +2,7 @@
 // a private pose uniform. Their mesh and shader program stay shared.
 // Inspect adjacent tiles too. Only people can change latch state.
 function animalWall(u, v, r = 0.24) {
+  if(railReserve(u,v))return true;
   function intersects(p) {
     if (
       p.gone ||
@@ -88,7 +89,7 @@ function animalFrame(o, c, dt) {
       v = o.z + cos(m.rotation.y) * o.velocity * dt,
       h = ground(u, v);
     if (
-      h > 0.12 &&
+      h > 0.12 && animalPass(o.name,u,v,o.x,o.z) &&
       abs(h - o.y) < 0.62 &&
       benchTop(u, v) < h + 0.24 &&
       !animalWall(u, v) &&
@@ -154,7 +155,7 @@ function animalFrame(o, c, dt) {
   terrainStance(
     m,
     0.485,
-    stag ? 0.145 : 0.174,
+    stag ? 0.145 : o.name==="Bear"?.242:.174,
     dt,
     arc,
     o.pose,

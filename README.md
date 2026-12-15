@@ -1,5 +1,23 @@
 # Evermere
 
+## Crew and exploration
+
+**Aurelia · Gold marker · 1 W, 34 S**
+The airship waits for 58 seconds on the first visit, flies a circuit, then lands again. Approach the gondola on foot or by glider and press **E**. Descend onto the envelope to walk along its crown. **E** takes you inside from the roof. **G** launches the glider. Damage causes a leak and an emergency descent. The crew repairs the ship after 32 seconds on the ground.
+
+**Nautilus · Cyan marker · 20 W, 18 N**
+Go to the end of the western pier. Press **E** to enter while the submarine is moored, or swim up to the hull while it is away. It departs after 70 seconds, dives west of the quay, and returns. In shallow water, travel west before diving. **X** exits to the quay when docked or into the water when underway.
+
+**Aboard either vessel**
+Walk forward from the engine room through the saloon to the bridge. **E** takes the helm or returns control to the captain. Use **W/S** for thrust, **A/D** to steer, **Space** to rise and **C** to descend. **L** calls for a return to the berth. **V** changes camera. **X** exits. Speak to the steward, medic or engineer with **E** nearby. Use the heading display to check the room and depth or clearance.
+
+**Other boats**
+Swim alongside a fleet ship and press **E**, or land on its deck. These ships remain under crew control. Landing on a skiff takes its helm. **B** releases it.
+
+**Mining**
+Walk through a new timber entrance or use **E**. Turn back towards the opening to see outside. You can walk back out or use **E**. Most faces are barren. Gold first becomes possible nine metres below entry and diamond at eighteen metres.
+
+
 **Walk inside** · Approach the south entrance of a house or keep to open the door. Walk out the same way. **V** cycles first person, close chase and wide chase. Tight walls shorten the camera distance temporarily. Look for an open camp at **20 W, 45 S**. The wider lodge has the larger entrance canopy. Sun dunes camps use earthen walls and thatch.
 
 **Western sea battle** · Alder Crown and the Saffron Court start at war. Watch the red and violet markers on the minimap or follow the relative distances in the encounter message. Larger markers are flagships. Distant flagships stay at the map edge to show their direction. The fleets are ambient, and the Dawnstar and skiffs remain available to sail.
@@ -60,7 +78,7 @@ Inside a house, stand beside a side window facing out. Click to break the glass,
 
 ![The Dawnstar off the coast of Alder Crown](docs/dawnstar.jpg)
 
-Find the Dawnstar at **36 W, 26 N**. Land on deck or swim alongside the middle and press **E**. Use **E** at the forward mast to climb with **W/S**, beside sailors to trade, inside the cabin to rest or behind the wheel to take command. Steer with **WASD** and release with **E**. The ship stops at shoals.
+Find the Dawnstar at **36 W, 32 N**. Land on deck or swim alongside the middle and press **E**. Use **E** at the forward mast to climb with **W/S**, beside sailors to trade, inside the cabin to rest or behind the wheel to take command. Steer with **WASD** and release with **E**. The ship stops at shoals.
 
 Watch for the horse coach west of Alder Crown. Look for stables and guild armouries in capitals. Smaller settlements can have chapels, libraries and cloth markets. Press **I** in a shop to see local prices.
 
@@ -224,7 +242,7 @@ Board a passing rowboat with **B** while swimming nearby. Oars follow a stroke c
 
 Look south of the starting coast (world Z above 85 in the Heartlands) in spring for flowering cherry groves. On Balanced or High, look near grass for insects and seed heads. Climbing broadleaf trees disturbs leaves outside winter. Lakes and river mouths have sheltered ripples while offshore swell follows the same wind as the canopy.
 
-During a regional war, two squadrons can appear in sufficiently deep, open water nearby. Treasury levels determine escort numbers. These are ambient encounters with solid hulls and visible damage events. The existing brig remains the boardable large ship.
+During a regional war, two squadrons can appear in sufficiently deep, open water nearby. Treasury levels determine escort numbers. The ships have walkable decks and visible damage. The Dawnstar remains the large ship you can pilot.
 
 ### Fieldwork and mining
 
@@ -233,3 +251,28 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 - **I → Pickaxe** equips the tool. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
 - Each mine supports 120 connected tiles and one elevation per horizontal location. Levels are relative to the entrance. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
 - **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.
+
+## Crown & Skeld Railway
+
+Walk east from the starting meadow toward the gold radar marker. The long steps run along the outside of Crown Central. Two steam trains shuttle on separate tracks between Crown Central, Skeld Vale and Eastmere. Stay off the rails. A fast impact costs all your health and respawns you beside the line.
+
+- Press **E** beside a stopped train. Walk along the aisle with **WASD**. **V** keeps its usual camera function. **X** steps off when stopped.
+- In the dining car, **T** buys tea and **C** buys coffee. Each costs two crowns and restores up to 20 HP.
+- Walk east to the engine. **E** takes or releases control. After passengers have boarded, **W** drives east, **S** reverses west and **Space** brakes. Automatic service resumes when you hand back control.
+- **R** switches between the car and its roof. You can also glide onto the carriage roofs or vault toward one with **Space** from the platform edge. Walk off to drop away.
+- The balloon and zeppelin routes are confined to Alder Crown and Skeld.
+
+## Lianzhou · Valley of Returning Rain
+
+Press **N** on foot at the starting meadow to visit the courtyard at 16 E, 260 N. Press **N** there to return. You can also reach the valley on foot or by gliding. Its roofs support landings, and the south doors swing open on approach.
+
+From west to east, the northern street has West Kiln, Pine Study, the Temple of Returning Rain and Mulberry Court. The southern street has Willow Bakery, Jade Leaf Tea House, Lantern Noodle House and East Market. Talk with **E**, then use **F** to buy the offered food or tea while nearby. Visit the potter for a delivery to Wang Mei. Shops, residents and the delivery use the current game session. Lianzhou has a local identity within the existing overworld diplomacy grid.
+
+## Crews, coffee and the Chronicle
+
+- Grand Café Meridian is east of the Alder Crown keep at 45 E, 16 N. The Skeld Conservatory is at 237 E, 16 N. Walk through the south entrance. **Y** sits or stands by a chair indoors or on the terrace. Buy coffee with **C** at the counter for two crowns. Press **P** at the counter to take the Chronicle. Open it again with **P** on foot and scroll using the wheel or arrow keys. **P** or **Escape** closes it.
+- Editions reflect current treaties, liner locations, changes in relations, journal discoveries, naval losses and resident deaths during the session. Cross-marked churchyards flank both cafés. Sandstone graves stand near 208 W, 16 S.
+- **E** talks to residents. **T** talks to nearby crews and travellers when prompted. On the train the dining car retains its tea shortcut. Starting a fight can bring nearby allies to the victim’s aid. Breaking a house window can alert its occupants and neighbours.
+- The Aurelia and Nautilus serve Alder Crown. Kestrel starts at 246 E, 44 S and Petrel surfaces in Skeld waters near 184 E, 83 N. Four balloons share the sky. Each trip uses new waypoints. **E** on the bridge takes the helm or gives it back. **L** explicitly recalls the vessel. Warships patrol in peacetime and only exchange fire during a war.
+- Land a ridden dragon on dry ground, walk with **W/S**, turn with **A/D**, take off with **Space** or **G**, or dismount with **E**. **E** near the resting dragon takes flight again.
+- Look for a brown bear south of the starting meadow near 17 W, 39 S. Horses balk on steep climbs and above 25 world metres. Ibex and snow tigers inhabit the high ridges. Animal limits use the game’s compressed terrain heights.

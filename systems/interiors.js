@@ -1,5 +1,8 @@
 // Sample the camera boom independently of the player's collision radius.
 function cameraBlocked(local, u, h, v) {
+  if (railway.aboard) return railway.camera(u,h,v);
+  if (railway.camera(u,h,v)) return true;
+  if (passageDeck) return linerCamera(u,h,v);
   if (shipWall(u,v)) return true;
   if (shipFloor(x,z) > 0 && y < 4 && h > 4 && abs(deckPoint(u,v)[1]-5.5)<1.8)
     return true;
@@ -109,6 +112,8 @@ function interiorView(dt, level, distance) {
     const d = hit ? max(0,hit.distance-0.21) : courtRay.far;
     eye.position.addScaledVector(backward,d);
     hero.visible = d>0.42;
+    if (inside.portal && abs(eye.position.x)<1.4 && eye.position.z>1.3 && roomZ<1.3)
+      eye.position.z=1.3;
     if (inside.keep && eye.position.z>4.5) eye.position.z = 4.5;
   }
   if (court.visible) for (const p of court.children)
@@ -140,6 +145,29 @@ function interiorView(dt, level, distance) {
 // Draw the outside through the open south doorway, then depth-test the hall separately.
 const gateView = new T.PerspectiveCamera();
 function renderInterior() {
+  if (inside.portal) {
+    if (cos(yaw)>.76 || roomZ < -30) return renderer.render(room,eye);
+    gateView.copy(eye,false);
+    gateView.far=cam.far;
+    gateView.updateProjectionMatrix();
+    gateView.position.z=max(.26,eye.position.z-1.5);
+    inside.m.localToWorld(gateView.position);
+    gateView.quaternion.premultiply(inside.m.quaternion);
+    const bg=room.background,auto=renderer.autoClear;
+    inside.m.visible=false;
+    try {
+      renderer.render(scene,gateView);
+      renderer.autoClear=false;
+      renderer.clearDepth();
+      room.background=null;
+      renderer.render(room,eye);
+    } finally {
+      inside.m.visible=true;
+      room.background=bg;
+      renderer.autoClear=auto;
+    }
+    return;
+  }
   if (!inside.keep || !Number.isFinite(inside.x) || cos(yaw)>0.64)
     return renderer.render(room,eye);
   gateView.copy(eye,false);

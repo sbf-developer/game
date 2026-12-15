@@ -137,7 +137,7 @@ function graze(o, dt) {
       g = ground(u, v);
     const nx = mix(o.x, u, min(1, dt)),
       nz = mix(o.z, v, min(1, dt));
-    if (g > 0.5 && !animalWall(nx, nz, 0.39)) {
+    if (g > 0.5 && animalPass("Horse",nx,nz,o.x,o.z) && !animalWall(nx, nz, 0.39)) {
       o.x = nx;
       o.z = nz;
       o.y = ground(o.x, o.z);

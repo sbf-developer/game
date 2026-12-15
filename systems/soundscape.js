@@ -103,7 +103,7 @@ function createSoundscape(ctx) {
     if (now - lastUpdate < 0.055) return;
     lastUpdate = now;
     const home = realm === "home",
-      room = home && (inside || shelter || weather.cabin),
+      room = home && (inside || shelter || weather.cabin || (passageDeck && !passageDeck.top)),
       wet = home && !room && cam.position.y < 0;
     const open = home && !room && !wet,
       air = glide || falling;
@@ -152,7 +152,7 @@ function createSoundscape(ctx) {
     ) {
       side = -side;
       const wood =
-          shelter ||
+          shelter || passageDeck ||
           shipFloor(x, z) > 0 ||
           wharf(x, z) > 0 ||
           benchTop(x, z) > 0,

@@ -486,6 +486,7 @@ function maple(x, y, z, h, c) {
   }
 }
 function makeAnimal(name) {
+  if(name==="Bear")return brownBear();
   let dark = 0x251e22,
     ivory = 0xffe6bc;
   if (name === "Gull" || name === "Butterfly") {
@@ -694,6 +695,7 @@ function makeAnimal(name) {
   }
 }
 function animatedMaterial(name, pose) {
+  if(name==="Snow tiger")name="SnowTiger";
   if (uplandGame.includes(name)) name = "Stag";
   let m = mat.clone();
   let motion =
@@ -708,7 +710,7 @@ function animatedMaterial(name, pose) {
           : "transformed.z+=sin(beat*4.8)*sign(position.x)*sign(position.z+.01)*max(0.," +
             (name === "Stag" ? ".71" : ".49") +
             "-position.y)*.27;";
-  if (["Stag", "Wolf", "Tiger"].includes(name)) {
+  if (["Stag", "Wolf", "Tiger","SnowTiger","Bear"].includes(name)) {
     motion = `
     float cycle=animalPose.x;
     float gallop=smoothstep(.86,1.42,animalPose.y);
@@ -779,7 +781,7 @@ function animatedMaterial(name, pose) {
         "#include <begin_vertex>",
         "#include <begin_vertex>\n" + motion,
       );
-    if (["Stag", "Wolf", "Tiger"].includes(name)) peltShader(s, name);
+    if (["Stag", "Wolf", "Tiger","SnowTiger","Bear"].includes(name)) peltShader(s, name);
   };
   return m;
 }

@@ -11,6 +11,7 @@ let neighbourhood = [],
 function roof(o, u, v) {
   const a = abs(u - o.x),
     b = v - o.z;
+  if (o.lotus) return lotusCity.roofGrid(o,u,v);
   if (o.hall) return hallTop(o, a, b);
   if (o.keep) {
     const r = hypot(a - 3.65, abs(b) - 3.12);
@@ -84,6 +85,7 @@ function flyStep(dt, local) {
       gravityStep / (1 + (dt * 16 * abs(gravityStep)) / (terminal * terminal));
     y += vy * dt;
   }
+  if (railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
   const impact = () => {
     if (wristLine.active) {
       x = ox;
@@ -103,7 +105,7 @@ function flyStep(dt, local) {
   };
   for (const c of local)
     for (const o of c.objects) {
-      if (o.gone || !o.r || abs(o.x - x) > 6 || abs(o.z - z) > 6) continue;
+      if (o.gone || !o.r || abs(o.x - x) > 7 || abs(o.z - z) > 7) continue;
       if (
         o.h &&
         y < o.y + o.h &&
@@ -120,7 +122,7 @@ function flyStep(dt, local) {
       }
     }
   if (shipWall(x, z) && oy < 4.06 && y > 1.8) return impact();
-  const deck = max(shipFloor(x, z), wharf(x, z), benchTop(x, z));
+  const deck = max(escortDeck(x,z),shipFloor(x, z), wharf(x, z), benchTop(x, z));
   if (atWall(x, z) && y < wallTop && oy < wallTop - 0.24) return impact();
   if (deck >= y && oy >= deck - 0.24) return touchdown(deck);
   if (falling && y < -0.99 && ground(x, z) < -1.03) {

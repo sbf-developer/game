@@ -162,7 +162,7 @@ function peltShader(shader, name) {
  float strand=n(plane*vec2(57.,174.));
  float mottling=fb(plane*9.);
  vec3 dye=diffuseColor.rgb;
- #ifdef TIGER
+ #if defined(TIGER) || defined(SNOWTIGER)
  if(dye.r>.44&&dye.g<.27&&dye.b<.051){
  float mask=q.z+.035*sin(14.*q.y+q.z*6.)+.065*(mottling-.5);
  float bands=mask*7.7+.17*sin(17.*q.z+q.y*2.);
@@ -172,6 +172,9 @@ function peltShader(shader, name) {
  float stripe=1.-smoothstep(.049+.138*tip,.111+.138*tip,abs(fract(bands)-.5));
  float white=1.-smoothstep(.43,.59,q.y+.037*mottling);
  vec3 base=mix(dye,vec3(.94,.74,.49),white*smoothstep(.18,.49,q.y));
+  #ifdef SNOWTIGER
+ base=vec3(.83,.88,.92);
+ #endif
  diffuseColor.rgb=mix(base,vec3(.024,.014,.012),stripe*.97*(1.-smoothstep(.77,1.02,q.z)));
  }
  #elif defined(WOLF)

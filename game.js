@@ -178,8 +178,9 @@ function interact() {
   else say(o.name + "　 ·　 Recorded");
 }
 function use() {
-  if (realm !== "home" || mounted) return;
-  if (!atlas.hidden || sailing) return;
+  if (realm !== "home" || mounted || civic.reading || civic.sitting || wyrm.walking) return;
+  if (!atlas.hidden) return;
+  if (inside?.keep||sailing||passageDeck||railway.aboard||balloonRide||helm.active)return company.strike();
   if (heldProp) return propAction();
   if (sideWindow() && !broken.has(sideWindow())) return vault();
   if (design) return buildPart();
@@ -321,6 +322,7 @@ canvas.onmousedown = (e) => {
   else lock();
 };
 onmousemove = (e) => {
+  if(civic.reading)return;
   if (!guide.hidden) return;
   if (
     active &&
@@ -346,6 +348,7 @@ onmousemove = (e) => {
   }
 };
 canvas.onwheel = (e) => {
+  if(civic.reading)return civic.scroll(e.deltaY);
   if (!guide.hidden) return;
   if (active && third && realm === "home")
     ((closeView = false),
@@ -373,6 +376,11 @@ function toggleHelp() {
 }
 guide.querySelector("button").onclick = toggleHelp;
 onkeydown = (e) => {
+  if(civic.reading){
+    if(!e.repeat&&(e.code==="KeyP"||e.code==="Escape"))civic.close();
+    if(e.code==="ArrowDown"||e.code==="ArrowUp")civic.scroll(e.code==="ArrowDown"?72:-72);
+    return;
+  }
   if (!guide.hidden) {
     if (!e.repeat && ["Escape", "KeyH"].includes(e.code)) toggleHelp();
     return;
@@ -392,6 +400,7 @@ onkeydown = (e) => {
     (/Digit/.test(k) || ["KeyI", "KeyG", "KeyV", "KeyO"].includes(k))
   )
     focusView(false);
+
   if (e.repeat) return;
   if (dialogue.panel.open) return;
   if (k === "F9") {
@@ -472,7 +481,10 @@ onkeydown = (e) => {
     say(yardKinds[yard.index] + " · Y Take");
     return;
   }
-  if (rangeKey(k) || basketKey(k)) return;
+  if(wyrm.walking)return groundDragonKey(k);
+  if(k==="KeyT"&&!shelter&&!railway.aboard&&company.talk())return;
+  if(k==="KeyT"&&railway.aboard&&abs(railway.aboard.u+3)>=2.4&&company.talk())return;
+  if (civic.key(k) || lotusCity.key(k) || railway.key(k) || linerKey(k) || rangeKey(k) || basketKey(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
     const host = neighbourhood.flatMap(c=>c.actors).find(o=>o.pub===shelter && o.role==="Innkeeper" && !o.down);
     if (crowns < 3) return host ? dialogue.speak(host,"Supper costs three crowns.") : say("A meal costs 3 crowns");
@@ -589,6 +601,10 @@ let travelX = 0,
   forwardPace = 0,
   sidePace = 0;
 function move(dt, local) {
+  if(civic.sitting)return;
+  if(wyrm.walking)return dragonWalk(dt,local);
+  if (railway.move(dt)) return;
+  if (passageDeck) return walkLiner(dt);
   if (balloonRide) return;
   if (helm.active || sailing || ascend || glide || falling || climb)
     travelX = travelZ = forwardPace = sidePace = 0;
@@ -665,6 +681,7 @@ function move(dt, local) {
         continue;
       }
       if (y >= roof(o, x, z) - 0.23 && Number.isFinite(roof(o, x, z))) continue;
+      if (o.portal && stepIntoMine(o,u,v)) return;
       if ((o.keep || o.cave) && stepThrough(o, u, v)) return;
       if (o.lodge) {
         if (lodgeWall(o, u, z)) u = x;
@@ -699,13 +716,13 @@ function move(dt, local) {
       }
     }
   if (mounted && hypot(u - x, v - z) < dt * 0.05) horseSpeed = 0;
-  if (mounted && ground(u, v) < 0.12) {
+  if (mounted && (ground(u, v) < 0.12||!animalPass("Horse",u,v,x,z))) {
     horseSpeed = 0;
     u = x;
     v = z;
   }
-  if (shipWall(u, z) || skiffWall(u, z)) u = x;
-  if (shipWall(u, v) || skiffWall(u, v)) v = z;
+  if (railway.wall(u,z) || outsideHull(u,z) || shipWall(u, z) || skiffWall(u, z)) u = x;
+  if (railway.wall(u,v) || outsideHull(u,v) || shipWall(u, v) || skiffWall(u, v)) v = z;
   if (benchTop(u, z) > y + 0.26) u = x;
   if (benchTop(u, v) > y + 0.26) v = z;
   if (tentWall(u, z)) u = x;
@@ -722,6 +739,7 @@ function move(dt, local) {
   x = u;
   z = v;
   let g = nextFloor;
+  if (!swim && vy<0 && landSkiff(y-vy*dt)) return;
   if (!swim && !mounted && y - g > 2.2 && vy < 0) return freeDrop(5, vy);
   if (g < -1.03 && y <= -0.99 && vy <= 0) {
     swim = true;
@@ -731,6 +749,7 @@ function move(dt, local) {
     swim = false;
     vy -= (mounted ? 20 : 18) * dt;
     y += vy * dt;
+    if (vy<0 && railway.land(y-vy*dt)) return;
     if (y <= g) {
       if (vy < -3) landingDip = min(0.21, -vy * 0.017);
       y = g;
@@ -789,12 +808,14 @@ function wildlife(c, dt) {
     }
     if (
       uplandGame.includes(o.name) ||
-      ["Stag", "Wolf", "Tiger"].includes(o.name)
+      ["Stag", "Wolf", "Tiger","Bear","Snow tiger"].includes(o.name)
     ) {
       animalFrame(o, c, dt);
       continue;
     }
     if (wildlifeState(o, dt) || threat(o, dt)) continue;
+    if(o.cafe){civic.routine(o,dt);continue;}
+    if (o.lotus) {lotusCity.routine(o,dt);continue;}
     if (o.name === "Pack camel" || o.name === "Frost seal") {
       coastalFauna(o, dt);
       continue;
@@ -884,6 +905,7 @@ function wildlife(c, dt) {
       continue;
     }
     skyPath(o, dt);
+    if(o.name==="Butterfly"&&(ground(o.x,o.z)>14||province(o.x,o.z)===2))o.body.visible=false;
   }
 }
 function frame(now) {
@@ -894,7 +916,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  if (!guide.hidden || !satchel.hidden || !book.hidden) {
+  if (civic.reading || !guide.hidden || !satchel.hidden || !book.hidden) {
     requestAnimationFrame(frame);
     return;
   }
@@ -919,6 +941,7 @@ function frame(now) {
   nav.textContent = "";
   if (inside) belt.hidden = true;
   if (inside) {
+    if(active)company.frame();
     time.value = t;
     roomFrame(dt);
     requestAnimationFrame(frame);
@@ -945,7 +968,9 @@ function frame(now) {
   });
   if (active) {
     neighbourhood = local;
+    railway.frame(dt);
     fleetFrame(dt, local);
+    for (const c of liners) serviceRoute(c,dt);
     let n = Math.ceil(dt * 90);
     for (let i = 0; i < n && !inside; i++) move(dt / n, local);
     if (inside) {
@@ -986,6 +1011,7 @@ function frame(now) {
   cameraView(local, dt);
   pickMotion();
   dragonFrame(dt);
+  civic.pose();civic.update();
   wristLine.show();
   if (active) yardMotion(dt);
   contacts(local);
@@ -998,6 +1024,7 @@ function frame(now) {
   meadowFrame();
   fieldLife(local);
   navalFrame(active ? dt : 0);
+  soundChannel(dt);
   cascade();
   frontierFrame(local);
   sky.position.copy(cam.position);
@@ -1086,7 +1113,7 @@ function frame(now) {
         personalName(near) +
         " · " +
         (near.role ? near.role + " · " : "") +
-        realms[near.loyalty ?? near.region][0];
+        (near.lotus?"Lianzhou":realms[near.loyalty ?? near.region][0]);
     else if (!climb && !glide && !dropped && near?.door)
       hint.textContent = "E Enter " + near.name;
     else if (swim && nearbySkiff()) hint.textContent = "B · Take helm";
@@ -1152,7 +1179,7 @@ function frame(now) {
           ? "Frostspires"
           : y < 1
             ? "Golden Strand"
-            : province(x, z) !== 0
+            : lianzhou(x,z) ? "Valley of Returning Rain" : province(x, z) !== 0
               ? realms[province(x, z)][1]
               : rainGrove(x, z)
                 ? "Emerald Canopy"
@@ -1167,7 +1194,7 @@ function frame(now) {
       Math.round(-z);
     north.textContent +=
       "  ·  " +
-      administration(province(x, z)).name +
+      (lianzhou(x,z)?"Lianzhou":administration(province(x, z)).name) +
       "  ·  " +
       seasons[day % 4] +
       "  " +
@@ -1186,6 +1213,7 @@ function frame(now) {
       z < shelter.z - 2.45
         ? "E · Supper · 3 crowns"
         : "Hearth inn · Meals at the back";
+  else if(wyrm.walking)hint.textContent="W/S Walk · A/D Turn · Space Take off · E Dismount";
   else if (wyrm.riding) hint.textContent = "E · Return to glider";
   else if (dragonNear())
     hint.textContent = wyrm.grounded ? "E · Take flight" : "E · Mount dragon";
@@ -1199,8 +1227,10 @@ function frame(now) {
   if (yardTip) hint.textContent = yardTip;
   if (pickEquipped && !near && !shelter && rockPick.visible)
     hint.textContent = "Pickaxe · Click to strike · 1 Put away";
+  if (!ascend) {linerHint();railway.hud();lotusCity.hud();civic.hud();if(active)company.frame();}
   if (ascend) flightHUD();
   updateLight();
+  previewMines();
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }

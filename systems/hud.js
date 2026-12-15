@@ -49,6 +49,7 @@ function miniMap() {
     dial.strokeRect(dx - size, dz - size, size * 2, size * 2);
   };
   if (realm === "home") {
+    for(const a of railway.stops) marker(a,16,"#ffb428",5);
     for (const c of chunks.values())
       if (hypot(c.a * 32 + 16 - u, c.b * 32 + 16 - v) < 76) {
         for (const o of c.objects)
@@ -62,6 +63,12 @@ function miniMap() {
         for (const npc of c.actors)
           if (npc.name === "Wayfarer") marker(npc.x, npc.z, "#5affce", 2.8);
       }
+    for (const c of liners) {
+      const dx=c.g.position.x-u, dz=c.g.position.z-v;
+      if(hypot(dx,dz)>115&&c!==zeppelin&&c!==submarine)continue;
+      const scale=min(1,43/max(1,hypot(dx,dz)));
+      marker(u+dx*scale,v+dz*scale,c.air?"#ffd144":"#22efff",6);
+    }
     for (const b of airFleet)
       marker(b.g.position.x, b.g.position.z, "#ff8541", 5);
     for (const [row, end] of piers) marker(end, row, "#74e6ff", 5);

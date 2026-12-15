@@ -29,6 +29,7 @@ function hallWall(o, u, v) {
   const dx = abs(u - o.x),
     dz = v - o.z,
     h = o.hall;
+  if(o.cafe&&civic.wall(o,u,v))return true;
   if (abs(dx - h.width) < 0.28 && dz < 2.32 && dz > -h.back - 0.25) return true;
   if (dx > h.width + 0.2) return false;
   if (
@@ -37,6 +38,11 @@ function hallWall(o, u, v) {
   )
     return true;
   if (dz < -h.back || dz > 2) return false;
+  if(o.lotus){
+    if(dx<1.6 && dz< -h.back+1.4)return true;
+    return o.temple ? abs(dx-2.85)<.5&&(abs(dz)<.5||abs(dz+3)<.5) :
+      abs(dx-h.width+1.12)<.81&&abs(dz-(2.04-h.back)/2)<1.07;
+  }
   if (h.bar)
     return (
       (abs(dz + 1.5) < 0.29 && dx > 1.08) ||

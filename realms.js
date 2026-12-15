@@ -283,6 +283,7 @@ function chart() {
     c.textAlign = "center";
     c.fillText(symbol, ((o.x - x) * s) / 8, ((o.z - z) * s) / 8 + 5);
   }
+  marker({x:16,z:-278},"Lianzhou");
   for (let o of places.values()) marker(o, o.keep ? "♜" : o.cave ? "◆" : "⌂");
   for (let o of builds) marker(o, o.mine ? "◆" : "⌂");
   if (campsite) marker(campsite, "▲");
@@ -304,7 +305,7 @@ function chart() {
   c.fillStyle = "#f9dfac";
   c.font = "26px Georgia";
   c.fillText(
-    administration(province(x, z)).name + "   /   " + realms[province(x, z)][1],
+    lianzhou(x,z)?"Lianzhou   /   Valley of Returning Rain":administration(province(x, z)).name + "   /   " + realms[province(x, z)][1],
     24,
     43,
   );
@@ -396,15 +397,102 @@ function leave() {
     return;
   }
   msg.textContent = "";
+  const exited=inside;
+  if (inside.portal) {
+    inside.preview.geometry.dispose();
+    inside.preview.geometry=roomMesh.geometry.clone();
+  }
   scene.add(hero);
   inside = null;
   [yaw, pitch] = returnLook;
+  if(exited.portal) exitMouth(exited,false);
   keys = {};
   near = null;
   vy = 0;
   room.remove(roomMesh);
   roomMesh.geometry.dispose();
   roomMesh = null;
+}
+function buildGallery() {
+    const stone=0x5d5655,wood=0x663723;
+    for (let key of inside.cells) {
+      let [i, j] = key.split(",").map(Number),
+        u = i * 3,
+        v = j * 3;
+      const start = pos.length;
+      const left = [u - 1.5, 0, v - 1.5],
+        right = [u + 1.5, 0, v + 1.5],
+        far = [u + 1.5, 0, v - 1.5],
+        close = [u - 1.5, 0, v + 1.5];
+      tri(left, close, far, 0x765540);
+      tri(far, close, right, 0x765540);
+      box(u, 3, v, 3, 0.24, 3, stone);
+      for (let [a, b] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        if (inside.cells.has([i + a, j + b].join())) continue;
+        if (inside.portal && !i && !j && b===1) {
+          for (const s of [-1,1]) box(s*1.32,0,1.48,.36,3,.18,wood);
+          box(0,2.61,1.48,2.67,.39,.2,wood);
+          continue;
+        }
+        box(
+          u + 1.51 * a,
+          0,
+          v + 1.51 * b,
+          a ? 0.12 : 3,
+          3,
+          b ? 0.12 : 3,
+          stone,
+        );
+        const mineral = vein(i + a, j + b, -mineLevel(i, j));
+        // Shared irregular edges form continuous layers instead of tiled masonry.
+        const rock=(row,col)=>{
+          const k=hash(i*37+a*11+row,j*47+b*17+col);
+          const inset=1.19+.23*k;
+          const across=col*.5-1.5;
+          return [u+a*inset+b*across,row*.5+(row%6?.16*(k-.5):0),v+b*inset+a*across];
+        };
+        for(let row=0;row<6;row++) for(let col=0;col<6;col++) {
+          const tone=[0x554b47,0x716356,0x685d55,0x817566][floor(hash(i+row*51+a,j+b)*4)];
+          const A=rock(row,col), B=rock(row,col+1), C=rock(row+1,col), D=rock(row+1,col+1);
+          tri(A,B,C,tone);
+          tri(C,B,D,tone+0x040505);
+        }
+        if (mineral >= 0)
+          for (let k = 0; k < 4; k++)
+            round(
+              u + 1.21 * a + sin(k * 4) * 0.35 * b,
+              1.1 + k * 0.115,
+              v + 1.21 * b + sin(k * 4) * 0.35 * a,
+              0.086,
+              0.071,
+              0.09,
+              oreColors[mineral],
+              6,
+            );
+        for (let l = -1; l <= 1; l++)
+          boulder(
+            u + 1.56 * a + l * b,
+            0.14 + hash(i + l, j) * 0.18,
+            v + 1.56 * b + l * a,
+            0.41 + hash(j, l) * 0.19,
+          );
+      }
+      if (j % 2 === 0) {
+        for (let s of [-1, 1]) box(u + 1.27 * s, 0, v, 0.2, 3, 0.21, wood);
+        box(u, 2.7, v, 3, 0.28, 0.26, wood);
+      }
+      for (let k=0;k<8;k++) {
+        const a = hash(i*7+k,j)*2.6-1.3, b = hash(j*5-k,i+4)*2.6-1.3;
+        if (abs(a)>0.88 || abs(b)>1.03)
+          round(u+a,0.038,v+b,0.12,0.08,0.09,0x645752,5);
+      }
+      gradeTile(start, i, j);
+    }
 }
 function rebuild() {
   if (roomMesh) {
@@ -427,66 +515,7 @@ function rebuild() {
     gilt = 0xe7b556,
     stone = 0x656373;
   if (inside.mine) {
-    for (let key of inside.cells) {
-      let [i, j] = key.split(",").map(Number),
-        u = i * 3,
-        v = j * 3;
-      const start = pos.length;
-      const left = [u - 1.5, 0, v - 1.5],
-        right = [u + 1.5, 0, v + 1.5],
-        far = [u + 1.5, 0, v - 1.5],
-        close = [u - 1.5, 0, v + 1.5];
-      tri(left, close, far, 0x765540);
-      tri(far, close, right, 0x765540);
-      box(u, 3, v, 3, 0.24, 3, stone);
-      for (let [a, b] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        if (inside.cells.has([i + a, j + b].join())) continue;
-        box(
-          u + 1.51 * a,
-          0,
-          v + 1.51 * b,
-          a ? 0.12 : 3,
-          3,
-          b ? 0.12 : 3,
-          stone,
-        );
-        const mineral = vein(i + a, j + b, -mineLevel(i, j));
-        if (mineral >= 0)
-          for (let k = 0; k < 6; k++)
-            round(
-              u + 0.98 * a + sin(k * 4) * 0.35 * b,
-              1.1 + k * 0.115,
-              v + 0.98 * b + sin(k * 4) * 0.35 * a,
-              0.14,
-              0.12,
-              0.15,
-              oreColors[mineral],
-              6,
-            );
-        for (let l = -1; l <= 1; l++)
-          boulder(
-            u + 1.56 * a + l * b,
-            0.83 + hash(i + l, j) * 0.62,
-            v + 1.56 * b + l * a,
-            0.47 + hash(j, l) * 0.21,
-          );
-      }
-      if (j % 2 === 0) {
-        for (let s of [-1, 1]) box(u + 1.27 * s, 0, v, 0.2, 3, 0.21, wood);
-        box(u, 2.7, v, 3, 0.28, 0.26, wood);
-      }
-      for (let k=0;k<8;k++) {
-        const a = hash(i*7+k,j)*2.6-1.3, b = hash(j*5-k,i+4)*2.6-1.3;
-        if (abs(a)>0.88 || abs(b)>1.03)
-          round(u+a,0.038,v+b,0.12,0.08,0.09,0x645752,5);
-      }
-      gradeTile(start, i, j);
-    }
+    buildGallery();
   } else {
     let palace = inside.keep,
       wall = palace ? stone : 0xc39168,
@@ -572,7 +601,7 @@ function rebuild() {
       for (let s of [-1, 1]) box(s * 1.04, 0, 4.65, 0.18, 3, 0.23, gilt);
     }
   }
-  roomMesh = mesh(inside.keep || inside.mine ? hallMaterial : mat);
+  roomMesh = mesh(inside.keep ? hallMaterial : mat);
   room.add(roomMesh);
 }
 function dig() {
@@ -584,6 +613,7 @@ function dig() {
     if (abs(sin(yaw)) > abs(cos(yaw))) b = 0;
     else a = 0;
     let key = [i + a, j + b].join();
+    if (inside.portal && key==="0,1") return say("Entrance · Walk out to daylight");
     if (inside.cells.has(key)) return say("Walk forward to the next rock face");
     if (inside.cells.size >= 120) return say("Mine limit reached");
     const level =
@@ -634,6 +664,13 @@ function roomFrame(dt) {
     if (abs(u) < 1.17 || abs(roomZ + 9) < 1.17) roomX = u;
     if (abs(roomX) < 1.17 || abs(v + 9) < 1.17) roomZ = v;
   } else if (inside.mine) {
+    if (inside.portal && abs(u)<.9 && v>.94 && roomZ<=.96 && v>roomZ) {
+      const o=inside,heading=yaw,tilt=pitch,held=keys;
+      leave();
+      yaw=heading; pitch=tilt;keys=held;
+      exitMouth(o,true);
+      return;
+    }
     let open = true;
     for (let a of [-0.54, 0.54])
       for (let b of [-0.54, 0.54])
@@ -658,6 +695,8 @@ function roomFrame(dt) {
     roomX = u;
     roomZ = v;
   }
+  mineDay.intensity=inside.portal?2+16*sunLevel.value:0;
+  torch.intensity=inside.mine?6.5+.23*sin(t*9):14;
   torch.color.set(inside.cave ? 0x65eaff : 0xffbf73);
 
   const level = inside.mine ? mineFloor(roomX, roomZ) : 0;
@@ -732,25 +771,7 @@ function construct(kind) {
   if (builds.length >= 64) return say("Building limit reached");
   if (hut) drawHouse(u, deck(u, v), v, "Trail lodge", province(u, v));
   else if (mine) {
-    if (w > y + 0.8) {
-      box(u, w + 0.87, v, 1.65, 2.1, 0.18, 0x211c22);
-      for (const s of [-1, 1])
-        box(u + s * 0.91, w + 0.77, v, 0.2, 2.75, 0.34, 0x795139);
-      box(u, w + 2.01, v, 2.17, 0.23, 0.42, 0x71442b);
-      for (let n = 0; n < pos.length; n += 3) {
-        const dx = pos[n] - u,
-          dz = pos[n + 2] - v;
-        pos[n] = u + dx * cos(yaw) + (dz + 1.23) * sin(yaw);
-        pos[n + 2] = v - dx * sin(yaw) + (dz + 1.23) * cos(yaw);
-        pos[n + 1] += y - w;
-      }
-    } else {
-      box(u, w + 0.035, v, 1.8, 0.07, 1.8, 0x251d1d);
-      for (let j of [-1, 1]) {
-        box(u + j * 0.88, w - 0.31, v, 0.17, 0.49, 2, 0x7f502d);
-        box(u, w - 0.31, v + j * 0.88, 2, 0.49, 0.17, 0x7f502d);
-      }
-    }
+    mouthFrame();
   } else {
     for (let i = 0; i < 10; i++)
       round(
@@ -771,7 +792,7 @@ function construct(kind) {
   scene.add(m);
   let o = {
     x: u,
-    y: mine && w > y + 0.8 ? y : w,
+    y: mine ? w+.03 : w,
     z: v,
     r: hut ? 2.74 : 0.72,
     name: hut ? "Trail lodge" : mine ? "Mine" : "Firepit",
@@ -783,6 +804,7 @@ function construct(kind) {
     cells: mine ? new Set(["0,0"]) : null,
     m,
   };
+  if(mine) registerMouth(o);
   builds.push(o);
   bag.Timber -= cost;
   journal();
@@ -903,6 +925,8 @@ function burn(dt) {
 }
 function talk(o) {
   if (o.hostile > t) return say("They refuse to speak.");
+  if(o.cafe)return civic.talk(o);
+  if(o.lotus)return lotusCity.talk(o);
   const relation = remember(o);
   if (bag.Herbs && !transactions.has(o.id) && !(o.offer > t)) {
     o.offer = t + 7;
@@ -1057,6 +1081,9 @@ function board() {
   }
   const boat = nearbySkiff();
   if (!boat) return say("Swim alongside a skiff to board");
+  takeSkiff(boat);
+}
+function takeSkiff(boat) {
   const crew = visitors.find((n) => n.group === boat);
   if (crew) {
     crew.moored = true;

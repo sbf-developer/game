@@ -65,12 +65,22 @@ function noise(x, z, s) {
 const gridX = new Float64Array(65536).fill(NaN),
   gridZ = new Float64Array(65536),
   gridY = new Float64Array(65536);
+function railReserve(u,v) {
+  return u>=15 && u<=394 && abs(v-16)<=
+    (abs(u-46)<29||abs(u-196)<29||abs(u-362)<29?16:9);
+}
+function railGrade(u,v,h) {
+  if(u<6||u>404||v< -8||v>40)return h;
+  const station=Math.min(abs(u-46),abs(u-196),abs(u-362));
+  const edge=min(max(abs(v-16)-6,16-u,u-392),max(abs(v-16)-16,station-26));
+  return mix(10,h,smooth(min(1,max(0,edge/8,(2-v)/6))));
+}
 function height(x, z) {
   const slot = ((x >> 1) & 255) + (((z >> 1) & 255) << 8);
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  return (gridY[slot] = sculpt(x, z, sampleHeight(x, z)));
+  return (gridY[slot] = civic.level(x,z,valleyLevel(x,z,railGrade(x,z,sculpt(x, z, sampleHeight(x, z))))));
 }
 function sampleHeight(x, z) {
   let coast =
@@ -215,6 +225,34 @@ function chunk(a, b) {
       }
     }
   const terrainVertices = pos.length / 3;
+  let actors = [];
+  if(civic.site(X+16,Z+16)){
+    const o=civic.build(a,b,add);
+    const land=mesh([landscape,mat,civic.glass]),end=land.geometry.attributes.position.count;
+    land.geometry.addGroup(0,terrainVertices,0);
+    land.geometry.addGroup(terrainVertices,(o?.glassStart??end)-terrainVertices,1);
+    if(o)land.geometry.addGroup(o.glassStart,end-o.glassStart,2);
+    finishGround(land.geometry,terrainVertices);windWeights(land,objects);
+    for(const obj of objects)obj.land=land;
+    land.castShadow=land.receiveShadow=true;scene.add(land);
+    civic.populate(o,spawn,actors);
+    chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:end});
+    return;
+  }
+  if(lianzhou(X,Z)){
+    const hall=lotusCity.district(a,b,add);
+    const land=mesh([landscape,lotusCity.material()]);
+    land.geometry.addGroup(0,terrainVertices,0);
+    land.geometry.addGroup(terrainVertices,land.geometry.attributes.position.count-terrainVertices,1);
+    finishGround(land.geometry,terrainVertices);
+    windWeights(land,objects);
+    for(const o of objects)o.land=land;
+    land.castShadow=land.receiveShadow=true;
+    scene.add(land);
+    lotusCity.populate(hall,spawn,actors);
+    chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:land.geometry.attributes.position.count});
+    return;
+  }
   let capital = (a === 0 && b === -1) || hash(a + 137, b) < 0.042;
   let k = province(X + 16, Z + 16);
   const rural = !capital && hash(a + 194, b - 70) < 0.076;
@@ -244,7 +282,7 @@ function chunk(a, b) {
         z = Z + v,
         y = ground(x, z);
       if (
-        y < 0.84 ||
+        railReserve(x,z) || y < 0.84 ||
         y > 23 ||
         abs(ground(x, z + 3) - y) > 2.5 ||
         abs(ground(x - 2, z) - ground(x + 2, z)) > 2.65
@@ -292,14 +330,20 @@ function chunk(a, b) {
         deck: floorY,
       });
     }
-    if (capital && objects.length && ground(X + 16, Z + 25) > 0) {
+    if (capital && objects.length && !railReserve(X+16,Z+25) && ground(X + 16, Z + 25) > 0) {
       stall(X + 16, ground(X + 16, Z + 25), Z + 25, k);
       add("Market", X + 16, Z + 25, 1.52);
     }
   }
-  if (rural) orchard(X, Z, objects, add, k);
+  if (rural && !(b===0&&a>=0&&a<=12)) orchard(X, Z, objects, add, k);
+  if(a===2&&b===0){
+    orchard(68,-19,objects,add,k);
+    const h=deck(91,5);
+    drawHouse(91,h,5,"Farmstead",k);
+    Object.assign(add("Farmstead",91,5,2.74),{open:true,door:true,region:k,deck:h});
+  }
   const clan =
-    !objects.length && hash(a + 197, b + 315) < 0.109 && tribalSite(X, Z, add);
+    !(b===0&&a>=0&&a<=12) && !objects.length && hash(a + 197, b + 315) < 0.109 && tribalSite(X, Z, add);
   if (clan) objects.at(-1).clan = true;
   const full = objects.length > 0;
   let [du, dv] = basin(X + 7, Z + 16);
@@ -317,8 +361,9 @@ function chunk(a, b) {
       y = ground(x, z),
       h = 4 + rand() * 5;
     if (
-      y < 0.65 ||
+      railReserve(x,z) || y < 0.65 ||
       hypot(x + 12, z - 10) < 4 ||
+      (abs(x+1)<7 && abs(z-34)<15) ||
       objects.some((o) =>
         o.hall
           ? abs(o.x - x) < o.hall.width + 1 &&
@@ -389,7 +434,7 @@ function chunk(a, b) {
         v = Z + 10 + i * 8,
         w = ground(u, v);
       if (
-        w < 0.9 ||
+        railReserve(u,v) || w < 0.9 ||
         w > 16 ||
         objects.some((o) => hypot(u - o.x, v - o.z) < 2.5)
       )
@@ -411,7 +456,7 @@ function chunk(a, b) {
       Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
-  if (capital || (a === -1 && b === 0) || hash(a + 59, b - 26) < 0.04)
+  if (!(b===0&&a>=0&&a<=12) && (capital || (a === -1 && b === 0) || hash(a + 59, b - 26) < 0.04))
     addSpire(X, Z, objects, add);
   const detailStart = pos.length / 3;
   const meadow = [];
@@ -424,6 +469,7 @@ function chunk(a, b) {
       objects.some((o) => o.door && hypot(x - o.x, z - o.z) < o.r + 0.4)
     )
       continue;
+    if (railReserve(x,z)) continue;
     if (y < -2 && i % 19 === 0) reef(x, y, z, i);
     if (y < -1.7 && i % 5 === 0) {
       for (let j = 0; j < 4; j++)
@@ -464,8 +510,9 @@ function chunk(a, b) {
   }
   land.castShadow = land.receiveShadow = true;
   scene.add(land);
-  let actors = [];
+
   function spawn(name, x, z, style) {
+    if(ground(x,z)>habitatLimit(name)||name==="Butterfly"&&province(x,z)===2)return;
     let body =
       name === "Horse"
         ? horse(
@@ -476,8 +523,8 @@ function chunk(a, b) {
         : name === "Wayfarer"
           ? villager(style || 1 + floor(hash(floor(x * 2), floor(z)) * 4))
           : creature(name);
-    if (["Horse", "Stag", "Wolf", "Tiger", ...uplandGame].includes(name)) {
-      const overlaps = () =>
+    if (["Horse", "Stag", "Wolf", "Tiger","Bear","Snow tiger", ...uplandGame].includes(name)) {
+      const overlaps = () => railReserve(x,z) ||
         objects.some(
           (p) =>
             p.door &&
@@ -589,6 +636,7 @@ function chunk(a, b) {
       }
     }
   }
+  if(a===-1&&b===1)spawn("Bear",-17,39);
   if (a === -1 && b === 0) spawn("Stag", -9, 3);
   for (let i = 0; i < 4; i++) {
     let x = X + rand() * 32,
@@ -599,13 +647,14 @@ function chunk(a, b) {
       spawn(
         i > 1
           ? "Butterfly"
+          : ground(x,z)>23 ? (hash(a+17,b)<.26?"Snow tiger":"Alpine ibex")
           : k === 3
             ? "Dune oryx"
             : k === 1 && ground(x, z) > 7
               ? "Alpine ibex"
               : k === 2
                 ? "Wolf"
-                : noise(x + 341, z, 60) > 0.67
+                : hash(a+14,b)<.18?"Bear": noise(x + 341, z, 60) > 0.67
                   ? "Tiger"
                   : rand() < 0.5
                     ? "Stag"

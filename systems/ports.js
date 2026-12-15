@@ -101,7 +101,7 @@ function crewSail(dt) {
     !glide &&
     !falling &&
     !swim &&
-    !balloonRide &&
+    !balloonRide && !passageDeck &&
     shipFloor(x, z) > 0 &&
     y >= 1.53 &&
     y < 7.1;
@@ -186,6 +186,8 @@ function aerostat(u, v, height, color) {
 }
 aerostat(-8, 7, 0, 0xa52832);
 aerostat(-40, 12, 32, 0x236377);
+aerostat(218,-20,22,0x276455);
+aerostat(350,39,12,0xa56629);
 function basketNear() {
   if (
     mounted ||
@@ -276,29 +278,34 @@ function fleetFrame(dt, local) {
       dz = -6 * (f * cos(yaw) + s * sin(yaw));
       lift = 5 * (+!!keys.Space - !!keys.KeyC);
     } else if (t > b.wait) {
-      const a = (b.phase * PI) / 2;
-      const du = b.u + (b.phase ? 32 * cos(a) - 22 : 0) - p.x,
-        dv = b.v + (b.phase ? 31 * sin(a) : 0) - p.z;
+      if(b.phase&&!b.destination){
+        b.legs??=2+floor(Math.random()*4);
+        b.destination=skyLeg(p.x,p.z,44);
+        b.cruise=51+Math.random()*37;
+      }
+      const du=(b.phase?b.destination.x:b.u)-p.x,
+        dv=(b.phase?b.destination.z:b.v)-p.z;
       const distance = hypot(du, dv);
       if (distance < 1.6 && b.phase === 0) {
+        dx=du;dz=dv;
         lift = -2;
         if (p.y <= max(0, ground(p.x, p.z)) + 0.1) {
-          b.wait = t + 34;
+          b.wait = t + 19+Math.random()*28; b.destination=null;b.legs=null;
           b.phase = 1;
           b.vy = 0;
           lift = 0;
         }
       } else {
-        lift = max(-3, min(4, 36 + 4 * sin(t * 0.17) - p.y));
+        lift = max(-3, min(4, (b.cruise||57) + 4 * sin(t * 0.17) - p.y));
         if (p.y > 23) {
           dx = du * min(0.56, 4 / distance);
           dz = dv * min(0.56, 4 / distance);
         }
-        if (distance < 1.6 && p.y > 23) b.phase = (b.phase + 1) % 4;
+        if (b.phase && distance < 1.6 && p.y > 23) {b.destination=null;if(--b.legs<=0){b.phase=0;b.legs=null;}}
       }
     } else b.vx = b.vz = b.vy = 0;
     const flightWeight = min(1, max(0, (p.y - max(0, ground(p.x, p.z))) / 4));
-    const drift = windPower.value * flightWeight;
+    const drift = windPower.value * flightWeight*(b.manual?1:.53);
     const pressure = sin(t * 1.29 - p.x * 0.132 - p.z * 0.065);
     if (b.manual || b.phase !== 0) {
       dx += drift * (0.49 + 0.32 * pressure);
@@ -331,7 +338,7 @@ function fleetFrame(dt, local) {
           c.objects.reduce((m, o) => (o.door ? max(m, roof(o, a, d)) : m), top),
         -Infinity,
       );
-    if (base < p.y + 0.24 && ceiling(u, v) <= p.y) {
+    if (!lianzhou(u,v) && province(u,v)<=1 && base < p.y + 0.24 && ceiling(u, v) <= p.y) {
       p.x = u;
       p.z = v;
     }

@@ -183,6 +183,7 @@ function societyFrame(dt) {
     } else
       actor.rotation.y =
         (watch ? PI : (side * PI) / 2) + 0.16 * sin(t * 0.71 + i);
+    actor.userData.realm=owner;
     actor.material = moving ? unit.walk : restingCloth(owner);
     actor.visible = p.y > 0.1 && !animalWall(p.x, p.z);
     banner.rotation.y = 0.23 * sin(t * 3 + i) * windPower.value;
