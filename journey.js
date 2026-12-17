@@ -160,34 +160,6 @@ function outfit(style, player = false) {
       0x183744 + i * 0x030605,
       12,
     );
-  for (let s of [-1, 1]) {
-    ring(
-      s * 0.164,
-      1.315,
-      0.096,
-      0.043,
-      0.19,
-      0.028,
-      0xa65031,
-      8,
-      1,
-      0.054 * s,
-      0.35,
-    );
-    ring(
-      s * 0.216,
-      1.48,
-      0.426,
-      0.031,
-      0.083,
-      0.012,
-      0xebbf75,
-      8,
-      1,
-      0.021 * s,
-      0.103,
-    );
-  }
   for (let j = 0; j < 12; j++) {
     const a = (tau * j) / 12;
     round(
@@ -402,7 +374,7 @@ const resilience = {
 const remains = new Map();
 function wound(o, damage) {
   if (!o || o.gone || o.down) return;
-  if(o.name==="Wayfarer")company.alarm(o,o.home||o.pub);
+  if(o.name==="Wayfarer"){company.alarm(o,o.home||o.pub);o.recoilUntil=t+.32;o.pushAngle=Math.atan2(o.x-x,o.z-z);}
   const tie = ties.get(o.id);
   if (tie) {
     tie.trust = -2;

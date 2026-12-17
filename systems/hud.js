@@ -122,7 +122,7 @@ function hudFrame() {
   belt.hidden =
     !local || (glide && realm === "home") || (sailing && realm === "home");
   if (belt.hidden) return;
-  const state = [realm, tool, pickSlot, pickEquipped, ...owned].join();
+  const state = [realm, bladeAlt,gunAlt,tool, pickSlot, pickEquipped, ...owned].join();
   if (belt.dataset.state === state) return;
   belt.dataset.state = state;
   belt.innerHTML =
@@ -132,7 +132,7 @@ function hudFrame() {
           ? '<button title="Pickaxe" data-slot="'+i+'" class="'+(pickEquipped?"chosen":"")+'">'+pickGlyph+'<kbd>'+(i+1)+'</kbd></button>'
           : owned[i]
           ? '<button title="' +
-            label +
+            (i===4&&bladeAlt?"Knife":i===6&&gunAlt?"Revolver":label) +
             '" data-slot="' +
             i +
             '" class="' +

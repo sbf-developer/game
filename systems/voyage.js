@@ -226,6 +226,7 @@ function shipFloor(u, v) {
     : -Infinity;
 }
 function shipWall(u, v) {
+  if(battery.wall(u,v))return true;
   if (y > 4.06 || hypot(u - brig.position.x, v - brig.position.z) > 10)
     return false;
   const [a, b] = deckPoint(u, v);
@@ -240,6 +241,7 @@ function shipWall(u, v) {
   );
 }
 function deckAction(run) {
+  const gun=battery.action(run);if(gun)return gun;
   if (hypot(x - brig.position.x, z - brig.position.z) > 11) return "";
   const [a, b] = deckPoint();
   if (helm.active) {

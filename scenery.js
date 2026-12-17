@@ -181,7 +181,7 @@ doorFinish.onBeforeCompile = (s) => {
  `,
     );
 };
-const landscape = mat.clone();
+const landscape = new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89});
 const brushPoint = {value:new T.Vector4(0,0,0,-10)};
 landscape.onBeforeCompile = (s) => {
   s.uniforms.brushPoint = brushPoint;
@@ -463,12 +463,12 @@ function maple(x, y, z, h, c) {
       w = h * (0.55 + i * 0.047);
     ring(x, y + h * 0.32, z, 0.125, w - h * 0.32, 0.042, 0x62402c, 5, 1, u, v);
     round(
-      x + u,
-      y + w,
-      z + v,
-      h * 0.214,
-      h * 0.195,
-      h * 0.224,
+      x + u * .68,
+      y + w - h*.064,
+      z + v * .68,
+      h * 0.108,
+      h * 0.105,
+      h * 0.112,
       c + i * 0x020401,
       6,
     );
@@ -477,9 +477,9 @@ function maple(x, y, z, h, c) {
         dx = sin(angle),
         dz = cos(angle);
       const leaf = (radius, height, side) => [
-        x + u * 1.58 + h * (dx * radius + dz * side),
+        x + u * 1.14 + h * (dx * radius + dz * side),
         y + w + h * height,
-        z + v * 1.58 + h * (dz * radius - dx * side),
+        z + v * 1.14 + h * (dz * radius - dx * side),
       ];
       tri(
         leaf(0.094, 0.014, -0.051),
@@ -488,15 +488,6 @@ function maple(x, y, z, h, c) {
         c + i * 0x020401 + 0x101607,
       );
     }
-    oval(
-      x + u * 1.6,
-      y + w - 0.04 * h,
-      z + v * 1.6,
-      h * 0.135,
-      h * 0.12,
-      h * 0.15,
-      c + i * 0x020401 + 0x091004,
-    );
   }
 }
 function makeAnimal(name) {
@@ -850,7 +841,8 @@ function rigCanvas(m, kind) {
     if (kind === "brig" && v > 4.4) {
       const billow = (z < -2 ? -3.83 : 1.27) - z;
       if (billow > 0.01 && billow < 1.17) weight[i] = billow;
-    } else if (kind === "silk")
+    } else if(kind==="escort"&&v>2&&v<6.86)weight[i]=max(0,min(1.15,-z));
+    else if (kind === "silk")
       weight[i] = max(0, sin(((v - 4.5) * PI) / 8.15)) * 0.36;
     else if (kind === "skiff" && v > 1.2)
       weight[i] = max(0, abs(u) - 0.09) * 0.59;

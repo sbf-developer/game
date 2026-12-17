@@ -251,7 +251,7 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 ### Fieldwork and mining
 
 - **H** pauses the simulation and releases the cursor to scroll the guide. Close it with **H**, **Esc** or the close button.
-- At the practice crate, use **1–6** or **E** to select a watermelon, tin, bottle, pot, apple or bullseye. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
+- At the practice crate, use **1–7** or **E** to select a watermelon, tin, bottle, pot, apple, bullseye or oak crate. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
 - **I → Pickaxe** opens the shortcut chooser. Press 2–7 or click a slot. Equip the original item from your pack to reclaim its key. Slot 1 stays available for the journal. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
 - Each gallery uses one elevation per horizontal tile. Extend it in several directions and aim upward to break through at dry, open ground. Each doorway keeps its own map position and direction. There is no fixed tile or entrance count. Large excavations take more time to rebuild. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
 - **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.
@@ -293,8 +293,30 @@ Press **G** while gliding to fold the wing. Select a weapon, hold right-click to
 
 ### Snowcrest Pass
 
-Find Snowcrest Hotel at **208 E, 200 N**. The cable cars stop near **190 E, 208 N**, and the rack railway departs from **231 E, 208 N**. Press **E** beside a stopped car to board and again at the platform to leave. Both routes climb to **336 N**. Face south for the marked run.
+Find Snowcrest Hotel at the summit at **208 E, 343 N**. The cable cars stop near **190 E, 208 N**, and the rack railway departs from **231 E, 208 N**. Press **E** beside a stopped car to board and again at the platform to leave. Both routes climb to **336 N**. Face south for the marked run.
 
 Use **I → Skis** or **I → Snowboard** on high snow. Select the same equipment again to stow it. **W** pushes off, **S** brakes, and **A/D** carve. Jump with **Space** and hold **W/S** to flip or **A/D** to spin. Use **V** to watch the landing in third person.
 
 Gliding onto the crown of a hot-air balloon lets you walk on the fabric. Jump with **Space** or redeploy with **G**. Side impacts deflect you and the canopy depresses underfoot.
+
+### City districts and farms
+
+Alder Crown occupies four adjoining districts. Walk north from the railway station through the western station gate at 16 E, 3 N for the keep. Follow the street beside the cathedral to the fountain court at 18 E, 44 N. The eastern gate serves the memorial garden. The north road runs to the grain fields at 48 E, 80 N.
+
+Skeld follows the railway, with its keep at 208 E, 17 N, the conservatory in the middle and workshops to the east. Take the east gate at 285 E, 20 N for the farmstead. Both cities store grain inside the walls, with harvestable fields outside. Smaller settlements still grow crops beside homes.
+
+### Graphics and physical interactions
+
+Open index.html locally and press **Q** to cycle quality. Balanced uses scanned surfaces, filtered shadows and HDR environment lighting on terrain and architecture. High adds temporal smoothing, depth-based ambient shadows, mist, shaft lighting, focus blur, camera blur and screen-space reflections. Reflections can disappear at screen edges. High needs WebGL 2 and floating-point color targets. Economy skips scan shading and postprocessing. All modes include the [local asset bundle](assets/SOURCES.md).
+
+Loose props within 36 metres use Rapier at 60 physics steps per second. Try throwing an oak crate at a tin, breaking a crate or standing near one end of a floating log. Rain reduces grip. Prepared soil changes terrain height until planted or displaced by newer planting sites. The game keeps up to 30 active plots per session.
+
+Player-built parts now stop nearby loose objects using their visible triangles. Try throwing a tin through a doorway or a bottle at a wall. Hard impacts in any direction can break fragile props. Crates float and tip according to which corners are underwater. Heavy loads reduce acceleration and jump height. Throws inherit your movement.
+
+### Hands, weapons and travel
+
+Press **V** for first person. Use **I** and select Knife or Revolver to change the weapon on **5** or **7**. Select Sword or Crown rifle in the pack to change back. These alternatives share ownership with their respective base item. The revolver carries six rounds and keeps its ammunition separate. Right-click to aim and press **R** to reload. Bow release follows the draw animation.
+
+At Crown Central, Skeld Vale and Eastmere the glazed roof supports landings. A shot or two close strikes break an individual pane. Snowcrest gondolas carry skiers uphill. Board at a stop with **E**, land on a moving cabin from above or jump clear with **Space**.
+
+The brig starts at **36 W, 32 N**. Walk to one of four deck guns and press **E** to fire. Each fires outward from its side with a four-second reload. Turn the ship at the helm to change the firing line. The guns can damage patrolling fleet ships, even in peacetime.

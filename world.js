@@ -4,6 +4,7 @@ const T = THREE,
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(69, 1, 0.08, 900),
   renderer = new T.WebGLRenderer({ antialias: true });
+renderer.toneMapping=T.ACESFilmicToneMapping;
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
 scene.fog = new T.FogExp2(0xffe6c6, 0.0062);
@@ -66,6 +67,7 @@ const gridX = new Float64Array(65536).fill(NaN),
   gridZ = new Float64Array(65536),
   gridY = new Float64Array(65536);
 function railReserve(u,v) {
+  if(u>=206&&u<=248&&v>=0&&v<=5)return true;
   return u>=15 && u<=394 && abs(v-16)<=
     (abs(u-46)<29||abs(u-196)<29||abs(u-362)<29?16:9);
 }
@@ -75,13 +77,37 @@ function railGrade(u,v,h) {
   const edge=min(max(abs(v-16)-6,16-u,u-392),max(abs(v-16)-16,station-26));
   return mix(10,h,smooth(min(1,max(0,edge/8,(2-v)/6))));
 }
+// Soil cuts share the two-metre lattice used for walking, rendering and Rapier.
+const soilCuts=new Map();
+function tillSoil(u,v,sign){
+  const a=floor(u/2)*2,b=floor(v/2)*2;
+  for(let i=a;i<=a+2;i+=2)for(let j=b;j<=b+2;j+=2){
+    const key=i+","+j,depth=(soilCuts.get(key)||0)+sign*.18*max(0,1-hypot(u-i,v-j)/2.5);
+    if(depth<.00001)soilCuts.delete(key);else soilCuts.set(key,depth);
+    gridX[((i>>1)&255)+(((j>>1)&255)<<8)]=NaN;
+  }
+  for(const c of chunks.values()){
+    if(abs(c.a*size+16-u)>21||abs(c.b*size+16-v)>21)continue;
+    const g=c.land.geometry,p=g.attributes.position,count=6*(size/2)**2;
+    for(let i=0;i<count;i++){
+      const X=p.getX(i),Z=p.getZ(i);
+      if(abs(X-u)<=2&&abs(Z-v)<=2)p.setY(i,height(X,Z));
+    }
+    finishGround(g,count);
+    p.needsUpdate=g.attributes.normal.needsUpdate=true;
+    dynamics.invalidate(c);
+  }
+  for(const o of holes)o.m.position.y=ground(o.u,o.v)-o.base;
+  renderer.shadowMap.needsUpdate=true;
+}
 function height(x, z) {
   const slot = ((x >> 1) & 255) + (((z >> 1) & 255) << 8);
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
   const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z))))));
-  return (gridY[slot]=typeof kingdoms==="undefined"?h:forts.grade(x,z,kingdoms.level(x,z,h)));
+  const base=typeof kingdoms==="undefined"?h:forts.grade(x,z,kingdoms.level(x,z,h));
+  return gridY[slot]=soilCuts.size?base-min(.24,soilCuts.get(x+","+z)||0):base;
 }
 function sampleHeight(x, z) {
   let coast =
@@ -228,14 +254,14 @@ function chunk(a, b) {
   const terrainVertices = pos.length / 3;
   let actors = [];
   if(alpineChunk(X,Z,add)){
-    const land=mesh([landscape,mat]),end=land.geometry.attributes.position.count;
+    const land=mesh([landscape,finish.architecture]),end=land.geometry.attributes.position.count;
     land.geometry.addGroup(0,terrainVertices,0);
     land.geometry.addGroup(terrainVertices,end-terrainVertices,1);
     finishGround(land.geometry,terrainVertices);windWeights(land,objects);
     for(const obj of objects)obj.land=land;
     land.castShadow=land.receiveShadow=true;scene.add(land);
-    if(X===192&&Z===-224){
-      spawn("Wayfarer",206,-203,2);
+    if(X===192&&Z===-352){
+      spawn("Wayfarer",206,-346,2);
       Object.assign(actors.at(-1),{role:"Innkeeper",region:1,pub:objects.find(o=>o.hall)});
     }
     chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:end});
@@ -244,7 +270,7 @@ function chunk(a, b) {
   const quarter=kingdoms.site(X+16,Z+16);
   if(quarter){
     const buildings=kingdoms.build(quarter,add);
-    const land=mesh([landscape,mat]),end=land.geometry.attributes.position.count;
+    const land=mesh([landscape,finish.architecture]),end=land.geometry.attributes.position.count;
     land.geometry.addGroup(0,terrainVertices,0);
     land.geometry.addGroup(terrainVertices,end-terrainVertices,1);
     finishGround(land.geometry,terrainVertices);windWeights(land,objects);
@@ -256,7 +282,7 @@ function chunk(a, b) {
   }
   if(civic.site(X+16,Z+16)){
     const o=civic.build(a,b,add);
-    const land=mesh([landscape,mat,civic.glass]),end=land.geometry.attributes.position.count;
+    const land=mesh([landscape,finish.architecture,civic.glass]),end=land.geometry.attributes.position.count;
     land.geometry.addGroup(0,terrainVertices,0);
     land.geometry.addGroup(terrainVertices,(o?.glassStart??end)-terrainVertices,1);
     if(o)land.geometry.addGroup(o.glassStart,end-o.glassStart,2);
@@ -281,10 +307,13 @@ function chunk(a, b) {
     chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:land.geometry.attributes.position.count});
     return;
   }
-  let capital = (a === 0 && b === -1) || hash(a + 137, b) < 0.042;
+  const ward=forts.district(X+16,Z+16);
+  const estates=(a===1&&b===-3)||(a===9&&b===-1);
+  const planned=ward||estates;
+  let capital=ward ? b===-1 : !estates&&hash(a+137,b)<.042;
   let k = province(X + 16, Z + 16);
-  const rural = !capital && hash(a + 194, b - 70) < 0.076;
-  if (capital || rand() < 0.085 || rural) {
+  const rural = !planned && !capital && hash(a + 194, b - 70) < 0.076;
+  if (planned || capital || rand() < 0.085 || rural) {
     let sites = capital
       ? [
           [16, 15, 1],
@@ -305,12 +334,17 @@ function chunk(a, b) {
         [6, 12],
         [24, 11],
       ];
-    for (let [u, v, keep] of sites) {
+    if(ward)sites=a===0&&b===-1?
+      [[16,15,1],[8,17,0,"Hearth inn"],[26,18,0,"Star archive"],[24,6,0,"Dawn cathedral"],[8,25,0,"Guild armoury"]]:
+      a===0?[[9,11,0,"Royal library"],[22,10,0,"Cloth market"],[27,10,0,"Weaver’s cottage"],[8,19,0,"Crown stables"],[26,19,0,"Guild residence"]]:
+      [[16,15,1],[8,9,0,"Royal library"],[25,10,0,"Hill monastery"],[7,22,0,"Crown stables"],[25,23,0,"Guild armoury"]];
+    if(estates)sites=a===1?[[7,9,0,"Farmstead"],[24,8,0,"Granary"]]:[[22,7,0,"Farmstead"],[23,23,0,"Granary"]];
+    for (let [u, v, keep,plannedName] of sites) {
       let x = X + u,
         z = Z + v,
         y = ground(x, z);
       if (
-        railReserve(x,z) || y < 0.84 ||
+        (!planned && railReserve(x,z)) || y < 0.84 ||
         y > 23 ||
         abs(ground(x, z + 3) - y) > 2.5 ||
         abs(ground(x - 2, z) - ground(x + 2, z)) > 2.65
@@ -341,6 +375,7 @@ function chunk(a, b) {
           : hash(x, z) < 0.51
             ? "Hill monastery"
             : name;
+      if(plannedName)name=plannedName;
       const hall = hallPlan(name),
         floorY = hall ? hallDeck(x, z, hall) : deck(x, z);
       const masonryStart = pos.length;
@@ -358,11 +393,13 @@ function chunk(a, b) {
         deck: floorY,
       });
     }
-    if (capital && objects.length && !railReserve(X+16,Z+25) && ground(X + 16, Z + 25) > 0) {
+    if (!planned && capital && objects.length && !railReserve(X+16,Z+25) && ground(X + 16, Z + 25) > 0) {
       stall(X + 16, ground(X + 16, Z + 25), Z + 25, k);
       add("Market", X + 16, Z + 25, 1.52);
     }
   }
+  if(ward){forts.build(add,X+16,Z+16);townSquare(add,X,Z,k);}
+  if(estates)outerFarm(add,X,Z,k);
   if (rural && !(b===0&&a>=0&&a<=12)) orchard(X, Z, objects, add, k);
   if(a===2&&b===0){
     orchard(68,-19,objects,add,k);
@@ -375,7 +412,7 @@ function chunk(a, b) {
   if (clan) objects.at(-1).clan = true;
   const full = objects.length > 0;
   let [du, dv] = basin(X + 7, Z + 16);
-  if (du === 7 && dv === 16) {
+  if (!planned && du === 7 && dv === 16) {
     let u = X + 7,
       v = Z + 16,
       w = ground(u, v);
@@ -383,7 +420,7 @@ function chunk(a, b) {
     add("Tide grotto", u, v, 1.96);
     Object.assign(objects.at(-1), { door: true, cave: true });
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; !planned && i < 26; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32,
       y = ground(x, z),
@@ -484,11 +521,11 @@ function chunk(a, b) {
       Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
-  if (!(b===0&&a>=0&&a<=12) && (capital || (a === -1 && b === 0) || hash(a + 59, b - 26) < 0.04))
+  if (!planned && !(b===0&&a>=0&&a<=12) && (capital || (a === -1 && b === 0) || hash(a + 59, b - 26) < 0.04))
     addSpire(X, Z, objects, add);
   const detailStart = pos.length / 3;
   const meadow = [];
-  for (let i = 0; i < 380; i++) {
+  for (let i = 0; !planned && i < 380; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32,
       y = ground(x, z);
@@ -529,7 +566,11 @@ function chunk(a, b) {
       Object.assign(objects.at(-1), { begin, end: pos.length });
     }
   }
-  const land = mesh(landscape);
+  const land = mesh(planned?[landscape,finish.architecture]:landscape);
+  if(planned){
+    land.geometry.addGroup(0,terrainVertices,0);
+    land.geometry.addGroup(terrainVertices,land.geometry.attributes.position.count-terrainVertices,1);
+  }
   finishGround(land.geometry, terrainVertices);
   windWeights(land, objects);
   for (let o of objects) {
@@ -605,7 +646,7 @@ function chunk(a, b) {
         npc,
         sacred(o.name)
           ? "Monk"
-          : rural
+          : rural||estates
             ? "Farmer"
             : o.keep
               ? "Princess"
@@ -668,7 +709,7 @@ function chunk(a, b) {
   }
   if(a===-1&&b===1)spawn("Bear",-17,39);
   if (a === -1 && b === 0) spawn("Stag", -9, 3);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; !ward && i < 4; i++) {
     let x = X + rand() * 32,
       z = Z + rand() * 32;
     if (i === 0)
@@ -704,7 +745,7 @@ function chunk(a, b) {
       v = Z + hash(b * 23 + i, a) * 32;
     if (ground(u, v) < -2.2) spawn(oceanLife[i % 3], u, v);
   }
-  if (du === 7 && dv === 16) {
+  if (!planned && du === 7 && dv === 16) {
     spawn("Manta ray", 6 + X, Z + 6);
     spawn("Sea turtle", X + 3, Z + 4);
     spawn("Sunfin shoal", X + 9, Z + 3);
@@ -765,7 +806,7 @@ function creature(name) {
 }
 sun.castShadow = true;
 scene.add(sun.target);
-renderer.shadowMap.type = T.PCFShadowMap;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 sun.shadow.mapSize.set(1536, 1536);
 Object.assign(sun.shadow.camera, {
@@ -814,8 +855,8 @@ function passHeight(x,z,h){
 function alpineChunk(X,Z,add){
   const u=X+16,v=Z+16;
   if(u<160||u>256||v< -352||v> -192)return false;
-  if(u===208&&v===-208){
-    const hall=hallPlan("Hearth inn"),z=-200,h=hallDeck(u,z,hall);
+  if(u===208&&v===-336){
+    const hall=hallPlan("Hearth inn"),z=-343,h=hallDeck(u,z,hall);
     const start=pos.length;
     buildHall(u,h,z,hall);
     const timber=0x613826;

@@ -184,13 +184,17 @@ function propAction() {
     heldProp = null;
     scene.attach(m);
     m.position.set(x, y + 1.48, z);
+    m.userData.justThrown = true;
     m.userData.speed = cam
       .getWorldDirection(new T.Vector3())
-      .multiplyScalar(11);
-    m.userData.speed.y += 3;
+      .multiplyScalar(min(11,23/Math.sqrt(propMass[m.userData.i]??.86)));
+    m.userData.speed.x+=travelX;
+    m.userData.speed.z+=travelZ;
+    m.userData.speed.y+=vy+3;
   } else {
     heldProp = closestProp();
     if (!heldProp) return;
+    dynamics.release(heldProp);
     delete heldProp.userData.speed;
     heldProp.rotation.set(0, 0, 0);
     carryPose();

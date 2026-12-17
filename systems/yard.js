@@ -8,10 +8,22 @@ const yard = {
   hits: 0,
   punch: 0,
 };
-const yardKinds = ["Watermelon", "Tin", "Bottle", "Pot", "Apple", "Bullseye"];
-const sampleSizes = [0.31, 0.2, 0.29, 0.21, 0.15, 0.29];
+const yardKinds = ["Watermelon", "Tin", "Bottle", "Pot", "Apple", "Bullseye", "Oak crate"];
+const sampleSizes = [0.31, 0.2, 0.29, 0.21, 0.15, 0.29, .43];
 function sampleMesh(i) {
   const r = sampleSizes[i];
+  if(i===6){
+    for(let j=0;j<6;j++)box(0,-.418+j*.139,0,.81,.132,.81,j%2?0xa4764b:0x94613c);
+    for(const s of [-1,1]){
+      for(const j of [-1,1]){
+        box(j*.33,-.43,s*.416,.089,.86,.036,0x51331f);
+        box(s*.414,-.43,j*.33,.039,.86,.091,0x51331f);
+        for(const h of [-.35,.35])round(j*.33,h,s*.435,.019,.019,.011,0xb79861,6);
+      }
+      ring(-.32,-.32,s*.421,.062,.64,.062,0x765034,4,1,.64);
+    }
+    const m=mesh(finish.architecture);m.userData={i,r,hits:0,crate:true};return m;
+  }
   if (i === 0 || i === 4) {
     round(0, 0, 0, r, r, r, i ? 0xc43924 : 0x468644, 12);
     if (!i)
@@ -271,6 +283,7 @@ function rangeKey(k) {
     yard.props.push(m);
   } else if (k === "KeyY") m = nearestSample();
   if (!m) return false;
+  dynamics.release(m);
   heldProp = m;
   m.userData.speed = null;
   m.rotation.set(0, 0, 0);
@@ -295,7 +308,7 @@ function rangeHint() {
   if (heldProp || glide || falling || mounted || swim || sailing || balloonRide)
     return;
   if (atSupply())
-    return yardKinds[yard.index] + " · 1–6 Select · E Cycle · Y Take";
+    return yardKinds[yard.index] + " · 1–7 Select · E Cycle · Y Take";
   const m = nearestSample();
   if (m) return "Y Lift · " + yardKinds[m.userData.i];
   if (abs(x + 2) < 4 && z > 1 && z < 8 && yard.hits)
@@ -307,6 +320,12 @@ function sampleImpact(m, dir, slot) {
   const d = m.userData,
     i = d.i,
     p = m.position;
+  if(d.crate){
+    const force=slot===0?1.4:slot>=5?3.5:2.6;
+    d.speed=dir.clone().normalize().multiplyScalar(force);d.speed.y+=.62;
+    if((d.hits+=slot===3?2:1)>=4)dynamics.fracture(m);
+    return;
+  }
   const force =
     slot === 0 ? 2 : slot === 5 ? 4 : slot === 3 ? 5 : slot === 4 ? 4.5 : 6;
   const tone = [185, 1320, 1850, 740, 240, 350][i];
@@ -343,7 +362,12 @@ function sampleImpact(m, dir, slot) {
   remove(m);
 }
 // Relative mass and restitution in yardKinds order. Light tins yield to heavy fruit.
-const propMass=[4,.16,.48,1.3,.19,2.4], bounce=[.18,.54,.24,.14,.31,.16];
+const propMass=[4,.16,.48,1.3,.19,2.4,24], bounce=[.18,.54,.24,.14,.31,.16,.12];
+// Relative acceleration under load for a 76 kg traveller.
+function carryFactor(){
+  const load=carried?91:heldProp?(propMass[heldProp.userData.i]??.86):0;
+  return 76/(76+load);
+}
 function exchangeImpulse(m,n,normal,depth){
   const a=m.userData,b=n.userData;
   const share=propMass[b.i]/(propMass[a.i]+propMass[b.i]);
@@ -585,7 +609,7 @@ function yardMotion(dt) {
   ])
     recoverPassenger(m);
   fist.visible = false;
-  yardStep(dt);
+  if(dynamics.active)dynamics.update(dt);else yardStep(dt);
   if (yard.punch > t) {
     const amount = sin(((yard.punch - t) * PI) / 0.34);
     limbs[3].rotation.x += 1.36 * amount;

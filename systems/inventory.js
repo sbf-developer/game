@@ -21,7 +21,7 @@ const emblems = [
   '<circle cx="32" cy="32" r="20" fill="#284459"/><path d="M32 4V60M4 32H60"/><circle cx="32" cy="32" r="5" fill="#98dff9"/>',
   '<path d="M10 55L50 12" stroke="#cf9957" stroke-width="7"/><path d="M13 8Q46 18 55 50L13 8M23 41L13 8M23 41L55 50" stroke-width="3"/>',
 ];
-const itemTitle = (i) => (i < 4 ? goods[i] : tools[i - 4]);
+const itemTitle = (i) => (i < 4 ? goods[i] : i===8&&bladeAlt?"Knife":i===10&&gunAlt?"Revolver":tools[i - 4]);
 const heldCount = (i) => (i < 4 ? bag[goods[i]] : Number(owned[i - 4]));
 const icon = (i) =>
   '<svg aria-hidden="true" viewBox="0 0 64 64" stroke="#ffe2ad" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
@@ -120,6 +120,7 @@ function drawPack() {
     button("KeyI", "Close ×") +
     '</header><main><div class="items">' +
     tiles +
+    (!shop&&realm==="home"?[4,6].map(k=>owned[k]?'<button data-variant="'+k+'">'+icon(k+4)+'<span>'+(k===4?(bladeAlt?'Sword':'Knife'):(gunAlt?'Crown rifle':'Revolver'))+'</span><em>Swap '+(k+1)+'</em></button>':"").join(""):"") +
     (realm==="home"?["Skis","Snowboard"].map((kind,j)=>
       '<button data-winter="'+kind+'"><svg viewBox="0 0 64 64" fill="'+(j?"#309fae":"#d95635")+'" stroke="#ffe0a6" stroke-width="2" transform="rotate(32)">'+
       (j?'<rect x="22" y="3" width="20" height="58" rx="10"/><path d="M22 18L42 23M22 42L42 47"/>':'<rect x="19" y="3" width="8" height="58" rx="4"/><rect x="36" y="3" width="8" height="58" rx="4"/>')+
@@ -171,6 +172,7 @@ function drawPack() {
 satchel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if(button.dataset.variant){const k=+button.dataset.variant;return variant(k,k===4?!bladeAlt:!gunAlt);}
   if(button.dataset.winter)return alps.wear(button.dataset.winter);
   if (button.dataset.pick) {
     choosingPick=true;drawPack();

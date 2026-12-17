@@ -59,9 +59,10 @@ const alps=(()=>{
     }
     if(!train)box(0,3.65,0,.32,.16,.77,iron);
     g.add(mesh());
+    if(train){
     const passenger=villager(train?2:3);
     passenger.material=restingCloth(1);passenger.position.set(-.76,.24,.21);passenger.rotation.y=-1.52;
-    g.add(passenger);
+    g.add(passenger);}
     group.add(g);cars.push({g,train,reverse,d:0});
   }
   function cable(d){
@@ -138,21 +139,52 @@ const alps=(()=>{
       const d=c.d=128*(up!==c.reverse?smooth(f):1-smooth(f));
       const u=c.train?sx(d):c.reverse?193.5:190,v=sz(d);
       c.stopped=phase%30<6;
+      c.speed=dt>0&&dt<.2?max(-8,min(8,(v-c.g.position.z)/dt)):0;
       c.g.position.set(u,c.train?track(d)+.21:cable(d)-3.72,v);
       c.g.rotation.set(c.train?Math.atan2(track(d+1)-track(d-1),2):0,
         c.train?-Math.atan2(sx(d+1)-sx(d-1),2):0,c.train?0:.026*sin(clock*1.8),"YXZ");
     }
+    // Three staggered parties share two cabins, one uphill departure every 30 s.
     for(const {g,person,i,board} of guests){
-      const f=(clock*(.062+i*.001)+i/9)%1,d=126-123*f,a=9*f+i*2;
-      const u=201+i%3*7+2.5*sin(a),v=sz(d);
-      g.position.set(u,ground(u,v)+.07,v);
-      g.rotation.set(-.31,PI+.19*cos(a),.21*sin(a),"YXZ");
-      person.rotation.x=board?.06:.51+.09*cos(a*2);
-      person.position.y=.14+.015*sin(a)**2;
-      person.rotation.z=.12*sin(a);
-      if(abs(sin(a))>.87&&hypot(x-u,z-v)<29&&dt>0&&Math.random()<dt*12)
-        strokeEffects.burst(u,g.position.y,v-.5,0xf6fdff,2,true);
+      const team=floor(i/3),lane=i%3,cycle=clock+team*30;
+      const phase=cycle%90,car=cars.find(c=>!c.train&&c.d>=0&&c.reverse===!!((floor(cycle/90)*3-team)&1));
+      const seat=lane*.78-.78,start=199+lane*5;
+      const end=201+lane*5,waiting=195+lane*.65;
+      let u,v,h,angle=0,tilt=0,turn=0;
+      const seatAt=()=>car.g.localToWorld(new Vec(-.47,.28,seat));
+      const seated=phase>=4&&phase<31;
+      if(phase<4||phase<36&&phase>=31){
+        const top=phase>=31,p=seatAt(),f=smooth(top?(phase-31)/5:1-phase/4);
+        u=mix(p.x,top?start:waiting,f);v=mix(p.z,top?-335:-209-lane*.52,f);
+        h=mix(p.y,ground(u,v)+.08,f);angle=top?-PI/2:PI/2;
+      }else if(seated){
+        const p=seatAt();u=p.x;v=p.z;h=p.y;angle=-PI/2;
+      }else if(phase<62+i*.32){
+        const f=(phase-36)/(26+i*.32),a=15*f+i*2;
+        u=mix(start,end,f)+2.35*sin(a)*sin(PI*f);v=mix(-335,-211,f);
+        angle=PI+.26*cos(a);turn=.21*sin(a)*sin(PI*f);tilt=-.31*sin(PI*f);
+        h=ground(u,v)+.07;
+        if(abs(turn)>.15&&hypot(x-u,z-v)<29&&Math.random()<dt*12)strokeEffects.burst(u,h,v-.5,0xf6fdff,2,true);
+      }else{
+        const f=smooth(min(1,(phase-62-i*.32)/12));
+        u=mix(end,waiting,f);v=mix(-211,-209-lane*.52,f);h=ground(u,v)+.08;angle=PI/2;
+      }
+      g.position.set(u,h,v);g.rotation.set(tilt,angle,turn,"YXZ");
+      person.rotation.x=seated?.12:board?.06:-tilt;person.rotation.y=board&&!seated?1.39:0;
+      person.position.y=.12+.018*abs(sin(clock*7))*abs(turn)*5;
+      g.children[1].visible=!seated;
     }
+  }
+  function catchLift(oy){
+    if(!group?.visible||ride||y>oy)return false;
+    for(const c of cars){
+      if(c.train)continue;
+      const p=c.g.worldToLocal(new Vec(x,y,z));
+      if(abs(p.x)<1.32&&abs(p.z)<1.63&&p.y<=2.4&&p.y+oy-y>=2.31){
+        touchdown(y+2.4-p.y);ride=c;c.top=true;return true;
+      }
+    }
+    return false;
   }
   function stop(){
     kit=null;tail=null;air=false;spin=flip=lean=0;deck?.removeFromParent();
@@ -174,10 +206,16 @@ const alps=(()=>{
   }
   function key(k){
     if(ride){
+      if(!ride.train&&k==="Space"){
+        const c=ride;c.top=false;ride=null;
+        const sign=sin(yaw)>0?-1:1;
+        x=c.g.position.x+sign*1.52;
+        freeDrop(0,4.7);driftX=sign*2.7;driftZ=c.speed||0;return true;
+      }
       if(k==="KeyE"){
         if(!ride.stopped)return say("Wait for the platform"),true;
         x=ride.train?228:196;z=sz(ride.d);y=ground(x,z);
-        yaw=ride.d>64?PI:0;ride=null;vy=0;return true;
+        yaw=ride.d>64?PI:0;ride.top=false;ride=null;vy=0;return true;
       }
       return !["KeyV","Escape","KeyJ"].includes(k);
     }
@@ -194,7 +232,7 @@ const alps=(()=>{
   }
   function transport(){
     if(!ride)return false;
-    const p=ride.g.localToWorld(new Vec(.21,.24,0));
+    const p=ride.g.localToWorld(new Vec(.21,ride.top?2.4:.24,0));
     x=p.x;y=p.y;z=p.z;return true;
   }
   function velocity(dt,f,s){
@@ -247,7 +285,7 @@ const alps=(()=>{
       strokeEffects.burst(x-sin(yaw+PI)*.5,y+.09,z-cos(yaw+PI)*.5,0xe2f3ff,5,true);
   }
   function hud(){
-    if(ride)hint.textContent=(ride.train?"Rack railway":"Gondola")+(ride.stopped?" · E Step off":" · In transit");
+    if(ride)hint.textContent=(ride.train?"Rack railway":"Gondola · Space Jump")+(ride.stopped?" · E Step off":" · In transit");
     else if(nearest())hint.textContent=nearest().train?"E · Ride rack railway":"E · Ride gondola";
     else if(kit)hint.textContent=kit+" · "+Math.round(hypot(travelX,travelZ)*3.6)+" km/h · "+(air?"W/S Flip · A/D Spin":"S Brake · A/D Carve · Space Jump");
     else if(abs(x-208)<39&&abs(z+208)<14)hint.textContent="Snowcrest · Lift 190 E · Rail 231 E · I Winter gear";
@@ -255,5 +293,5 @@ const alps=(()=>{
   function wall(u,v){
     return group?.visible&&supports.some(([a,b])=>hypot(a-u,b-v)<.51);
   }
-  return {frame,key,transport,velocity,pose,wear,hud,wall,land,stop,get kit(){return kit;},get air(){return air;},get ride(){return ride;}};
+  return {catchLift,guests,cars,frame,key,transport,velocity,pose,wear,hud,wall,land,stop,get kit(){return kit;},get air(){return air;},get ride(){return ride;}};
 })();

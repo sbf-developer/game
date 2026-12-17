@@ -923,7 +923,7 @@ function burn(dt) {
       );
       p.scale.setScalar(scale * (0.46 + l) * min(1, (1 - l) * 5));
     });
-    if (!f.spread && o.h && f.age > 5 && f.depth < 2) {
+    if (!f.spread && o.h && f.age > 5+weather.wet*3 && f.depth < 2) {
       f.spread = true;
       for (let c of chunks.values())
         for (let n of c.objects) {
@@ -935,7 +935,7 @@ function burn(dt) {
             d < 5 &&
             abs(n.y - o.y) < 2 &&
             province(n.x, n.z) !== 2 &&
-            hash(floor(n.x), floor(n.z)) < 0.46 + 0.08 * (n.x - o.x)
+            hash(floor(n.x), floor(n.z)) < (.46+.065*windPower.value*((n.x-o.x)*cos(t*.028)+(n.z-o.z)*sin(t*.028)))*(1-.91*weather.wet)
           )
             ignite(n, f.depth + 1);
         }

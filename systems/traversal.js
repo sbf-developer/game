@@ -96,7 +96,13 @@ function flySlice(dt, local) {
       gravityStep / (1 + (dt * 16 * abs(gravityStep)) / (terminal * terminal));
     y += vy * dt;
   }
-  if (catchCanvas(oy) || railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
+  if(battery.cloth(ox,oy,oz)){
+    x=ox;y=oy;z=oz;
+    if(glide)freeDrop(-1.6,-1);
+    else{driftX*=-.28;driftZ*=-.28;vy=min(0,vy);}
+    return;
+  }
+  if (alps.catchLift(oy) || catchCanvas(oy) || railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
   const impact = () => {
     if (wristLine.active) {
       x = ox;

@@ -356,8 +356,8 @@ const kingdoms=(()=>{
     const [id,u,v,h]=q,k=id===8?0:id,paint=id===8?0xa6332b:realms[k][2];
     const stone=k===3?0xc99c64:0x817976,oak=0x643a26,brass=0xe0b65c;
     const buildings=[];
-    for(const [name,dx,dz] of [["Smithy",-8,-8],["Crown granary",0,-8],["Builders’ lodge",8,-8],
-      ["Farmhouse",-8,1],["Bunkhouse",8,1],["Guild residence",8,7.85]]){
+    for(const [name,dx,dz] of [["Smithy",-8,-8],["Crown granary",id<2?-8:0,id<2?7.85:-8],["Builders’ lodge",8,-8],
+      [id<2?"Weaver’s cottage":"Farmhouse",-8,1],["Bunkhouse",8,1],["Guild residence",8,7.85]]){
       const x=u+dx,z=v+dz,y=deck(x,z);
       let o;
       if(id===8){
@@ -419,6 +419,12 @@ const kingdoms=(()=>{
       box(u,h+3.68,v+12.6,4.86,.24,1.22,paint);
     }
     box(u,h-.05,v+4,3.18,.083,18,0xb29b79);
+    if(id<2){
+      street(u,v-14,u,v-3,3);
+      street(u-10,v+4,u+10,v+4);
+      if(id===0)street(36,-51,58,-51);
+      return buildings;
+    }
     for(let i=0;i<6;i++){
       const a=u-11+i*1.27,b=v+8.41;
       box(a,h,b,1.17,.085,4.51,0x6a4830);

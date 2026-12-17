@@ -13,6 +13,23 @@ const performanceClips = [
   { length: 1.04, capacity: 3, refill: 2.2, tint: 0xd9eeff },
   { length: 0.58, capacity: 1, refill: 1.28, tint: 0xffdd9b },
 ];
+let bladeAlt=false,gunAlt=false;
+const regularBlade=performanceClips[4],regularRifle=performanceClips[6];
+const sidearm={length:.34,capacity:6,refill:2.08,tint:0xffbd63};
+let savedCylinder=6;
+function variant(slot,alt){
+  if(!owned[slot])return say("Recover your "+tools[slot]+" first");
+  resetGesture();focusView(false);
+  if(slot===4){
+    bladeAlt=alt;performanceClips[4]=alt?{length:.29}:regularBlade;
+  }else if(slot===6&&gunAlt!==alt){
+    gunAlt=alt;
+    [charges[6],savedCylinder]=[savedCylinder,charges[6]];
+    performanceClips[6]=alt?sidearm:regularRifle;
+  }
+  arms.fit(slot);pickEquipped=false;tool=slot;if(pickSlot===slot)pickSlot=null;
+  closePack();say(alt?(slot===4?"Knife":"Revolver"):tools[slot]);
+}
 const charges = performanceClips.map((c) => c?.capacity);
 const gesture = { slot: 0, age: 0, loading: false, pending: false };
 const motionMeter = document.createElement("div");

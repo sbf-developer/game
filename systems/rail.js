@@ -18,6 +18,34 @@ const railway = (() => {
     const m=new T.Mesh(new T.PlaneGeometry(5.5,.8),new T.MeshBasicMaterial({map}));
     m.position.set(u,h,v);m.rotation.y=side<0?PI:0;g.add(m);
   }
+  const roofs=[],panes=new Map();
+  const glazing=new T.MeshStandardMaterial({color:0x9fd2de,metalness:.18,roughness:.13,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
+  function vault(u,v){
+    const i=stops.findIndex(a=>abs(a-u)<24);
+    if(i<0||abs(v-16)>=10)return -Infinity;
+    const j=min(19,floor(Math.acos((v-16)/10)*20/PI));
+    const a=PI*j/20,b=PI*(j+1)/20;
+    const k=j*8+floor((u-stops[i]+24)/6);
+    if(roofs[i].userData.broken.has(k))return -Infinity;
+    const f=((v-16)/10-cos(a))/(cos(b)-cos(a));
+    return 17.2+5.6*mix(sin(a),sin(b),f);
+  }
+  function strikeGlass(ray,range,shot){
+    if(!stops.some(a=>abs(ray.origin.x-a)<24+range&&abs(ray.origin.z-16)<10+range))return false;
+    for(const roof of roofs)roof.updateWorldMatrix(true,false);
+    const hit=new T.Raycaster(ray.origin,ray.direction,0,range).intersectObjects(roofs,false)[0];
+    if(!hit)return false;
+    const m=hit.object,k=floor(hit.faceIndex/2),p=m.geometry.attributes.position;
+    const key=m.id+":"+k,n=(panes.get(key)||0)+(shot?2:1);
+    panes.set(key,n);
+    if(n>=2){
+      m.userData.broken.add(k);
+      p.array.fill(0,k*18,k*18+18);p.needsUpdate=true;
+      strokeEffects.burst(...hit.point.toArray(),0xaeeeff,24,true);
+      soundscape?.event(3200,470,.44,.2,0,.1,true);
+    }else soundscape?.event(1380,640,.14,.12);
+    return true;
+  }
   function station(i) {
     const g=new T.Group();g.position.set(stops[i],base,16);
     for(const s of sides) {
@@ -74,10 +102,12 @@ const railway = (() => {
     flush(g);
     for(let j=0;j<20;j++){
       const a=j*PI/20,b=(j+1)*PI/20;
-      const A=arc(-24,a,10),B=arc(-24,b,10),C=arc(24,a,10),D=arc(24,b,10);
-      tri(A,B,C,0xb3dfeb);tri(B,D,C,0xb3dfeb);
+      for(let u=-24;u<24;u+=6){
+        const A=arc(u,a,10),B=arc(u,b,10),C=arc(u+6,a,10),D=arc(u+6,b,10);
+        tri(A,B,C,0xb3dfeb);tri(B,D,C,0xb3dfeb);
+      }
     }
-    g.add(mesh(new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide})));
+    const glass=mesh(glazing);glass.userData.broken=new Set();g.add(glass);roofs.push(glass);
     scene.add(g);stations.push(g);
   }
   for(let u=16;u<392;u+=24){
@@ -333,6 +363,7 @@ const railway = (() => {
   }
 
   function surface(u,v){
+    const cap=vault(u,v);if(y>=cap-.28&&Number.isFinite(cap))return cap;
     const d=abs(v-16);
     if(stops.some(a=>abs(a-u)<25)&&d>=5&&d<13.8)
       return deck-.2*max(0,1+floor((d-11)/.4));
@@ -370,6 +401,7 @@ const railway = (() => {
     place();
   }
   function land(oy){
+    const cap=vault(x,z);if(y<=cap&&oy>=cap-.15&&oy>=y){touchdown(cap);return true;}
     if(ride||mounted||wyrm.riding||oy<roofY-.03||y>roofY)return false;
     const c=trains.find(q=>abs(x-q.g.position.x)<20&&x-q.g.position.x<14&&abs(z-q.g.position.z)<1.9);
     if(c){board(c,true);return true;}
@@ -447,5 +479,5 @@ const railway = (() => {
     }else if(near())hint.textContent="E Board · Space + forward to vault from platform edge";
     else if(hypot(x+12,z-10)<5&&t<24)hint.textContent="Crown Central · 58 m east · Gold squares on radar";
   }
-  return {people,release(){if(ride)ride.c.manual=false;ride=null;},frame,move,key,hud,wall,camera,surface,land,stops,trains,get aboard(){return ride;}};
+  return {vault,strikeGlass,people,release(){if(ride)ride.c.manual=false;ride=null;},frame,move,key,hud,wall,camera,surface,land,stops,trains,get aboard(){return ride;}};
 })();

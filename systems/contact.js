@@ -62,7 +62,7 @@ function skiffWall(u, v) {
 function movingCast() {
   const cast = [];
   function add(body, trip) {
-    if (!body.visible) return;
+    if (!body.visible||body.userData.defeated) return;
     const p = body.getWorldPosition(new Vec());
     cast.push({
       body,
@@ -89,7 +89,7 @@ function movingCast() {
   if (wyrm.model?.visible && !wyrm.riding) add(wyrm.model, null);
   return cast.concat(company.extra());
 }
-function guestImpact(o) {
+function guestImpact(o,damage=1) {
   const m = o.body;
   if (m === wyrm.model) {
     wyrm.grounded = false;
@@ -98,12 +98,32 @@ function guestImpact(o) {
     wyrm.cz = m.position.z + 22 * sin(wyrm.angle);
     return;
   }
-  m.userData.stunned = t + 1.6;
+  if(m.userData.defeated)return;
+  m.userData.stunned=t+.52;
+  if(m!==coach.draft){
+    m.userData.health=(m.userData.health??4)-damage;
+    if(m.userData.health<=0){
+      m.userData.defeated=true;
+      m.visible=false;
+      const fallen=m.clone();fallen.visible=true;fallen.userData.allegiance=undefined;
+      m.parent.add(fallen);fallenCrew.push({m,fallen,at:t});
+    }
+  }
   soundscape?.event(260, 97, 0.14, 0.26);
   if (o.trip?.air) {
     o.trip.crashing = true;
     o.trip.sink = 0;
     o.trip.group.children[1].visible = false;
+  }
+}
+const fallenCrew=[];
+function crewAftermath(){
+  for(let i=fallenCrew.length-1;i>=0;i--){
+    const {m,fallen,at}=fallenCrew[i],age=t-at;
+    m.visible=false;
+    const f=smooth(min(1,age/.59));
+    fallen.rotation.x=-f*1.52;fallen.position.y=m.position.y+.16*f;
+    if(age>24||!m.parent){fallen.removeFromParent();fallenCrew.splice(i,1);}
   }
 }
 function recoverPassenger(m) {
@@ -150,7 +170,7 @@ function sceneryImpact(o, amount) {
   } else soundscape?.event(420, 98, 0.12, 0.17, 0, 0, true);
 }
 function contactEvent(o, damage) {
-  if (o.guest) {company.provoke(o.body);return guestImpact(o);}
+  if (o.guest) {company.provoke(o.body);return guestImpact(o,damage);}
   if (o.h || !o.body) return sceneryImpact(o, 1);
   if (o.name === "Horse") {
     o.startled = t + 4;

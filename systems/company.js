@@ -25,10 +25,10 @@ const company=(()=>{
     if(count)say("Witnesses are coming to help");
   }
   function add(body,role,group,staff=null){
-    if(!body?.visible||!body.parent?.visible)return;
+    if(body?.userData.defeated||!body?.visible||!body.parent?.visible)return;
     const pos=body.getWorldPosition(new Vec());
     const d=hypot(pos.x-x,pos.y-y,pos.z-z);
-    if(d>22)return;
+    if(d>48)return;
     let o=profiles.get(body);
     if(!o){
       o={body,role,name:"Wayfarer",label:role,guest:true,staff,region:typeof group==="number"?group:province(pos.x,pos.z)};
@@ -108,7 +108,7 @@ const company=(()=>{
     const n=nearest();
     if(!n||n.d>2.42)return say("Face someone within reach");
     swing=t+.51;yard.punch=t+.34;provoke(n.body);
-    n.body.userData.stunned=t+.44;
+    guestImpact(n,1);
   }
   function hurt(){
     if(t<sanctuary)return;
@@ -133,6 +133,11 @@ const company=(()=>{
       return;
     }
     refresh();
+    for(const n of cast)if(!angry.has(n)&&n.d<2.6&&!n.staff&&!n.body.userData.job){
+      const p=n.body.parent.worldToLocal(new Vec(x,y,z)),b=n.body;
+      const delta=Math.atan2(b.position.x-p.x,b.position.z-p.z)-b.rotation.y;
+      b.rotation.y+=.12*Math.atan2(sin(delta),cos(delta));
+    }
     for(const o of angry){
       if(o.hostile<t||!cast.includes(o)){o.body.rotation.x=0;angry.delete(o);continue;}
       const p=o.body.parent.worldToLocal(new Vec(x,y,z));

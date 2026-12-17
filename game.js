@@ -180,7 +180,8 @@ function interact() {
 function use() {
   if (realm !== "home" || mounted || civic.reading || civic.sitting || wyrm.walking) return;
   if (!atlas.hidden||alps.ride||alps.kit) return;
-  if (inside?.keep||sailing||passageDeck||railway.aboard||balloonRide||helm.active)return company.strike();
+  if(inside?.keep)return company.strike();
+  if(sailing||passageDeck||railway.aboard||balloonRide||helm.active)return tool>=3?action():company.strike();
   if (heldProp) return propAction();
   if (sideWindow() && !broken.has(sideWindow())) return vault();
   if (design) return buildPart();
@@ -200,17 +201,24 @@ function use() {
     w = ground(u, v);
   if (w < 0.1) return say("Find dry soil");
   if (tool === 1) {
-    oval(u, w + 0.035, v, 0.65, 0.065, 0.6, 0x634331);
+    if(obstructed(u,v,w+.15)||holes.some(o=>hypot(u-o.u,v-o.v)<1.2))return say("Find a clear patch of soil");
+    if(holes.length>=30){
+      const old=holes.shift();
+      remove(old.m);tillSoil(old.u,old.v,-1);
+    }
+    tillSoil(u,v,1);
+    w=ground(u,v);
+    oval(u, w + 0.012, v, 0.65, 0.065, 0.6, 0x634331);
     let m = mesh();
     scene.add(m);
-    holes.push({ u, v, m });
-    if (holes.length > 30) remove(holes.shift().m);
+    holes.push({ u, v, m, base:w });
     say("Soil prepared　 ·　 Press 3 then click to plant");
   } else {
     let i = holes.findIndex((o) => hypot(u - o.u, v - o.v) < 1);
     if (i < 0) return say("Prepare soil with the spade first");
     let o = holes.splice(i, 1)[0];
     remove(o.m);
+    tillSoil(o.u,o.v,-1);
     maple(0, 0, 0, 4, 0xd66a7a);
     let m = mesh(landscape);
     windWeights(m, [
@@ -474,7 +482,7 @@ onkeydown = (e) => {
     else if (inside.mine && (k === "KeyR" || k === "KeyF")) dig();
     return;
   }
-  if (!heldProp && atSupply() && /^Digit[1-6]$/.test(k)) {
+  if (!heldProp && atSupply() && /^Digit[1-7]$/.test(k)) {
     yardPreview[yard.index].visible = false;
     yard.index = Number(k.at(-1)) - 1;
     yardPreview[yard.index].visible = true;
@@ -598,7 +606,7 @@ onkeydown = (e) => {
       z += 1.3 * cos(orbit);
     }
     climb = null;
-    vy = mounted ? 6.3 + min(1.7, abs(horseSpeed) * 0.12) : 6.9;
+    vy = mounted ? 6.3 + min(1.7, abs(horseSpeed) * 0.12) : 6.9*Math.sqrt(carryFactor());
   }
 };
 let travelX = 0,
@@ -655,6 +663,8 @@ function move(dt, local) {
             : 5) *
       dt) /
     (mounted ? 1 : max(1, hypot(f, s)));
+  const inertia=mounted?1:carryFactor();
+  if(!carried)speed*=Math.sqrt(inertia);
   // Exponential response keeps braking stable across physics substeps.
   const dx = s * cos(yaw) - f * sin(yaw),
     dz = -f * cos(yaw) - s * sin(yaw);
@@ -662,7 +672,7 @@ function move(dt, local) {
     ? 1
     : 1 -
       Math.exp(
-        -dt * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
+        -dt * inertia * (1-(swim?0:.32*weather.wet)) * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
       );
   const rate = dt > 0 ? speed / dt : 0;
   if(!alps.velocity(dt,f,s)){
@@ -831,7 +841,25 @@ function wildlife(c, dt) {
       animalFrame(o, c, dt);
       continue;
     }
-    if (wildlifeState(o, dt) || threat(o, dt)) continue;
+    if(wildlifeState(o,dt))continue;
+    if(o.name==="Wayfarer"){
+      const remaining=max(0,(o.recoilUntil||0)-t);
+      o.body.rotation.x=-.26*sin(PI*min(1,remaining/.32));
+      if(remaining>0){
+        const u=o.x+sin(o.pushAngle)*dt*remaining*6,v=o.z+cos(o.pushAngle)*dt*remaining*6;
+        if(!obstructed(u,v,o.y+.7)&&abs(ground(u,v)-o.y)<.22){
+          o.x=u;o.z=v;o.y=ground(u,v);o.body.position.set(u,o.y,v);
+        }
+        continue;
+      }
+      if(!(o.hostile>t)&&!o.guild&&!o.cafe&&hypot(x-o.x,y-o.y,z-o.z)<2.1){
+        o.body.material=restingCloth(o.loyalty??o.region);
+        const a=Math.atan2(o.x-x,o.z-z)-o.body.rotation.y;
+        o.body.rotation.y+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-dt*7));
+        continue;
+      }
+    }
+    if(threat(o,dt))continue;
     if(o.guild){kingdoms.routine(o,dt);continue;}
     if(o.cafe){civic.routine(o,dt);continue;}
     if (o.lotus) {lotusCity.routine(o,dt);continue;}
@@ -989,6 +1017,7 @@ function frame(now) {
     neighbourhood = local;
     railway.frame(dt);
     alps.frame(dt);
+    battery.frame(dt);crewAftermath();
     fleetFrame(dt, local);
     fabricFrame(dt);
     for (const c of liners) serviceRoute(c,dt);
@@ -1001,7 +1030,7 @@ function frame(now) {
     }
     doorFrame(local, dt);
     paneFrame(local);
-    propsFrame(dt);
+    if(!dynamics.active)propsFrame(dt);
     coachFrame(dt);
     survey();
   }
@@ -1254,8 +1283,14 @@ function frame(now) {
   if(shelter?.name==="Crown granary")hint.textContent="Y Give provisions · "+states[shelter.kingdom].stock[0]+" stored · J Census";
   if (ascend) flightHUD();
   updateLight();
+  finish.update();
   previewMines();
-  renderer.render(scene, cam);
+  if(active&&(!hero.visible||aiming)&&!inside&&!heldProp&&!carried&&!climb&&!glide&&!swim&&!sailing&&!helm.active&&!passageDeck&&!balloonRide&&!alps.kit&&!alps.ride){
+    if(tool&&owned[tool])gear[tool].visible=false;
+    if(pickEquipped)rockPick.visible=false;
+  }
+  filmPass.render();
+  arms.render(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

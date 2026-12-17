@@ -29,6 +29,25 @@ function soften(m) {
 // The face surface shares the body draw call. Store projection coordinates only
 // on the sculpt, so hair, ears and clothing cannot pick up the portrait.
 const complexions = [0xba7856, 0x71412e, 0xd39876, 0xa26548, 0xb97752];
+// Damped linked cloak panels, pinned at the shoulders. Share offsets with
+// every seam vertex, including duplicates at the embroidery UV boundaries.
+const hemNodes=Array.from({length:5},()=>new T.Vector2());
+const hemVelocity=hemNodes.map(()=>new T.Vector2());
+let hemTime=0;
+function updateMantle(dt,side,forward){
+  hemTime=min(.1,hemTime+dt);
+  const h=1/90;
+  while(hemTime>=h){
+    hemTime-=h;
+    for(let i=1;i<5;i++){
+      const v=hemVelocity[i],p=hemNodes[i],prev=hemNodes[i-1];
+      const drag=1-(weather.wet||0)*.32;
+      v.x+=h*(85*(prev.x-p.x)-13*v.x+drag*(-min(6,max(-6,side))*.86+windPower.value*sin(t*3-i*.35)));
+      v.y+=h*(85*(prev.y-p.y)-13*v.y+drag*min(4,abs(forward)*.42+max(0,-vy)*.32));
+      p.addScaledVector(v,h).clampLength(0,.27*i/4);
+    }
+  }
+}
 const clothSpeed = { value: 0 };
 let headPatch = null;
 const portraitTiles = [0, 2, 1, 3, 0];
@@ -86,6 +105,17 @@ function portrait(style, skin, hair) {
     round(s * 0.119, 1.535, -0.006, 0.009, 0.018, 0.009, skin - 0x251810, 8);
     if (feminine) ring(s * 0.113, 1.486, 0.001, 0.005, 0.028, 0.004, 0xe3aa50);
   }
+  // Eyes sit inside the relief sculpt. Lids shade the upper rim.
+  for(const s of [-1,1]){
+    round(s*.036,1.562,-.099,.022,.006,.008,0xe3c7a6,12);
+    round(s*.036,1.562,-.106,.006,.0056,.003,style===2?0x446050:0x49332b,10);
+    round(s*.036,1.562,-.109,.0038,.004,.0015,0x211c22,8);
+    round(s*.036-.002,1.565,-.11,.0015,.0015,.001,0xffffff,6);
+    round(s*.038,1.581,-.111,.025,.0036,.005,hair,10);
+    round(s*.009,1.512,-.142,.004,.002,.003,0x734837,8);
+  }
+  round(0,1.483,-.119,.026,.003,.004,0x914f45,12);
+  round(0,1.479,-.119,.022,.003,.004,0xad6a56,12);
   // Swept locks taper down from the crown to an asymmetric hairline.
   const locks = 32;
   for (let i = 0; i < locks; i++) {
@@ -97,11 +127,11 @@ function portrait(style, skin, hair) {
         0.133 -
         0.067 * front +
         (feminine ? 0.119 : 0) * max(0, -front) +
-        0.016 * hash(i, style);
-      const radius = (1 - 0.09 * abs(side)) * sin(min(1, r * 1.52) * 1.57);
+        0.004 * hash(i, style) + .008*sin(angle*3);
+      const radius = (1 - 0.018 * abs(side)) * sin(min(1, r * 1.52) * 1.57);
       return [
         sin(a) * 0.133 * radius + 0.016 * (1 - r),
-        1.714 - length * r + 0.016 * sin(r * PI) - 0.01 * abs(side),
+        1.714 - length * r + 0.016 * sin(r * PI) - 0.002 * abs(side),
         0.019 - 0.148 * radius * front + 0.028 * r * max(0, -front),
       ];
     };
@@ -212,6 +242,7 @@ function characterMaterial(base) {
     s.uniforms.portraits = { value: portraits };
     s.uniforms.grain = { value: grain };
     s.uniforms.breeze = time;
+    s.uniforms.hemNodes = {value:hemNodes};
     s.uniforms.clothSpeed = clothSpeed;
     s.uniforms.speakingFace = speakingFace;
     s.uniforms.tailWind = windPower;
@@ -219,11 +250,15 @@ function characterMaterial(base) {
     s.vertexShader =
       vary +
       windField +
-      "attribute vec3 portraitUV;uniform vec4 speakingFace;uniform float breeze,clothSpeed,tailWind;\n" +
+      "uniform vec2 hemNodes[5];attribute vec3 portraitUV;uniform vec4 speakingFace;uniform float breeze,clothSpeed,tailWind;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
  complexion=portraitUV;localPoint=position;
+ if(position.z<-.087&&position.z>-.117&&abs(position.y-1.562)<.009&&abs(position.x)<.064){
+   float blink=smoothstep(.975,.999,cos(breeze*1.52+modelMatrix[3].x*.72+1.23));
+   transformed.y=mix(transformed.y,1.562,.91*blink);
+ }
  if(speakingFace.w>0. && portraitUV.z>0. && distance(modelMatrix[3].xyz,speakingFace.xyz)<.035){
    float jaw=(1.-smoothstep(1.465,1.485,position.y))*(1.-smoothstep(.028,.086,abs(position.x)));
    transformed.y-=jaw*.018*speakingFace.w;
@@ -237,7 +272,12 @@ function characterMaterial(base) {
    vec3 drift=vec3(gust.x,0.,gust.y);
    transformed.x+=hem*tailWind*dot(modelMatrix[0].xyz,drift)*.63;
    transformed.z+=hem*tailWind*abs(dot(modelMatrix[2].xyz,drift))*.54;
-   float pull=hem*clothSpeed;
+   float row=clamp((1.344-position.y)*4.45,0.,3.999);
+   int n=int(row);
+   vec2 panel=mix(hemNodes[n],hemNodes[n+1],fract(row));
+   transformed.xz+=panel;
+   transformed.y+=dot(panel,panel)*.62;
+   float pull=hem*clothSpeed*.68;
    transformed.z+=pull*(.34+.055*sin(position.y*9.+breeze*10.));
    transformed.y+=pull*(.148+.054*sin(breeze*9.+position.x*5.));
  }
@@ -264,8 +304,7 @@ function characterMaterial(base) {
    diffuseColor.rgb*=leather?.39+weave*1.76:.59+weave*2.52;
  }
  if(complexion.z>.0){
- vec3 skinTone=texture2D(portraits,complexion.xy).rgb;
- diffuseColor.rgb=mix(diffuseColor.rgb,pow(skinTone,vec3(2.12)),complexion.z);
+ diffuseColor.rgb*=vec3(1.,.96,.935);
  }
  `,
         )

@@ -9,6 +9,7 @@ let third = false,
   flight = 0,
   orbit = 0;
 function erase(o) {
+  dynamics.invalidate(o);
   if (o.planted) {
     if (o.gone) return;
     o.gone = true;
@@ -130,6 +131,7 @@ for (let k = 1; k < 6; k++) {
 }
 function drop() {
   if (!tool || !owned[tool] || climb || glide || swim) return;
+  arms.fit(tool);
   let m = gear[tool],
     u = x - 1.42 * sin(yaw),
     v = z - 1.42 * cos(yaw);
@@ -173,6 +175,7 @@ function cameraView(local, dt = 0.016) {
   const speed = hypot(forwardPace, sidePace);
   const run = smooth(min(1, max(0, (speed - 4.3) / 4.3)));
   strideClock += dt * (climb || swim ? 7.3 : strideRate(speed));
+  updateMantle(dt,sidePace,forwardPace);
   clothSpeed.value = mix(
     clothSpeed.value,
     glide
@@ -368,6 +371,7 @@ function cameraView(local, dt = 0.016) {
     if (!m.visible) continue;
     if (aiming) hero.visible = false;
     if (third && hero.visible) {
+      arms.fit(k);
       limbs[3].children[0].add(m);
       m.position.set(0, -0.293, 0);
       m.rotation.set(-1.3, 0, 0);
@@ -467,7 +471,7 @@ function resolveAction() {
           !raptors.includes(o.name) &&
           !pelagic.includes(o.name)
         )
-          p.y += o.name === "Stag" ? 1 : 0.71;
+          p.y += o.name === "Wayfarer" ? max(.42,min(1.47,ray.origin.y+ray.direction.y*p.clone().sub(ray.origin).dot(ray.direction)-p.y)) : o.name === "Stag" ? 1 : 0.71;
         let range = p.distanceTo(cam.position);
         if (
           range < best &&
@@ -487,7 +491,7 @@ function resolveAction() {
           point = p;
         }
       } else if (
-        d < 3 &&
+        d < (tool===4&&bladeAlt?1.64:3) &&
         (!falling || hypot(d,(o.body?.position.y ?? o.y)-y)<3) &&
         abs((o.body && !o.guest ? o.body.position.y : o.y) - y) < 2.6 &&
         -(dx * sin(yaw) + dz * cos(yaw)) > 0.32 * d &&
@@ -504,6 +508,7 @@ function resolveAction() {
       ? min(best, 46)
       : cam.position.distanceTo(new Vec(x, y + 1.4, z)) + 2.6,
   );
+  if(railway.strikeGlass(ray,min(best,solid?ray.origin.distanceTo(solid.point):Infinity,tool>=5?46:2.55),tool>=5))return;
   if (solid) {
     if (tool >= 5) {
       point = solid.point;
@@ -534,7 +539,7 @@ function resolveAction() {
       hit,
       tint: m.material.color.getHex(),
       slot: tool,
-      damage: tool === 5 ? 2 : 3,
+      damage: tool === 5 || tool===6&&gunAlt ? 2 : 3,
       left: origin.distanceTo(point),
     });
     return;
@@ -561,7 +566,7 @@ function animateItems(dt) {
   advanceGesture(dt);
   strokeEffects.frame(dt);
   for (let [i, b] of [...bolts].entries()) {
-    let step = min(b.left, (i < previous ? dt : releaseTime) * 48);
+    let step = min(b.left, (i < previous ? dt : releaseTime) * (b.slot===5?48:128));
     b.left -= step;
     b.m.position.addScaledVector(b.dir, step);
     let p = b.m.position;

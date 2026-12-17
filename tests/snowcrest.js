@@ -2,7 +2,7 @@
  const check=(c,m)=>{if(!c)throw Error(m)};
  x=190;z=-208;y=ground(x,z);
  for(let a=5;a<=7;a++)for(let b=-11;b<=-7;b++)chunk(a,b);
- check(chunks.get("6,-7").objects.some(o=>o.name==="Snowcrest Hotel"),"hotel");
+ check(chunks.get("6,-11").objects.some(o=>o.name==="Snowcrest Hotel"),"hotel");
  alps.frame(.1);check(alps.key("KeyE")&&alps.ride,"lift");
  alps.frame(30);alps.transport();
  check(y>75&&z===-336,"summit "+[x,y,z]);alps.key("KeyE");

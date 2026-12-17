@@ -23,7 +23,7 @@ function escort(id, large) {
       for (let j = 0; j < (id === 2 ? 6 : 1); j++)
         box(0, 6.6 - j * 0.68, -0.1, 4.11, 0.1, 0.18, cloth);
     }
-    const g = mesh();
+    const g = rigCanvas(mesh(),"escort");
     g.userData.escort = true;
     g.userData.allegiance = id;
     g.scale.setScalar(large ? 1.74 : 1.04);

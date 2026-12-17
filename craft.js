@@ -37,6 +37,7 @@ function closestLog() {
   );
 }
 function carry(m) {
+  dynamics.release(m);
   logs.splice(logs.indexOf(m), 1);
   carried = m;
   tool = 0;
@@ -46,8 +47,9 @@ function setDown() {
   if (!carried) return;
   let u = x - 1.3 * sin(yaw),
     v = z - 1.3 * cos(yaw);
-  if (ground(u, v) < 0.2) return say("Set down on land");
-  carried.position.set(u, ground(u, v) + 0.21, v);
+  if(!dynamics.active&&ground(u,v)<.2)return say("Set down on land");
+  carried.position.set(u,max(ground(u,v)+.21,waterLevel(u,v)+.27,y+.22),v);
+  carried.userData.speed=new Vec(travelX*.56,0,travelZ*.56);
   carried.rotation.set(PI / 2, yaw, 0, "YXZ");
   logs.push(carried);
   carried = null;
@@ -392,7 +394,7 @@ function deck(u, v) {
 }
 function walkSurface(u, v, local) {
   let h = ground(u, v);
-  h = max(h, railway.surface(u,v), wharf(u, v), benchTop(u, v));
+  h = max(h,dynamics.surface(u,v), railway.surface(u,v), wharf(u, v), benchTop(u, v));
   const deckY = max(shipFloor(u, v),escortDeck(u,v));
   if (y >= deckY - 0.25) h = max(h, deckY);
   for (let c of local)
