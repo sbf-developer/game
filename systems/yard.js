@@ -342,6 +342,21 @@ function sampleImpact(m, dir, slot) {
   yard.props.splice(idx, 1);
   remove(m);
 }
+// Relative mass and restitution in yardKinds order. Light tins yield to heavy fruit.
+const propMass=[4,.16,.48,1.3,.19,2.4], bounce=[.18,.54,.24,.14,.31,.16];
+function exchangeImpulse(m,n,normal,depth){
+  const a=m.userData,b=n.userData;
+  const share=propMass[b.i]/(propMass[a.i]+propMass[b.i]);
+  const other=b.speed??new Vec();
+  const approach=other.clone().sub(a.speed).dot(normal);
+  // Correct even separating overlaps without injecting extra kinetic energy.
+  m.position.addScaledVector(normal,depth*share);
+  n.position.addScaledVector(normal,-depth*(1-share));
+  if(approach<=0)return;
+  const impulse=approach*(1+min(bounce[a.i],bounce[b.i]));
+  a.speed.addScaledVector(normal,impulse*share);
+  b.speed=other.addScaledVector(normal,-impulse*(1-share));
+}
 function yardStep(dt) {
   for (const m of [...yard.props]) {
     const d = m.userData,
@@ -367,13 +382,7 @@ function yardStep(dt) {
           dist = delta.length();
         if (!dist || dist >= d.r + n.userData.r) continue;
         delta.divideScalar(dist);
-        const nv = n.userData.speed ?? new Vec();
-        const impulse = nv.clone().sub(v).dot(delta) * 0.71;
-        if (impulse > 0) {
-          v.addScaledVector(delta, impulse);
-          n.userData.speed = nv.addScaledVector(delta, -impulse);
-          p.addScaledVector(delta, d.r + n.userData.r - dist);
-        }
+        exchangeImpulse(m,n,delta,d.r+n.userData.r-dist);
       }
       if (p.y < floorY + d.r) {
         p.y = floorY + d.r;
@@ -383,8 +392,8 @@ function yardStep(dt) {
         }
         if (-v.y > 1.3)
           soundscape?.event(d.i === 1 ? 940 : 160, 110, 0.12, 0.08);
-        v.multiplyScalar(0.63);
-        v.y *= -0.59;
+        v.x *= .63;v.z *= .63;
+        v.y *= -bounce[d.i];
         if (v.length() < 0.6) {
           d.speed = null;
           m.rotation.z = d.i === 1 ? PI / 2 : 0;

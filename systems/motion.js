@@ -32,7 +32,7 @@ function readyPose() {
     !glide &&
     !swim &&
     !climb &&
-    !falling &&
+    (!falling || tool >= 3) &&
     !carried &&
     !heldProp &&
     owned[tool]
@@ -366,9 +366,12 @@ function gearMotion() {
     support = limbs[1];
   main.rotation.x =
     0.84 + chop * 1.12 + 0.72 * slash - 0.64 * load + 0.34 * kick;
+  // Counter the dive pose at the shoulders while the legs keep trailing.
+  const correction=fallBlend*(1.24-.24*sin(pitch)+.91*diveBlend+pitch);
+  main.rotation.x += correction;
   main.rotation.z = 0.12 - 0.76 * slash + 0.24 * load;
   if (tool >= 5) {
-    support.rotation.x = 1.09 + 0.35 * load - 0.57 * draw;
+    support.rotation.x = correction + 1.09 + 0.35 * load - 0.57 * draw;
     support.rotation.z = -0.16 + 0.25 * load;
     support.children[0].rotation.x = 0.42 + draw * 1.29 + 0.48 * load;
   }

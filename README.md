@@ -252,7 +252,7 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 
 - **H** pauses the simulation and releases the cursor to scroll the guide. Close it with **H**, **Esc** or the close button.
 - At the practice crate, use **1–6** or **E** to select a watermelon, tin, bottle, pot, apple or bullseye. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
-- **I → Pickaxe** equips the tool. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
+- **I → Pickaxe** opens the shortcut chooser. Press 2–7 or click a slot. Equip the original item from your pack to reclaim its key. Slot 1 stays available for the journal. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
 - Each mine supports 120 connected tiles and one elevation per horizontal location. Levels are relative to the entrance. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
 - **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.
 
@@ -280,3 +280,13 @@ From west to east, the northern street has West Kiln, Pine Study, the Temple of 
 - The Aurelia and Nautilus serve Alder Crown. Kestrel starts at 246 E, 44 S and Petrel surfaces in Skeld waters near 184 E, 83 N. Four balloons share the sky. Each trip uses new waypoints. **E** on the bridge takes the helm or gives it back. **L** explicitly recalls the vessel. Warships patrol in peacetime and only exchange fire during a war.
 - Land a ridden dragon on dry ground, walk with **W/S**, turn with **A/D**, take off with **Space** or **G**, or dismount with **E**. **E** near the resting dragon takes flight again.
 - Look for a brown bear south of the starting meadow near 17 W, 39 S. Horses balk on steep climbs and above 25 world metres. Ibex and snow tigers inhabit the high ridges. Animal limits use the game’s compressed terrain heights.
+
+### Free-fall combat
+
+Press **G** while gliding to fold the wing. Select a weapon, hold right-click to aim and left-click to attack. The Starfall sniper uses the magnified scope. **R** reloads guns. **G** redeploys the wing and cancels an unfinished draw. Aiming does not slow the fall.
+
+### Physics and animation notes
+
+- The weapon pose offsets the falling shoulder angle while legs keep their dive animation. See [Epic's layered animation guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-layered-animations?application_version=4.27).
+- Free fall subdivides each frame into steps up to 1/120 second for obstacle and landing checks. This bounds integration time as described in [Fix Your Timestep](https://gafferongames.com/post/fix_your_timestep/).
+- Yard props use relative mass for normal impulses and material restitution for bounce. The values are gameplay tuning. See [Box2D simulation concepts](https://box2d.org/documentation/md_simulation.html). The game uses its own simple contact solver.

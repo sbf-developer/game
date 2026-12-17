@@ -143,6 +143,7 @@ function trade(i, buy) {
     shop.stock[i] -= count;
   } else {
     owned[k] = buy;
+    if(!buy && pickSlot===k){pickSlot=null;pickEquipped=false;}
     if (!buy) {
       gear[k].removeFromParent();
       if (tool === k) tool = 0;
@@ -151,6 +152,7 @@ function trade(i, buy) {
   return (buy ? "Bought " : "Sold ") + (supply ? goods[i] : tools[k]);
 }
 function packKey(k) {
+  if(choosingPick&&!satchel.hidden)return choosePickKey(k);
   if (satchel.hidden) {
     if (k !== "KeyI" || !atlas.hidden) return false;
     shop = merchant();
@@ -176,6 +178,8 @@ function packKey(k) {
     receipt = trade(selection, k === "KeyB") || "Find a merchant";
   else if (k === "Enter" && selection > 4 && owned[selection - 4]) {
     tool = selection - 4;
+    pickEquipped=false;
+    if(pickSlot===tool)pickSlot=null;
     closePack();
     return true;
   } else if (k === "KeyX") {

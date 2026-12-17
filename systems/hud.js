@@ -122,19 +122,21 @@ function hudFrame() {
   belt.hidden =
     !local || (glide && realm === "home") || (sailing && realm === "home");
   if (belt.hidden) return;
-  const state = [tool, ...owned].join();
+  const state = [realm, tool, pickSlot, pickEquipped, ...owned].join();
   if (belt.dataset.state === state) return;
   belt.dataset.state = state;
   belt.innerHTML =
     tools
       .map((label, i) =>
-        owned[i]
+        i===pickSlot && realm==="home"
+          ? '<button title="Pickaxe" data-slot="'+i+'" class="'+(pickEquipped?"chosen":"")+'">'+pickGlyph+'<kbd>'+(i+1)+'</kbd></button>'
+          : owned[i]
           ? '<button title="' +
             label +
             '" data-slot="' +
             i +
             '" class="' +
-            (i === tool ? "chosen" : "") +
+            (!pickEquipped && i === tool ? "chosen" : "") +
             '">' +
             (i ? icon(i + 4) : journalGlyph) +
             "<kbd>" +
@@ -158,8 +160,9 @@ belt.onclick = (e) => {
   if (!b) return;
   if (b.dataset.slot === "pack") packKey("KeyI");
   else if (!carried) {
-    tool = Number(b.dataset.slot);
-    if (!tool && realm === "home") {
+    focusView(false);
+    selectShortcut(Number(b.dataset.slot));
+    if (!pickEquipped && !tool && realm === "home") {
       toggleJournal();
     }
   }

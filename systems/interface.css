@@ -363,3 +363,8 @@ body[data-sight="scope"] #hud:after {
   display:block;font:600 11px/1.7 system-ui;letter-spacing:.09em;color:#ffda90;
 }
 #hud:has(#dialogueCaption:not([hidden])) #msg {bottom:auto;top:15%}
+
+#satchel .slots {display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px;margin:18px 0}
+#satchel .slots button {display:grid;justify-items:center;align-content:space-between;gap:8px;min-height:120px}
+#satchel .slots kbd {justify-self:start;color:#ffda90;font:bold 16px Georgia}
+#satchel .slots svg {width:44px;height:44px}

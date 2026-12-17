@@ -193,7 +193,7 @@ function use() {
     yard.punch = t + 0.34;
     return resolveAction();
   }
-  if (swim || climb || glide || falling) return;
+  if (swim || climb || glide || (falling && tool < 3)) return;
   if (tool >= 3) return action();
   let u = x - 1.8 * sin(yaw),
     v = z - 1.8 * cos(yaw),
@@ -304,8 +304,7 @@ canvas.onmousedown = (e) => {
     !inside &&
     !ascend &&
     !glide &&
-    !falling &&
-    satchel.hidden
+    !swim && !climb && !heldProp && !carried && satchel.hidden
   )
     return focusView(true);
   if (e.button === 2 && third && realm === "home" && !ascend && !inside) {
@@ -340,11 +339,12 @@ onmousemove = (e) => {
     const flying = ascend || (glide && realm === "home");
     if (flying)
       mouseBank = max(-0.72, min(0.72, mouseBank - e.movementX * 0.009));
-    yaw -= e.movementX * (flying ? 0.0041 : 0.0023);
+    const precision=aiming && tool===9 ? .32 : aiming ? .68 : 1;
+    yaw -= e.movementX * precision * (flying ? 0.0041 : 0.0023);
     pitch =
       glide && realm === "home" && !ascend
         ? pitch - e.movementY * 0.0037
-        : max(-1.565, min(1.565, pitch - e.movementY * 0.0023));
+        : max(-1.565, min(1.565, pitch - e.movementY * precision * 0.0023));
   }
 };
 canvas.onwheel = (e) => {
@@ -580,8 +580,7 @@ onkeydown = (e) => {
   if (k === "Digit0" && owned[9]) tool = 9;
   if (/^Digit[1-9]$/.test(k)) {
     let n = +k.slice(-1) - 1;
-    if (owned[n]) tool = n;
-    else say("Recover your " + tools[n] + " with E");
+    selectShortcut(n);
   }
   if (
     k === "Space" &&
@@ -1162,7 +1161,7 @@ function frame(now) {
         ? wristLine.hanging
           ? "Release F · Drop    G · Glide"
           : "Release · Coast    G · Glide"
-        : "G · Open glider";
+        : (tool>=5?"Right click · Aim   Click · Shoot   ":tool>=3?"Click · Strike   ":"")+"G · Open glider";
     if (near?.down && near.name === "Wayfarer")
       hint.textContent = "E · Take purse";
     const shipHint = deckAction(false);

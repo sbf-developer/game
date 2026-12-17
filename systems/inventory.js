@@ -27,12 +27,46 @@ const icon = (i) =>
   '<svg aria-hidden="true" viewBox="0 0 64 64" stroke="#ffe2ad" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
   emblems[i] +
   "</svg>";
+// The pick borrows one shortcut. The original item remains owned and tradable.
+const pickGlyph='<svg viewBox="0 0 64 64"><path d="M12 56L41 17" stroke="#ba8048" stroke-width="6"/><path d="M11 9Q47 0 57 43L35 20Z" fill="#aec6cc"/></svg>';
+let pickSlot=null, choosingPick=false;
+function selectShortcut(i){
+  if(i===pickSlot && realm==="home")return equipPick();
+  if(!owned[i])return say("Recover your "+tools[i]+" with E");
+  pickEquipped=false;
+  tool=i;
+}
+function choosePickKey(k){
+  if(k==="Escape"||k==="Backspace"){
+    choosingPick=false;drawPack();
+  }else if(k==="KeyI")closePack();
+  else if(/^Digit[2-9]$/.test(k)){
+    const i=Number(k.at(-1))-1;
+    if(i>6 && !owned[i])return true;
+    pickSlot=i;
+    closePack();
+    equipPick();
+  }
+  return true;
+}
+function drawShortcuts(){
+  satchel.innerHTML='<header><strong>Assign pickaxe</strong><button data-key="Escape">Back</button></header>'+
+    '<p>Choose a shortcut. The replaced item stays in your pack. Equip it there to restore its shortcut.</p>'+
+    '<div class="slots">'+tools.map((label,i)=>{
+      if(!i||i>8||i>6&&!owned[i])return "";
+      const current=i===pickSlot;
+      return '<button data-key="Digit'+(i+1)+'" class="'+(current?"focus":"")+'"><kbd>'+(i+1)+'</kbd>'+
+        (current?pickGlyph:owned[i]?icon(i+4):"")+'<span>'+(current?"Pickaxe":owned[i]?label:"Empty")+'</span></button>';
+    }).join("")+'</div><p>Press a number or click a slot　·　Esc Back</p>';
+}
 function closePack() {
+  choosingPick=false;
   freeCursor = false;
   satchel.hidden = true;
   if (active && !document.pointerLockElement) lock();
 }
 function drawPack() {
+  if(choosingPick)return drawShortcuts();
   wallet.textContent = "◈ " + crowns;
   const i = selection,
     held = heldCount(i);
@@ -86,13 +120,13 @@ function drawPack() {
     button("KeyI", "Close ×") +
     '</header><main><div class="items">' +
     tiles +
-    '<button data-pick="true"><svg viewBox="0 0 64 64"><path d="M12 56L41 17" stroke="#ba8048" stroke-width="6"/><path d="M11 9Q47 0 57 43L35 20Z" fill="#aec6cc"/></svg><span>Pickaxe</span><em>Equip</em></button>' +
+    (realm==="home"?'<button data-pick="true">'+pickGlyph+'<span>Pickaxe</span><em>'+(pickSlot===null?"Assign":"Slot "+(pickSlot+1))+'</em></button>':"")+
     '</div><div class="detail">' +
     icon(i) +
     "<strong>" +
     itemTitle(i) +
     "</strong><span>" +
-    (i < 4 ? held + " in pack" : held ? "Slot " + (i - 3) : "Not carried") +
+    (i < 4 ? held + " in pack" : held ? pickSlot===i-4 ? "In pack · Equip to restore slot "+(i-3) : "Slot " + (i - 3) : "Not carried") +
     "</span>" +
     (i > 4
       ? button("Enter", "Equip", held)
@@ -134,8 +168,7 @@ satchel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.pick) {
-    closePack();
-    equipPick();
+    choosingPick=true;drawPack();
     return;
   }
   if (button.dataset.key) packKey(button.dataset.key);

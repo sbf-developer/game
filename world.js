@@ -556,13 +556,15 @@ function chunk(a, b) {
         if (overlaps() || ground(x, z) < 0.5) return;
       }
     }
+    const spawnY=ground(x,z);
+    body.position.set(x,spawnY,z);
     scene.add(body);
     actors.push({
       id: a + "," + b + ":animal" + actors.length,
       name,
       x,
       z,
-      y: ground(x, z),
+      y: spawnY,
       body,
       phase: rand() * tau,
       ox: x,

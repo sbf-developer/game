@@ -151,6 +151,8 @@ function nearbyDrop() {
 function recover(o) {
   if (equipmentCount() >= capacity) return say("Pack full");
   owned[o.k] = true;
+  pickEquipped=false;
+  if(pickSlot===o.k)pickSlot=null;
   tool = o.k;
   drops.splice(drops.indexOf(o), 1);
   say("Equipped " + tools[tool]);
@@ -357,7 +359,7 @@ function cameraView(local, dt = 0.016) {
     m.visible =
       !heldProp &&
       !helm.active &&
-      !falling &&
+      (!falling || k >= 3) &&
       !sailing &&
       tool === k &&
       !glide &&
@@ -486,6 +488,7 @@ function resolveAction() {
         }
       } else if (
         d < 3 &&
+        (!falling || hypot(d,(o.body?.position.y ?? o.y)-y)<3) &&
         abs((o.body && !o.guest ? o.body.position.y : o.y) - y) < 2.6 &&
         -(dx * sin(yaw) + dz * cos(yaw)) > 0.32 * d &&
         d < best

@@ -53,6 +53,12 @@ function touchdown(h) {
   pitch = Math.asin(sin(pitch));
 }
 function flyStep(dt, local) {
+  // Bound displacement across thin obstacles even on long render frames.
+  const steps=falling && !wristLine.active ? Math.ceil(dt*120) : 1;
+  for(let i=0;i<steps && (glide||falling);i++)flySlice(dt/steps,local);
+  if(aiming && (swim||passageDeck||railway.aboard||sailing))focusView(false);
+}
+function flySlice(dt, local) {
   const ox = x,
     oy = y,
     oz = z;
