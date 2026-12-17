@@ -116,6 +116,22 @@ function crewSail(dt) {
 }
 const airFleet = [];
 let balloonRide = null;
+const balloonProfile = [
+    [4.5, 0.72],
+    [4.81, 0.94],
+    [5.16, 1.31],
+    [5.9, 2.1],
+    [6.68, 2.88],
+    [7.38, 3.37],
+    [8.2, 3.67],
+    [9.1, 3.8],
+    [10, 3.68],
+    [10.78, 3.41],
+    [11.52, 2.9],
+    [12.1, 2.07],
+    [12.49, 1.12],
+    [12.65, 0.04],
+  ];
 function aerostat(u, v, height, color) {
   const g = new T.Group();
   box(0, 0, 0, 2.5, 0.18, 2, oakHull);
@@ -358,23 +374,8 @@ function fleetFrame(dt, local) {
 
 // Twelve inflated gores. The inset seams, scallops and inlaid diamonds
 // deform with the cloth, including during a forced landing.
-function sewnEnvelope(color) {
-  const profile = [
-    [4.5, 0.72],
-    [4.81, 0.94],
-    [5.16, 1.31],
-    [5.9, 2.1],
-    [6.68, 2.88],
-    [7.38, 3.37],
-    [8.2, 3.67],
-    [9.1, 3.8],
-    [10, 3.68],
-    [10.78, 3.41],
-    [11.52, 2.9],
-    [12.1, 2.07],
-    [12.49, 1.12],
-    [12.65, 0.04],
-  ];
+function sewnEnvelope(color){
+  const profile=balloonProfile;
   function point(j, i, offset = 0) {
     const [y, r] = profile[j],
       a = (i * tau) / 72;
@@ -424,4 +425,74 @@ function sewnEnvelope(color) {
       }
     }
   return rigCanvas(mesh(), "silk");
+}
+
+// Inverse of the sewn envelope's meridian, in unscaled cloth coordinates.
+let canopySeat=null;
+function crownAt(u,v){
+  const r=hypot(u,v)/(1-.042*cos(12*Math.atan2(u,v)));
+  for(let i=balloonProfile.length-1;i>7;i--){
+    const [h,a]=balloonProfile[i],[l,b]=balloonProfile[i-1];
+    if(r<=b)return mix(h,l,max(0,(r-a)/(b-a)));
+  }
+  return -Infinity;
+}
+function catchCanvas(oy){
+  if(mounted||heldProp||carried||wyrm.riding)return false;
+  for(const b of airFleet){
+    if(b.damage||b.g.position.distanceToSquared(new Vec(x,y,z))>240)continue;
+    const p=relativePoint(b.g),top=crownAt(p.x,p.z);
+    if(!Number.isFinite(top))continue;
+    if(p.y<=top+.06&&p.y>top-.83&&oy>=y&&top>=10.8){
+      touchdown(y);canopySeat={b,u:p.x,v:p.z};
+      walkCanvas(0);return true;
+    }
+    const r=hypot(p.x,p.z);
+    if(p.y>top||p.y>top-.35&&y>oy||p.y<4.5||p.y<9.1&&r>.95+(p.y-4.5)*.8)continue;
+    const a=Math.atan2(p.x,p.z);
+    const q=b.g.localToWorld(new Vec(4.14*sin(a),p.y,4.14*cos(a)));
+    x=q.x;z=q.z;y=q.y;
+    freeDrop(0,-1);
+    driftX=b.vx+sin(a+b.g.rotation.y)*3;driftZ=b.vz+cos(a+b.g.rotation.y)*3;
+    b.vx-=.45*sin(a+b.g.rotation.y);b.vz-=.45*cos(a+b.g.rotation.y);
+    return true;
+  }
+  return false;
+}
+function releaseCanvas(jump){
+  const {b}=canopySeat;canopySeat=null;
+  freeDrop(0,b.vy+(jump?5:0));driftX=b.vx;driftZ=b.vz;
+}
+function walkCanvas(dt){
+  const s=canopySeat,b=s.b,a=yaw-b.g.rotation.y;
+  const f=+!!keys.KeyW-!!keys.KeyS,r=+!!keys.KeyD-!!keys.KeyA;
+  forwardPace=f*2;sidePace=r*2;
+  s.u+=dt*2*(r*cos(a)-f*sin(a));s.v-=dt*2*(r*sin(a)+f*cos(a));
+  const top=crownAt(s.u,s.v);
+  if(top<10.72||b.damage)return releaseCanvas(false);
+  const p=b.g.localToWorld(new Vec(s.u,top-(b.cloth.load||0),s.v));
+  x=p.x;y=p.y;z=p.z;
+}
+function fabricLoad(m,seat,dt){
+  if(!seat&&!m.load)return;
+  const p=m.geometry.attributes.position;
+  m.restShape??=p.array.slice();
+  if(seat)m.contact=seat;
+  m.load=mix(m.load||0,seat?.19:0,1-Math.exp(-dt*12));
+  if(!seat&&m.load<.002)m.load=0;
+  const {u,v}=m.contact;
+  for(let i=0;i<p.count;i++){
+    const h=m.restShape[3*i+1];
+    if(h<9)continue;
+    const d=(p.getX(i)-u)**2+(p.getZ(i)-v)**2;
+    p.setY(i,h-m.load*Math.exp(-d*.62));
+  }
+  p.needsUpdate=true;
+}
+function fabricFrame(dt){
+  for(const b of airFleet)fabricLoad(b.cloth,canopySeat?.b===b?canopySeat:null,dt);
+  for(const c of [zeppelin,skeldAir]){
+    const seat=passageDeck?.top&&passageDeck.c===c?{u:passageDeck.a,v:passageDeck.b}:null;
+    fabricLoad(c.skin,seat,dt);
+  }
 }

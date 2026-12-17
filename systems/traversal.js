@@ -11,6 +11,10 @@ let neighbourhood = [],
 function roof(o, u, v) {
   const a = abs(u - o.x),
     b = v - o.z;
+  if(o.solid){
+    if(a>o.solid.a||b>o.solid.b||y+1.65<o.y+o.solid.base)return -Infinity;
+    return o.y+o.wallHeight+(o.spire?o.spire.h*max(0,1-hypot(a,b)/o.spire.r):0);
+  }
   if(o.wallHeight&&hypot(a,b)<=o.r)return o.y+o.wallHeight;
   if (o.lotus) return lotusCity.roofGrid(o,u,v);
   if (o.hall) return hallTop(o, a, b);
@@ -92,7 +96,7 @@ function flySlice(dt, local) {
       gravityStep / (1 + (dt * 16 * abs(gravityStep)) / (terminal * terminal));
     y += vy * dt;
   }
-  if (railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
+  if (catchCanvas(oy) || railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
   const impact = () => {
     if (wristLine.active) {
       x = ox;

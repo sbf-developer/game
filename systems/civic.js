@@ -1,7 +1,7 @@
 // Civic sites are streamed with their terrain. Coordinates remain stable
 // across visits so news, household membership and seats survive unloading.
 const civic=(()=>{
-  const sites=[[48,-16,5,0],[240,-16,10,1],[-208,16,6,3]];
+  const sites=[[48,-16,10,0],[240,-16,10,1],[-208,16,6,3,true],[80,-48,8,0,true],[272,-48,11,1,true]];
   const gold=0xdba958,fern=0x143f39,stone=0xe6d4ad,oak=0x694331,ruby=0x922f30,ink=0x242c33;
   const glass=new T.MeshPhongMaterial({color:0xb1ddf3,opacity:.18,transparent:true,side:T.DoubleSide,depthWrite:false});
   const deaths=[],reports=[],known=new Set(),relations=new Map();
@@ -11,7 +11,7 @@ const civic=(()=>{
   paper.hidden=true;document.body.append(paper);
   function site(u,v){return sites.find(([x,z])=>abs(u-x)<16&&abs(v-z)<16);}
   function level(u,v,h){
-    if(abs(v)>32)return h;
+    if(abs(v)>64)return h;
     if(u>=76&&u<=94&&v>=0&&v<=12)return mix(h,10,smooth(min(1,(u-76)/3,(94-u)/3,(12-v)/3)));
     const s=site(u,v);
     if(!s)return h;
@@ -21,7 +21,7 @@ const civic=(()=>{
     for(let i=0;i<3;i++)for(let j=0;j<4;j++){
       const a=u+i*1.72,b=v+j*3.1;
       const o=add(k===3?"Carved sandstone memorial":"Churchyard cross",a,b,.49);
-      o.grave=true;o.region=k;
+      o.grave=true;o.wallHeight=1.56;o.region=k;
       const col=k===3?0xc58b54:0x9c9b96;
       box(a,y,b,.92,.19,.61,col);
       box(a,y,b+1,.87,.105,1.61,k===3?0xe1b67c:0x7d8171);
@@ -39,6 +39,50 @@ const civic=(()=>{
       for(let n=0;n<3;n++)box(a,y+.31+n*.08,b+.24,.29-n*.028,.022,.035,ink);
     }
   }
+function memorialGarden(add,u,y,v,k){
+    const sand=k===3,cap=sand?0xe4bc83:0xbcb7a5,base=sand?0xb87c46:0x74746b;
+    function fence(x,z,w,d,h=.82){
+      box(x,y-.19,z,w,h+.19,d,base);
+      box(x,y+h,z,w+.08,.13,d+.08,cap);
+      forts.block(add,"Memorial wall",x,y,z,w,h+.13,d);
+    }
+    for(const s of [-1,1]){
+      graveyard(add,u+(s<0?-6.34:2.9),y,v-5,k);
+      for(const d of [-6,-2,2,6])fence(u+s*9,v+d,.39,4);
+      fence(u+s*4.5,v-8,9,.39);
+      fence(u+s*5.42,v+8,7.18,.39);
+      fence(u+s*1.78,v+8,.67,.67,2.1);
+      ring(u+s*1.78,y+2.23,v+8,.35,.37,.09,cap,8);
+      for(const d of [-6.62,0,6.53]){
+        const a=u+s*7.81;
+        if(!sand){
+          ring(a,y,v+d,.15,1.35,.1,oak);
+          for(let j=0;j<4;j++)ring(a,y+.56+j*.73,v+d,.78-j*.13,1.88,.05,0x21493b+j*0x030403,9);
+          add("Cypress",a,v+d,.27,4.4);
+        }else{
+          ring(a,y,v+d,.46,.74,.34,base,8);
+          ring(a,y+.74,v+d,.41,.13,.43,cap,8);
+          add("Memorial urn",a,v+d,.46).wallHeight=.87;
+        }
+      }
+      for(let j=0;j<16;j++)box(u+s*.59,y+.012,v-6.94+j*.98,1.16,.035,.94,cap);
+      for(let j=0;j<18;j++){
+        const a=u+s*(1.71+hash(j,k)*.26),b=v-6+j*.73;
+        oval(a,y+.105,b,.24,.14,.29,sand?0x838356:0x486144,6);
+        for(let i=0;i<3;i++)round(a+.11*sin(i*3),y+.24,b+.1*cos(i*3),.055,.052,.055,sand?gold:0xebe2cc,5);
+      }
+    }
+    fence(u,v-6.22,2.25,1.25,.47);
+    if(sand){
+      ring(u,y+.6,v-6.22,.74,2.38,.36,base,8);
+      ring(u,y+2.98,v-6.22,.43,.58,.02,cap,8);
+    }else{
+      box(u,y+.6,v-6.22,.36,3.38,.39,cap);
+      box(u,y+2.86,v-6.22,1.94,.39,.39,cap);
+    }
+    forts.block(add,"Memorial",u,y,v-6.22,.8,3.96,.79);
+  }
+
   function cafe(add,u,y,v,k){
     const o=add(k?"Skeld Conservatory":"Grand Café Meridian",u,v,5.1);
     Object.assign(o,{cafe:true,region:k,deck:y+.18,hall:{width:5.25,back:5.36,eaves:5.3,rise:1.75},
@@ -132,9 +176,14 @@ const civic=(()=>{
   }
 
   function build(a,b,add){
-    const [u,v,h,k]=site(a*32+16,b*32+16);
-    graveyard(add,u+(k===3?-2:8),h,v-5,k);
-    if(k===3)return;
+    const [u,v,h,k,burial]=site(a*32+16,b*32+16);
+    if(burial)return memorialGarden(add,u,h,v,k);
+    forts.build(add,u,v);
+    // Keep an open public promenade between the terrace and city gates.
+    for(let i=-6;i<=6;i++){
+      box(u+6,h+.008,v+i*1.78,3.54,.023,1.73,0xb5a284);
+      for(const s of [-1,1])box(u+6+1.79*s,h+.01,v+i*1.78,.11,.041,1.76,stone);
+    }
     return cafe(add,u-3,h,v,k);
   }
   function populate(o,spawn,actors){

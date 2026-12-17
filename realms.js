@@ -283,6 +283,7 @@ function chart() {
     c.textAlign = "center";
     c.fillText(symbol, ((o.x - x) * s) / 8, ((o.z - z) * s) / 8 + 5);
   }
+  marker({x:208,z:-208},"Snowcrest");
   marker({x:16,z:-278},"Lianzhou");
   for (let o of places.values()) marker(o, o.keep ? "♜" : o.cave ? "◆" : "⌂");
   for (let o of builds) marker(o, o.mine ? "◆" : "⌂");
@@ -375,11 +376,13 @@ const torch = new T.PointLight(0xffbf73, 14, 14);
 room.add(new T.HemisphereLight(0xfff0cf, 0xda9481, 1.03), torch);
 function enter(o) {
   falling = false;
-  inside = o;
+  inside = o.root||o;
+  if(inside.mouths)inside.entry=o;
   returnLook = [yaw, pitch];
   roomX = 0;
   roomZ = o.mine ? 0 : o.keep ? 3.18 : 2.6;
   if (!o.keep) { yaw = 0; pitch = -0.11; }
+  if(inside.mouths){roomX=o.u-o.a*1.5;roomZ=o.v-o.b*1.5;yaw=o.turn;}
   if (!o.keep) keys = {};
   near = null;
   found.add(o.name);
@@ -388,13 +391,11 @@ function enter(o) {
   say(o.name);
 }
 function leave() {
-  if (inside?.parentRoom) {
-    const parent = inside.parentRoom;
-    delete inside.parentRoom;
-    ({ inside, roomX, roomZ, yaw, pitch } = parent);
-    keys = {};
-    rebuild();
-    return;
+  if(inside?.parentRoom&&inside.entry===inside){
+    inside.preview.geometry.dispose();inside.preview.geometry=roomMesh.geometry.clone();
+    const parent=inside.parentRoom;
+    ({inside,roomX,roomZ,yaw,pitch,x,y,z,returnLook}=parent);
+    keys={};rebuild();return;
   }
   msg.textContent = "";
   const exited=inside;
@@ -405,7 +406,7 @@ function leave() {
   scene.add(hero);
   inside = null;
   [yaw, pitch] = returnLook;
-  if(exited.portal) exitMouth(exited,false);
+  if(exited.portal) exitMouth(exited.entry||exited,false);
   keys = {};
   near = null;
   vy = 0;
@@ -434,9 +435,13 @@ function buildGallery() {
         [0, -1],
       ]) {
         if (inside.cells.has([i + a, j + b].join())) continue;
-        if (inside.portal && !i && !j && b===1) {
-          for (const s of [-1,1]) box(s*1.32,0,1.48,.36,3,.18,wood);
-          box(0,2.61,1.48,2.67,.39,.2,wood);
+        const gate=inside.parentRoom&&!i&&!j&&b===1?{u:0,v:1.5}:thresholdOf(inside,i,j,a,b);
+        if(gate){
+          for(const s of [-1,1]){
+            box(gate.u+s*b*1.32,0,gate.v+s*a*1.32,a?.18:.36,3,b?.18:.36,wood);
+            ring(gate.u+s*b*1.13-a*.2,1.8,gate.v+s*a*1.13-b*.2,.079,.26,.079,0xffc361,7);
+          }
+          box(gate.u,2.61,gate.v,a?.2:2.67,.39,b?.2:2.67,wood);
           continue;
         }
         box(
@@ -613,12 +618,13 @@ function dig() {
     if (abs(sin(yaw)) > abs(cos(yaw))) b = 0;
     else a = 0;
     let key = [i + a, j + b].join();
-    if (inside.portal && key==="0,1") return say("Entrance · Walk out to daylight");
+    if (thresholdOf(inside,i,j,a,b)) return say("Entrance · Walk out to daylight");
     if (inside.cells.has(key)) return say("Walk forward to the next rock face");
-    if (inside.cells.size >= 120) return say("Mine limit reached");
+    if(inside.parentRoom&&key==="0,1")return leave();
+    if(inside.mouths?.some(g=>key===[g.i+g.a,g.j+g.b].join()))return say("Open ground beyond this doorway");
     const level =
       mineLevel(i, j) + (pitch > 0.32 ? 0.8 : pitch < -0.32 ? -0.8 : 0);
-    if (level > 1.61) return say("Reached the surface");
+    if(surfaceBreak(i,j,a,b,level))return;
     for (const [di, dj] of [
       [1, 0],
       [-1, 0],
@@ -639,6 +645,7 @@ function dig() {
     if (ore) oreBag[ore]++;
     swingAt = t;
     soundscape?.event(720, 92, 0.18, 0.24);
+    fractureFace(i,j,a,b);
     inside.cells.add(key);
     bag.Stone++;
     rebuild();
@@ -649,6 +656,7 @@ function dig() {
   construct("mine");
 }
 function roomFrame(dt) {
+  chipFrame(dt);
   const beforeX = roomX, beforeZ = roomZ;
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
@@ -664,13 +672,11 @@ function roomFrame(dt) {
     if (abs(u) < 1.17 || abs(roomZ + 9) < 1.17) roomX = u;
     if (abs(roomX) < 1.17 || abs(v + 9) < 1.17) roomZ = v;
   } else if (inside.mine) {
-    if (inside.portal && abs(u)<.9 && v>.94 && roomZ<=.96 && v>roomZ) {
-      const o=inside,heading=yaw,tilt=pitch,held=keys;
-      leave();
-      yaw=heading; pitch=tilt;keys=held;
-      exitMouth(o,true);
-      return;
+    if(inside.parentRoom&&abs(u)<.9&&v>.94&&roomZ<=.96&&v>roomZ){
+      inside.entry=inside;return leave();
     }
+    const gate=mineGate(u,v,true);
+    if(gate)return passGate(gate);
     let open = true;
     for (let a of [-0.54, 0.54])
       for (let b of [-0.54, 0.54])
@@ -695,7 +701,17 @@ function roomFrame(dt) {
     roomX = u;
     roomZ = v;
   }
-  mineDay.intensity=inside.portal?2+16*sunLevel.value:0;
+  if(inside.mouths){
+    const world=mineWorld(inside,roomX,roomZ);
+    x=world.x;z=world.z;
+    if(hypot(x-inside.entry.x,z-inside.entry.z)>20){
+      stream(false);
+      for(const c of chunks.values())c.land.visible=hypot(c.a*32+16-x,c.b*32+16-z)<147;
+    }
+  }
+  const windowGate=mineGate(roomX,roomZ);
+  if(windowGate)mineDay.position.set(windowGate.u,2.4+mineLevel(windowGate.i,windowGate.j),windowGate.v);
+  mineDay.intensity=windowGate?2+16*sunLevel.value:0;
   torch.intensity=inside.mine?6.5+.23*sin(t*9):14;
   torch.color.set(inside.cave ? 0x65eaff : 0xffbf73);
 
@@ -712,6 +728,10 @@ function roomFrame(dt) {
         ? "Royal chamber"
         : "Council room"
       : inside.name;
+  if(inside.mouths){
+    const p=mineWorld(inside,roomX,roomZ);
+    north.textContent="Mine · "+Math.round(p.x)+" E / "+Math.round(-p.z)+" N · "+inside.mouths.length+" openings";
+  }
   hint.textContent =
     (inside.mine ? "E Exit  ·  " : roomZ > 3 ? "Walk out  ·  " : "") +
     (inside.cave
@@ -720,8 +740,7 @@ function roomFrame(dt) {
         ? "R / Click · Dig " +
           (pitch > 0.32 ? "up" : pitch < -0.32 ? "down" : "ahead") +
           " · " +
-          (-level).toFixed(1) +
-          " m below entry"
+          (inside.mouths?((p)=>max(0,ground(p.x,p.z)-inside.y-level).toFixed(1)+" m below terrain")(mineWorld(inside,roomX,roomZ)):(-level).toFixed(1)+" m below entry")
         : "T Rest until morning");
   if (t > until) msg.textContent = "";
   if (inside.keep && abs(roomX) > 5)
@@ -768,7 +787,7 @@ function construct(kind) {
       )
     )
       return say("Find a clearing");
-  if (builds.length >= 64) return say("Building limit reached");
+  if (!mine && builds.filter(o=>!o.mine).length >= 64) return say("Building limit reached");
   if (hut) drawHouse(u, deck(u, v), v, "Trail lodge", province(u, v));
   else if (mine) {
     mouthFrame();

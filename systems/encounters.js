@@ -69,6 +69,7 @@ function obstructed(u, v, h) {
   for (const c of neighbourhood)
     for (const o of c.objects) {
       if (o.gone || !o.r || abs(o.x - u) > 6 || abs(o.z - v) > 6) continue;
+      if(forts.contains(o,u,h,v,.12))return true;
       if (o.h && h <= o.y + o.h && hypot(o.x - u, o.z - v) < o.r) return true;
       if (o.open && h < o.deck + (o.lotus?o.hall.eaves:2.8) && blocked(u, v, o)) return true;
       if (o.keep && h < roof(o, u, v)) return true;

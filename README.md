@@ -253,7 +253,7 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 - **H** pauses the simulation and releases the cursor to scroll the guide. Close it with **H**, **Esc** or the close button.
 - At the practice crate, use **1–6** or **E** to select a watermelon, tin, bottle, pot, apple or bullseye. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
 - **I → Pickaxe** opens the shortcut chooser. Press 2–7 or click a slot. Equip the original item from your pack to reclaim its key. Slot 1 stays available for the journal. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
-- Each mine supports 120 connected tiles and one elevation per horizontal location. Levels are relative to the entrance. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
+- Each gallery uses one elevation per horizontal tile. Extend it in several directions and aim upward to break through at dry, open ground. Each doorway keeps its own map position and direction. There is no fixed tile or entrance count. Large excavations take more time to rebuild. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
 - **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.
 
 ## Crown & Skeld Railway
@@ -275,7 +275,7 @@ From west to east, the northern street has West Kiln, Pine Study, the Temple of 
 ## Crews, coffee and the Chronicle
 
 - Grand Café Meridian is east of the Alder Crown keep at 45 E, 16 N. The Skeld Conservatory is at 237 E, 16 N. Walk through the south entrance. **Y** sits or stands by a chair indoors or on the terrace. Buy coffee with **C** at the counter for two crowns. Press **P** at the counter to take the Chronicle. Open it again with **P** on foot and scroll using the wheel or arrow keys. **P** or **Escape** closes it.
-- Editions reflect current treaties, liner locations, changes in relations, journal discoveries, naval losses and resident deaths during the session. Cross-marked churchyards flank both cafés. Sandstone graves stand near 208 W, 16 S.
+- Editions reflect current treaties, liner locations, changes in relations, journal discoveries, naval losses and resident deaths during the session. Alder Crown and Skeld have gated stone defenses around their guild and café districts. Follow the east gate of Alder Crown to the memorial garden at 80 E, 48 N. Skeld’s burial ground is beyond its north gate at 272 E, 48 N. Sandstone memorials stand at 208 W, 16 S.
 - **E** talks to residents. **T** talks to nearby crews and travellers when prompted. On the train the dining car retains its tea shortcut. Starting a fight can bring nearby allies to the victim’s aid. Breaking a house window can alert its occupants and neighbours.
 - The Aurelia and Nautilus serve Alder Crown. Kestrel starts at 246 E, 44 S and Petrel surfaces in Skeld waters near 184 E, 83 N. Four balloons share the sky. Each trip uses new waypoints. **E** on the bridge takes the helm or gives it back. **L** explicitly recalls the vessel. Warships patrol in peacetime and only exchange fire during a war.
 - Land a ridden dragon on dry ground, walk with **W/S**, turn with **A/D**, take off with **Space** or **G**, or dismount with **E**. **E** near the resting dragon takes flight again.
@@ -290,3 +290,11 @@ Press **G** while gliding to fold the wing. Select a weapon, hold right-click to
 - The weapon pose offsets the falling shoulder angle while legs keep their dive animation. See [Epic's layered animation guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-layered-animations?application_version=4.27).
 - Free fall subdivides each frame into steps up to 1/120 second for obstacle and landing checks. This bounds integration time as described in [Fix Your Timestep](https://gafferongames.com/post/fix_your_timestep/).
 - Yard props use relative mass for normal impulses and material restitution for bounce. The values are gameplay tuning. See [Box2D simulation concepts](https://box2d.org/documentation/md_simulation.html). The game uses its own simple contact solver.
+
+### Snowcrest Pass
+
+Find Snowcrest Hotel at **208 E, 200 N**. The cable cars stop near **190 E, 208 N**, and the rack railway departs from **231 E, 208 N**. Press **E** beside a stopped car to board and again at the platform to leave. Both routes climb to **336 N**. Face south for the marked run.
+
+Use **I → Skis** or **I → Snowboard** on high snow. Select the same equipment again to stow it. **W** pushes off, **S** brakes, and **A/D** carve. Jump with **Space** and hold **W/S** to flip or **A/D** to spin. Use **V** to watch the landing in third person.
+
+Gliding onto the crown of a hot-air balloon lets you walk on the fabric. Jump with **Space** or redeploy with **G**. Side impacts deflect you and the canopy depresses underfoot.

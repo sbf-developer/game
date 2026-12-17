@@ -266,7 +266,21 @@ landscape.onBeforeCompile = (s) => {
  float rock=max(ridge,max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65));
  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.42*granite),stone,rock);
  float frost=smoothstep(27.,36.,loc.y+6.*(granite-.5)+3.*pat)*smoothstep(.42,.79,slope.y+.13*pat);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.84,.96)*(.74+.46*granite),frost);
+ // Wind combs snow into ripples. Exposed rock follows tilted bedding planes.
+ float strata=abs(fract(.67*fault.y+.21*granite)-.5);
+ float fracture=(1.-smoothstep(.012,.06,strata))*(1.-smoothstep(20.,74.,length(cameraPosition-loc)));
+ diffuseColor.rgb*=1.-rock*fracture*.34;
+ if(frost>.01){
+   vec2 driftUV=loc.xz*vec2(.31,1.18);
+   float drift=n(driftUV+vec2(pat,granite))-.5;
+   float comb=sin(loc.z*13.+loc.x*2.7+5.*pat+drift*4.);
+   float nearSnow=1.-smoothstep(6.,34.,length(cameraPosition-loc));
+   float sparkle=smoothstep(.86,.99,n(loc.xz*59.))*nearSnow;
+   float cold=clamp(.24+.44*(1.-slope.y)+.27*slope.x-.35*drift,0.,1.);
+   vec3 powder=mix(vec3(.92,.948,.99),vec3(.46,.648,.92),cold);
+   powder*=.93+.13*granite+.11*drift+.028*nearSnow*comb;
+   diffuseColor.rgb=mix(diffuseColor.rgb,powder+vec3(.23,.27,.34)*sparkle,frost);
+ }
 
  }
  }

@@ -448,7 +448,7 @@ function groundPose(dt) {
     const reach = 0.78*sin(limbs[s>0?2:0].rotation.x);
     const soft =
       snowfall.value || y < 1.6 || province(x, z) === 3 || weather.wet > 0.18;
-    if (soft && qualityIndex > 0)
+    if (soft && qualityIndex > 0 && !alps.kit && !alps.ride)
       tracks.print(
         x + s*0.11*v - u*reach,
         z - s*0.11*u - v*reach,

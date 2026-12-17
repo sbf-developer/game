@@ -10,6 +10,7 @@ function cameraBlocked(local, u, h, v) {
       h > campsite.deck + 2.64 - hypot(u-campsite.x,v-campsite.z)*0.63))) return true;
   for (const c of local) for (const o of c.objects) {
     if (o.gone || abs(o.x-u)>9 || abs(o.z-v)>9) continue;
+    if(forts.contains(o,u,h,v,.17))return true;
     if (o.lodge) {
       const d = hypot(u-o.x,v-o.z);
       if (h < o.deck+3.9 && (lodgeWall(o,u,v) ||
@@ -153,15 +154,17 @@ function interiorView(dt, level, distance) {
 const gateView = new T.PerspectiveCamera();
 function renderInterior() {
   if (inside.portal) {
-    if (cos(yaw)>.76 || roomZ < -30) return renderer.render(room,eye);
+    const g=mineGate(roomX,roomZ);
+    if (!g) return renderer.render(room,eye);
     gateView.copy(eye,false);
     gateView.far=cam.far;
     gateView.updateProjectionMatrix();
-    gateView.position.z=max(.26,eye.position.z-1.5);
-    inside.m.localToWorld(gateView.position);
+    const dx=eye.position.x-g.u,dz=eye.position.z-g.v;
+    gateView.position.set(dx*g.b-dz*g.a,eye.position.y+inside.y-g.y,max(.18,dx*g.a+dz*g.b));
+    g.m.localToWorld(gateView.position);
     gateView.quaternion.premultiply(inside.m.quaternion);
     const bg=room.background,auto=renderer.autoClear;
-    inside.m.visible=false;
+    g.m.visible=false;
     try {
       renderer.render(scene,gateView);
       renderer.autoClear=false;
@@ -169,7 +172,7 @@ function renderInterior() {
       room.background=null;
       renderer.render(room,eye);
     } finally {
-      inside.m.visible=true;
+      g.m.visible=true;
       room.background=bg;
       renderer.autoClear=auto;
     }

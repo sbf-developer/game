@@ -80,8 +80,8 @@ function height(x, z) {
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,sculpt(x,z,sampleHeight(x,z)))));
-  return (gridY[slot]=typeof kingdoms==="undefined"?h:kingdoms.level(x,z,h));
+  const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z))))));
+  return (gridY[slot]=typeof kingdoms==="undefined"?h:forts.grade(x,z,kingdoms.level(x,z,h)));
 }
 function sampleHeight(x, z) {
   let coast =
@@ -227,6 +227,20 @@ function chunk(a, b) {
     }
   const terrainVertices = pos.length / 3;
   let actors = [];
+  if(alpineChunk(X,Z,add)){
+    const land=mesh([landscape,mat]),end=land.geometry.attributes.position.count;
+    land.geometry.addGroup(0,terrainVertices,0);
+    land.geometry.addGroup(terrainVertices,end-terrainVertices,1);
+    finishGround(land.geometry,terrainVertices);windWeights(land,objects);
+    for(const obj of objects)obj.land=land;
+    land.castShadow=land.receiveShadow=true;scene.add(land);
+    if(X===192&&Z===-224){
+      spawn("Wayfarer",206,-203,2);
+      Object.assign(actors.at(-1),{role:"Innkeeper",region:1,pub:objects.find(o=>o.hall)});
+    }
+    chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:end});
+    return;
+  }
   const quarter=kingdoms.site(X+16,Z+16);
   if(quarter){
     const buildings=kingdoms.build(quarter,add);
@@ -780,4 +794,75 @@ function updateLight() {
       .add(cam.position);
     renderer.shadowMap.needsUpdate = true;
   }
+}
+
+// North of Skeld, braided ridges surround a graded high valley.
+function passHeight(x,z,h){
+  if(z> -143||z< -498||x<35||x>410)return h;
+  const u=x-208,d=-208-z;
+  const fade=smooth(min(1,(x-35)/75,(410-x)/92,(-143-z)/49,(498+z)/100));
+  const q=min(128,max(0,d)),rim=abs(u)-34;
+  const crag=abs(noise(x+11,z,26)-.52);
+  const crest=abs(abs(u+14*sin(z/27))-75-26*sin((x-z)/43));
+  const saddle=1-.69*Math.exp(-(((z+277+18*sin(x/19))/23)**2));
+  const mountain=27+49*noise(x,z,82)+saddle*(50+crag*52)*Math.exp(-crest*crest/680)+crag*17;
+  const run=36+q*.34+min(1,q/12,(128-q)/12)*
+    (1.14*sin(q/10+u/15)+.48*cos(u/6-q/6)+.14*sin(u*.8+q/2));
+  const edge=smooth(min(1,max(0,rim/34,(-d-25)/38,(d-12-128)/42)));
+  return mix(h,mix(run,mountain,edge),fade);
+}
+function alpineChunk(X,Z,add){
+  const u=X+16,v=Z+16;
+  if(u<160||u>256||v< -352||v> -192)return false;
+  if(u===208&&v===-208){
+    const hall=hallPlan("Hearth inn"),z=-200,h=hallDeck(u,z,hall);
+    const start=pos.length;
+    buildHall(u,h,z,hall);
+    const timber=0x613826;
+    // Snow cornice, gable truss and a gallery above the inn entrance.
+    for(const s of [-1,1]){
+      const ridge=[u,h+6.94,z+2.6],edge=[u+4.62*s,h+4.46,z+2.6];
+      tri(ridge,edge,[edge[0],edge[1],z-5.8],0xf3faff);
+      tri(ridge,[u,h+6.94,z-5.8],[edge[0],edge[1],z-5.8],0xe8f0ff);
+      ring(edge[0],edge[1],edge[2],.13,2.48,.13,timber,7,1,-4.62*s);
+      for(const j of [1.32,3.98])box(u+s*j,h,z+2.24,.17,4.52,.19,timber);
+      for(const j of [1.95,3.34]){
+        box(u+s*j,h+2.81,z+2.241,1.04,1.25,.1,timber);
+        for(const side of [-1,1])box(u+s*j+.23*side,h+2.92,z+2.31,.37,1,.05,0xffc566);
+      }
+      box(u+s*2.7,h+2.52,z+2.61,3.15,.13,.86,timber);
+      for(let j=0;j<10;j++)box(u+s*(1.22+j*.32),h+2.59,z+2.97,.055,.67,.06,timber);
+      box(u+s*2.7,h+3.26,z+2.97,3.13,.09,.09,timber);
+      for(let j=0;j<4;j++)box(u+s*j,h+4.47,z+2.23,.12,2.16-j*.51,.13,timber);
+    }
+    box(u,h+4.39,z+2.26,8.94,.18,.18,timber);
+    box(u+3,h+5,z-3,.68,2.47,.72,0x73544a);
+    box(u+3,h+7.47,z-3,.87,.17,.89,0xe9f0ff);
+    for(const s of [-1,1]){
+      const a=u+4.9*s;
+      box(a,h,z-1.6,1.3,5.1,7.3,timber);
+      box(a,h+5.1,z-1.6,1.62,.24,7.7,0xf2f6ff);
+      for(const b of [1,3.3]){
+        box(a,h+b,z+2.07,.83,1.13,.09,0xffd385);
+        box(a,h+b,z+2.14,.075,1.15,.06,timber);
+        box(a,h+b+.57,z+2.14,.84,.065,.06,timber);
+      }
+      add("Chalet wing",a,z+1,.75).wallHeight=5.45;
+      for(let j=1;j<=6;j++)add("Chalet wing",a,z+1-j,.78).wallHeight=5.45;
+      for(let i=0;i<5;i++){
+        const X=u+s*(1.9+i*.29);
+        ring(X,h,z+2.53,.063,1.87,.09,i%2?0xa33722:0x19617b,6,1,s*.21);
+      }
+    }
+    Object.assign(add("Snowcrest Hotel",u,z,2.74),{hall,open:true,door:true,region:1,deck:h,masonry:[start,pos.length]});
+  }
+  for(let i=0;i<12;i++){
+    const a=X+hash(X+i,Z)*31,b=Z+hash(Z-i,X+99)*31;
+    if(abs(a-208)<29)continue;
+    const h=ground(a,b),size=3+hash(a,b)*6;
+    pine(a,h,b,size,0x184847);
+    for(let j=0;j<3;j++)ring(a,h+size*(.35+.19*j),b,size*(.136-.033*j),size*.27,.02,0xdbeaf5,8);
+    add("Fir",a,b,.34,size);
+  }
+  return true;
 }

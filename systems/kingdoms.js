@@ -1,7 +1,7 @@
 // One turn is 15 seconds of unpaused world time. Counts include off-screen
 // households. Rendering or unloading a village never creates taxpayers.
 const kingdoms=(()=>{
-  const sites=[[0,48,-48,3],[1,272,-16,12],[2,656,48,7],[3,-176,48,5],[8,16,-304,6]];
+  const sites=[[0,48,-48,8],[1,272,-16,12],[2,656,48,7],[3,-176,48,5],[8,16,-304,6]];
   const houses=[
     ["Aveline","Tor","Elin","Cedric"],["Leif","Siv","Rune","Astrid"],
     ["Inga","Erik","Liv","Ivar"],["Samir","Noor","Aziz","Layla"],
@@ -398,24 +398,26 @@ const kingdoms=(()=>{
       }
       if(name==="Builders’ lodge")for(let j=0;j<4;j++)box(x+1.44,y+j*.16,z+.68,.48,.13,1.65,oak);
     }
-    for(const d of [-1,1]){
-      box(u+d*6.86,h,v+12.6,10.36,1.67,.61,stone);
-      for(let j=0;j<10;j++){
-        const a=u+d*(2.18+j*1.035);
-        box(a,h+1.67,v+12.6,.59,.49,.59,stone);
-        const wall=add("Rampart",a,v+12.6,.55);
-        wall.wallHeight=j===0?3.99:2.16;
+    if(!forts.build(add,u,v)){
+      for(const d of [-1,1]){
+        box(u+d*6.86,h,v+12.6,10.36,1.67,.61,stone);
+        for(let j=0;j<10;j++){
+          const a=u+d*(2.18+j*1.035);
+          box(a,h+1.67,v+12.6,.59,.49,.59,stone);
+          const wall=add("Rampart",a,v+12.6,.55);
+          wall.wallHeight=j===0?3.99:2.16;
+        }
+        const a=u+d*1.97;
+        box(a,h,v+12.6,.93,3.8,1.01,stone);
+        box(a,h+3.8,v+12.6,1.24,.19,1.22,brass);
+        box(a,h+2.06,v+13.14,.55,1.46,.04,paint);
+        box(a,h+2.07,v+13.17,.085,1.44,.02,brass);
+        for(const height of [.13,1.79,3.54])box(a,h+height,v+12.6,1.04,.115,1.12,stone);
+        for(let j=0;j<3;j++)box(u+d*2.7,h+.035,v-3.1+j*1.35,.17,.012,1.28,stone);
       }
-      const a=u+d*1.97;
-      box(a,h,v+12.6,.93,3.8,1.01,stone);
-      box(a,h+3.8,v+12.6,1.24,.19,1.22,brass);
-      box(a,h+2.06,v+13.14,.55,1.46,.04,paint);
-      box(a,h+2.07,v+13.17,.085,1.44,.02,brass);
-      for(const height of [.13,1.79,3.54])box(a,h+height,v+12.6,1.04,.115,1.12,stone);
-      for(let j=0;j<3;j++)box(u+d*2.7,h+.035,v-3.1+j*1.35,.17,.012,1.28,stone);
+      box(u,h+3.33,v+12.6,4.2,.36,.91,oak);
+      box(u,h+3.68,v+12.6,4.86,.24,1.22,paint);
     }
-    box(u,h+3.33,v+12.6,4.2,.36,.91,oak);
-    box(u,h+3.68,v+12.6,4.86,.24,1.22,paint);
     box(u,h-.05,v+4,3.18,.083,18,0xb29b79);
     for(let i=0;i<6;i++){
       const a=u-11+i*1.27,b=v+8.41;

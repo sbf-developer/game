@@ -120,6 +120,10 @@ function drawPack() {
     button("KeyI", "Close ×") +
     '</header><main><div class="items">' +
     tiles +
+    (realm==="home"?["Skis","Snowboard"].map((kind,j)=>
+      '<button data-winter="'+kind+'"><svg viewBox="0 0 64 64" fill="'+(j?"#309fae":"#d95635")+'" stroke="#ffe0a6" stroke-width="2" transform="rotate(32)">'+
+      (j?'<rect x="22" y="3" width="20" height="58" rx="10"/><path d="M22 18L42 23M22 42L42 47"/>':'<rect x="19" y="3" width="8" height="58" rx="4"/><rect x="36" y="3" width="8" height="58" rx="4"/>')+
+      '</svg><span>'+kind+'</span><em>'+(alps.kit===kind?"Stow":"Fit")+'</em></button>').join(""):"") +
     (realm==="home"?'<button data-pick="true">'+pickGlyph+'<span>Pickaxe</span><em>'+(pickSlot===null?"Assign":"Slot "+(pickSlot+1))+'</em></button>':"")+
     '</div><div class="detail">' +
     icon(i) +
@@ -167,6 +171,7 @@ function drawPack() {
 satchel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if(button.dataset.winter)return alps.wear(button.dataset.winter);
   if (button.dataset.pick) {
     choosingPick=true;drawPack();
     return;

@@ -420,6 +420,14 @@ function pickPhysical(ray, limit) {
     limit = d;
     found = { point, obj };
   }
+  const bounds=new T.Box3();
+  for(const c of chunks.values())for(const o of c.objects){
+    if(!o.solid||o.gone)continue;
+    const {a,b,base}=o.solid;
+    bounds.min.set(o.x-a,o.y+base,o.z-b);
+    bounds.max.set(o.x+a,o.y+o.wallHeight,o.z+b);
+    accept(ray.intersectBox(bounds,new Vec()),{wall:true});
+  }
   accept(ray.intersectBox(yardWall, new Vec()), { wall: true });
   for (const m of [...yard.props, ...lootProps]) {
     if (m === heldProp || !m.visible) continue;

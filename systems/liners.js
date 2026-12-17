@@ -111,6 +111,7 @@ function makeLiner(air,origin,title) {
   g.add(lamp);
   c.lamp=lamp;
   if (air) {
+    // Longitudinal seams and tapered tail chevrons distinguish the airship.
     const stations=[];
     for(let j=0;j<=32;j++) {
       const a=j*PI/32, r=4.36*sin(a)*(1+.12*cos(a));
@@ -118,7 +119,7 @@ function makeLiner(air,origin,title) {
     }
     shipSkin(stations,32,(i,j)=>j<4||j>29||j===8||j===24?redSilk:
       j===9||j===23||j===4||j===29?brassTrim:
-      i===7||i===8||i===23||i===24?linerTeal:i%2?0xe9cd96:0xf9e4b7);
+      i===7||i===8||i===23||i===24?redSilk:i%4===0?0xc39462:i%2?0xe9cd96:0xf9e4b7);
     c.skin=mesh();
     g.add(c.skin);
     for(const s of [-1,1]) {
@@ -142,6 +143,30 @@ function makeLiner(air,origin,title) {
     box(0,-.14,7.62,2,.14,1.38,0x865235);
     box(0,3.01,0,1.84,1.91,10,linerTeal);
   } else {
+    // Elliptical pressure casing with open sight lines through the window belt.
+    const sections=[[-8.75,.25,.36],[-8,1.76,1.43],[-6.94,2.77,2.28],[-5,2.94,2.44],[4,2.94,2.44],[7,2.73,2.23],[8.65,1.72,1.62],[10,.32,.38]];
+    for(let n=1;n<sections.length;n++)for(let i=0;i<48;i++){
+      if(i>=9&&i<15||i>=33&&i<39)continue;
+      const at=(k,j)=>{
+        const [z,w,h]=sections[k],a=j*PI/24;
+        return [w*sin(a),1.37+h*cos(a),z];
+      };
+      const tint=i===8||i===39?brassTrim:i>14&&i<33?0x142d38:i%3===0?0x25535a:linerTeal;
+      tri(at(n-1,i),at(n,i),at(n-1,i+1),tint);
+      tri(at(n,i),at(n,i+1),at(n-1,i+1),tint);
+    }
+    for(const s of [-1,1])for(let j=-6;j<=6;j+=2){
+      const rim=(a,r)=>[s*(2.88-.14*abs(sin(a))),1.37+r*sin(a),j+r*cos(a)];
+      for(let i=0;i<24;i++){
+        const a=i*PI/12,b=a+PI/12;
+        tri(rim(a,.69),rim(b,.69),rim(a,.81),brassTrim);
+        tri(rim(b,.69),rim(b,.81),rim(a,.81),brassTrim);
+        const outer=(v,h)=>[s*(2.88-.14*abs(sin(v))),1.37+h*sin(v),j+h*cos(v)];
+        const h=v=>1/max(abs(cos(v)),abs(sin(v)));
+        tri(rim(a,.81),rim(b,.81),outer(a,h(a)),linerTeal);
+        tri(rim(b,.81),outer(b,h(b)),outer(a,h(a)),linerTeal);
+      }
+    }
     // Rounded bow and stern leave the bridge viewing slit clear.
     shipSkin([[-9,.11,.02,.02],[-8,.19,1.52,.38],[-7,.21,2.11,.59],
       [-7,-.32,2.11,.24],[7,-.32,2.11,.24],[8.6,.33,1.5,1.18],[10,.81,.21,.26]],24,
@@ -262,7 +287,7 @@ function placePassenger(c,a,h,b) {
 function envelopeHeight(a,b,c=passageDeck?.c||zeppelin) {
   const r=4.36*Math.sqrt(max(0,1-(b/16.5)**2))*(1-.12*b/16.5);
   const loss=4.2*(1-c.skin.scale.y);
-  return abs(a)<r && abs(b)<16 ? 8.35-loss+.94*c.skin.scale.y*Math.sqrt(r*r-a*a) : -Infinity;
+  return abs(a)<r && abs(b)<16 ? 8.35-loss-(c.skin.load||0)+.94*c.skin.scale.y*Math.sqrt(r*r-a*a) : -Infinity;
 }
 function shipNearby() {
   if (mounted || sailing || balloonRide || helm.active || climb || heldProp || carried || wyrm.riding) return;
@@ -797,10 +822,11 @@ function soundChannel(dt) {
 function outsideHull(u,v) {
   for(const c of liners) {
     const q=relativePoint(c.g,u,y,v);
-    if(abs(q.x)<2.28 && abs(q.z)<7.25 && q.y> -1.75 && q.y<2.8) {
-      const now=relativePoint(c.g);
-      if(abs(now.x)>=2.28||abs(now.z)>=7.25)return true;
-    }
+    const width=c.air?2.28:3.01,length=c.air?7.25:8.55;
+    const inShell=p=>p.y> -1.75&&p.y<(c.air?2.8:3.58)&&
+      abs(p.x)<width&&abs(p.z)<length&&
+      (c.air||(p.x/width)**2+(max(0,abs(p.z)-6)/2.65)**2<1);
+    if(inShell(q)&&!inShell(relativePoint(c.g)))return true;
   }
   for(const s of flotilla) if(s.hp>0) {
     const q=relativePoint(s.g,u,y,v);

@@ -179,7 +179,7 @@ function interact() {
 }
 function use() {
   if (realm !== "home" || mounted || civic.reading || civic.sitting || wyrm.walking) return;
-  if (!atlas.hidden) return;
+  if (!atlas.hidden||alps.ride||alps.kit) return;
   if (inside?.keep||sailing||passageDeck||railway.aboard||balloonRide||helm.active)return company.strike();
   if (heldProp) return propAction();
   if (sideWindow() && !broken.has(sideWindow())) return vault();
@@ -485,6 +485,11 @@ onkeydown = (e) => {
   if(k==="KeyT"&&!shelter&&!railway.aboard&&company.talk())return;
   if(k==="KeyT"&&railway.aboard&&abs(railway.aboard.u+3)>=2.4&&company.talk())return;
   if(k==="KeyY"&&shelter?.name==="Crown granary")return kingdoms.supply();
+  if(alps.key(k))return;
+  if(canopySeat){
+    if(k==="Space"||k==="KeyG"){releaseCanvas(k==="Space");if(k==="KeyG")launch();return;}
+    if(!["Escape","KeyV","KeyJ"].includes(k))return;
+  }
   if (civic.key(k) || lotusCity.key(k) || railway.key(k) || linerKey(k) || rangeKey(k) || basketKey(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
     const host = neighbourhood.flatMap(c=>c.actors).find(o=>o.pub===shelter && o.role==="Innkeeper" && !o.down);
@@ -601,6 +606,8 @@ let travelX = 0,
   forwardPace = 0,
   sidePace = 0;
 function move(dt, local) {
+  if(alps.transport())return;
+  if(canopySeat)return walkCanvas(dt);
   if(civic.sitting)return;
   if(wyrm.walking)return dragonWalk(dt,local);
   if (railway.move(dt)) return;
@@ -658,8 +665,10 @@ function move(dt, local) {
         -dt * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
       );
   const rate = dt > 0 ? speed / dt : 0;
-  travelX = mix(travelX, dx * rate, response);
-  travelZ = mix(travelZ, dz * rate, response);
+  if(!alps.velocity(dt,f,s)){
+    travelX = mix(travelX, dx * rate, response);
+    travelZ = mix(travelZ, dz * rate, response);
+  }
   let u = x + travelX * dt,
     v = z + travelZ * dt;
   for (let c of local)
@@ -681,6 +690,14 @@ function move(dt, local) {
         continue;
       }
       if (y >= roof(o, x, z) - 0.23 && Number.isFinite(roof(o, x, z))) continue;
+      if(o.solid){
+        const checkHeight=max(y,o.y+o.solid.base);
+        if(y+(mounted?2.45:1.72)>=checkHeight){
+          if(forts.contains(o,u,checkHeight,z,.24))u=x;
+          if(forts.contains(o,u,checkHeight,v,.24))v=z;
+        }
+        continue;
+      }
       if (o.portal && stepIntoMine(o,u,v)) return;
       if ((o.keep || o.cave) && stepThrough(o, u, v)) return;
       if (o.lodge) {
@@ -721,8 +738,8 @@ function move(dt, local) {
     u = x;
     v = z;
   }
-  if (railway.wall(u,z) || outsideHull(u,z) || shipWall(u, z) || skiffWall(u, z)) u = x;
-  if (railway.wall(u,v) || outsideHull(u,v) || shipWall(u, v) || skiffWall(u, v)) v = z;
+  if (alps.wall(u,z)||railway.wall(u,z) || outsideHull(u,z) || shipWall(u, z) || skiffWall(u, z)) u = x;
+  if (alps.wall(u,v)||railway.wall(u,v) || outsideHull(u,v) || shipWall(u, v) || skiffWall(u, v)) v = z;
   if (benchTop(u, z) > y + 0.26) u = x;
   if (benchTop(u, v) > y + 0.26) v = z;
   if (tentWall(u, z)) u = x;
@@ -740,7 +757,7 @@ function move(dt, local) {
   z = v;
   let g = nextFloor;
   if (!swim && vy<0 && landSkiff(y-vy*dt)) return;
-  if (!swim && !mounted && y - g > 2.2 && vy < 0) return freeDrop(5, vy);
+  if (!swim && !mounted && !alps.air && y - g > 2.2 && vy < 0) return freeDrop(5, vy);
   if (g < -1.03 && y <= -0.99 && vy <= 0) {
     swim = true;
     vy = 0;
@@ -751,6 +768,7 @@ function move(dt, local) {
     y += vy * dt;
     if (vy<0 && railway.land(y-vy*dt)) return;
     if (y <= g) {
+      alps.land();
       if (vy < -3) landingDip = min(0.21, -vy * 0.017);
       y = g;
       vy = 0;
@@ -970,7 +988,9 @@ function frame(now) {
   if (active) {
     neighbourhood = local;
     railway.frame(dt);
+    alps.frame(dt);
     fleetFrame(dt, local);
+    fabricFrame(dt);
     for (const c of liners) serviceRoute(c,dt);
     let n = Math.ceil(dt * 90);
     for (let i = 0; i < n && !inside; i++) move(dt / n, local);
@@ -1010,6 +1030,7 @@ function frame(now) {
   if (!glide) rollAngle = 0;
   rideFrame(dt);
   cameraView(local, dt);
+  alps.pose(dt);
   pickMotion();
   dragonFrame(dt);
   civic.pose();civic.update();
@@ -1226,9 +1247,10 @@ function frame(now) {
       near.name;
   const yardTip = rangeHint();
   if (yardTip) hint.textContent = yardTip;
+  if(canopySeat)hint.textContent="Envelope · Space Jump · G Glide";
   if (pickEquipped && !near && !shelter && rockPick.visible)
     hint.textContent = "Pickaxe · Click to strike · 1 Put away";
-  if (!ascend) {linerHint();railway.hud();lotusCity.hud();civic.hud();if(active)company.frame();}
+  if (!ascend) {linerHint();railway.hud();lotusCity.hud();civic.hud();alps.hud();if(active)company.frame();}
   if(shelter?.name==="Crown granary")hint.textContent="Y Give provisions · "+states[shelter.kingdom].stock[0]+" stored · J Census";
   if (ascend) flightHUD();
   updateLight();

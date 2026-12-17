@@ -23,9 +23,12 @@
  const paper=document.querySelector("#chronicle");
  check(paper.textContent.includes(personalName(guest)),"obituary");
  key("KeyP");shelter=null;
- const stone=c.objects.find(o=>o.grave);
+ check(!c.objects.some(o=>o.grave),"no graves at cafe");
+ chunk(2,-2);
+ const burial=chunks.get("2,-2"),stone=burial.objects.find(o=>o.grave);
+ check(stone&&!burial.objects.some(o=>o.cafe),"separate memorial garden");
  x=stone.x;z=stone.z+1;y=stone.y;keys={KeyW:true};
- for(let i=0;i<30;i++)move(.01,[c]);
+ for(let i=0;i<30;i++)move(.01,[burial]);
  check(z>stone.z+.55,"grave collision");
  const bear=chunks.get("-1,1").actors.find(n=>n.name==="Bear");
  check(bear,"bear spawn");wound(bear,1);check(bear.hostile>t&&!bear.flee,"provoked");

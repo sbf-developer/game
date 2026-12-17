@@ -1,0 +1,259 @@
+// Snowcrest. The rack railway and suspended gondola share the same two stops.
+const alps=(()=>{
+  let group,ride,kit,deck,air=false,flip=0,spin=0,lean=0,clock=0;
+  let trail,tail,index=0;
+  function cutSnow(){
+    if(air||qualityIndex===0){tail=null;return;}
+    if(!trail){
+      trail=new T.InstancedMesh(new T.PlaneGeometry(1,1),
+        new T.MeshBasicMaterial({color:0x7696ae,transparent:true,opacity:.32,depthWrite:false}),360);
+      trail.frustumCulled=false;trail.count=0;scene.add(trail);
+    }
+    if(!tail){tail={x,z};return;}
+    const length=hypot(x-tail.x,z-tail.z);
+    if(length<.31)return;
+    const a=Math.atan2(x-tail.x,z-tail.z),object=new T.Object3D();
+    if(length<2)for(const d of kit==="Skis"?[-.18,.18]:[0]){
+      const u=(x+tail.x)*.5+d*cos(a),v=(z+tail.z)*.5-d*sin(a);
+      const rise=ground(x,z)-ground(tail.x,tail.z);
+      object.position.set(u,ground(u,v)+.031,v);
+      object.rotation.set(-PI/2-Math.atan2(rise,length),a,0,"YXZ");
+      object.scale.set(d?.075:.28,hypot(length,rise)+.04,1);object.updateMatrix();
+      trail.setMatrixAt(index,object.matrix);index=(index+1)%360;trail.count=min(360,trail.count+1);
+      trail.instanceMatrix.needsUpdate=true;
+    }
+    tail={x,z};
+  }
+  const cars=[],guests=[],supports=[],red=0xb33931,iron=0x284152,oak=0x6a3923,gold=0xfcc261;
+  const sx=d=>231+4*sin(d*PI/64),sz=d=>-208-d;
+  const track=d=>ground(sx(d),sz(d))+.23;
+  const snow=(u,v)=>ground(u,v)>=30||snowfall.value>.64&&ground(u,v)>1.8;
+  function blades(board){
+    for(const s of [-1,1]){
+      const a=board?0:s*.18,w=board?.38:.115;
+      if(!board||s===1){
+        box(a,0,0,w,.065,1.67,board?iron:red);
+        for(const j of [-1,1]){
+          round(a,.055,j*.82,w*.5,.07,.155,board?gold:iron,8);
+          box(a,.065,j*.61,w,.018,.12,0xffdb82);
+        }
+      }
+      box(a,.066,board?s*.28:0,.14,.083,.24,iron);
+    }
+    return mesh();
+  }
+  function car(train,reverse=false){
+    const g=new T.Group(),tone=train?0x175956:red;
+    box(0,0,0,2.52,.24,3.2,iron);
+    box(0,.24,0,2.43,.57,3.11,tone);
+    box(0,2.21,0,2.6,.18,3.21,tone);
+    for(const s of [-1,1]){
+      for(const j of [-1,1]){
+        box(1.13*s,.79,1.44*j,.15,1.45,.17,iron);
+        round(.76*s,.56,j*1.57,.14,.14,.08,gold);
+        if(train)round(s*.87,-.08,j,.14,.27,.27,iron);
+      }
+      box(1.16*s,.82,0,.1,.07,3.1,gold);
+      box(s*.9,.27,0,.42,.46,2.45,oak);
+      if(!train)ring(s*.88,2.38,0,.059,1.34,.067,iron,8,1,-s*.88);
+    }
+    if(!train)box(0,3.65,0,.32,.16,.77,iron);
+    g.add(mesh());
+    const passenger=villager(train?2:3);
+    passenger.material=restingCloth(1);passenger.position.set(-.76,.24,.21);passenger.rotation.y=-1.52;
+    g.add(passenger);
+    group.add(g);cars.push({g,train,reverse,d:0});
+  }
+  function cable(d){
+    const j=min(3,floor(d/32)),f=d/32-j;
+    const h=k=>ground(190,sz(32*k))+(k===0||k===4?4.12:10);
+    return mix(h(j),h(j+1),f)-3*f*(1-f);
+  }
+  function init(){
+    group=new T.Group();scene.add(group);
+    for(let i=0;i<128;i++){
+      const u=sx(i),v=sz(i),h=track(i),dx=sx(i+1)-u,dh=track(i+1)-h;
+      box(u,h-.14,v,2.74,.11,.26,oak);
+      for(const side of [-.88,0,.88])
+        ring(u+side,h,v,side?.068:.092,dh,.068,side?iron:oak,7,1,dx,-1);
+      for(let j=0;j<4;j++)box(u+j*.25*dx,h+j*.25*dh,v-j*.25,.26,.084,.093,iron);
+      for(const lane of [190,193.5])ring(lane,cable(i),v,.046,cable(i+1)-cable(i),.046,iron,6,1,0,-1);
+      if(i%8===0)for(const s of [-1,1]){
+        const a=208+s*12+sin(i/14)*2,b=ground(a,v);
+        ring(a,b,v,.046,1.85,.046,iron);
+        box(a+.32,b+1.4,v,.66,.42,.04,s>0?red:0x296cba);
+      }
+    }
+    for(let j=0;j<=4;j++){
+      const d=j*32,v=sz(d),h=ground(187,v);
+      box(187,h,v,.46,cable(d)-h,.49,iron);
+      box(190.25,cable(d),v,7.15,.22,.33,iron);
+      supports.push([187,v]);
+    }
+    for(const d of [0,128])for(const u of [190,231]){
+      const v=sz(d),h=ground(u,v),s=u===190?-1:1;
+      box(u,h+.015,v,5,.18,3.94,oak);
+      for(const j of [-1,1]){
+        box(u+2.35*s,h,v+j*1.79,.23,3.24,.23,oak);
+        supports.push([u+2.35*s,v+j*1.79]);
+        round(u+2*s,h+2.44,v+j*1.79,.14,.26,.14,gold);
+      }
+      box(u+s*2.7,h+3.16,v,2.4,.22,4.21,red);
+      box(u+s*2.7,h+3.38,v,2.46,.12,4.26,0xf2f9ff);
+    }
+    group.add(mesh());car(false);car(true);car(false,true);
+    for(let i=0;i<9;i++){
+      const g=new T.Group(),person=villager(1+i%4),board=i%2;
+      person.material=restingCloth(1);
+      // Flex the knees and hinge the torso without displacing either boot.
+      person.geometry=person.geometry.clone();
+      const p=person.geometry.attributes.position;
+      for(let j=0;j<p.count;j++){
+        const h=p.getY(j);
+        const knee=max(0,1-abs(h-.38)/.32);
+        p.setY(j,h-.11*min(1,max(0,(h-.13)/.56)));
+        p.setZ(j,p.getZ(j)+.14*knee-.085*min(1,h/.68));
+      }
+      person.geometry.computeVertexNormals();
+      const jacket=[0xe6522d,0x2868b4,0x2d836e,0x7f3752][i%4];
+      ring(0,.63,0,.29,.7,.266,jacket,12,.84);
+      for(const h of [.72,1.18])ring(0,h,0,.293,.059,.287,gold,12,.85);
+      round(0,1.74,0,.211,.157,.21,jacket,12);
+      round(0,1.9,0,.072,.077,.072,0xffddb5);
+      if(!board)for(const s of [-1,1])ring(s*.37,.05,-.54,.021,.84,.022,iron,6,1,0,.62);
+      const coat=mesh();coat.position.set(0,-.11,-.085);person.add(coat);
+      person.position.y=.12;person.rotation.y=board?1.39:0;
+      g.add(person,blades(board));group.add(g);
+      guests.push({g,person,board,i});
+    }
+  }
+  function frame(dt){
+    if(kit&&(inside||glide||falling||mounted||swim||passageDeck||balloonRide||tool||pickEquipped))stop();
+    if(!ride&&hypot(x-208,z+272)>232){if(group)group.visible=false;return;}
+    if(!group)init();
+    group.visible=true;clock+=dt;
+    for(const c of cars){
+      const phase=(clock+(c.train?3:0))%60,up=phase<30;
+      const f=min(1,max(0,(phase%30-6)/24));
+      const d=c.d=128*(up!==c.reverse?smooth(f):1-smooth(f));
+      const u=c.train?sx(d):c.reverse?193.5:190,v=sz(d);
+      c.stopped=phase%30<6;
+      c.g.position.set(u,c.train?track(d)+.21:cable(d)-3.72,v);
+      c.g.rotation.set(c.train?Math.atan2(track(d+1)-track(d-1),2):0,
+        c.train?-Math.atan2(sx(d+1)-sx(d-1),2):0,c.train?0:.026*sin(clock*1.8),"YXZ");
+    }
+    for(const {g,person,i,board} of guests){
+      const f=(clock*(.062+i*.001)+i/9)%1,d=126-123*f,a=9*f+i*2;
+      const u=201+i%3*7+2.5*sin(a),v=sz(d);
+      g.position.set(u,ground(u,v)+.07,v);
+      g.rotation.set(-.31,PI+.19*cos(a),.21*sin(a),"YXZ");
+      person.rotation.x=board?.06:.51+.09*cos(a*2);
+      person.position.y=.14+.015*sin(a)**2;
+      person.rotation.z=.12*sin(a);
+      if(abs(sin(a))>.87&&hypot(x-u,z-v)<29&&dt>0&&Math.random()<dt*12)
+        strokeEffects.burst(u,g.position.y,v-.5,0xf6fdff,2,true);
+    }
+  }
+  function stop(){
+    kit=null;tail=null;air=false;spin=flip=lean=0;deck?.removeFromParent();
+    if(deck)deck.geometry.dispose();deck=null;
+  }
+  function wear(kind){
+    if(ride||inside||mounted||glide||falling||swim||passageDeck||balloonRide||climb||sailing||carried||heldProp||shelter||railway.aboard||helm.active||abs(y-ground(x,z))>.55||!snow(x,z)){
+      receipt="Stand on high snow to fit winter gear";drawPack();return;
+    }
+    const remove=kit===kind;stop();closePack();
+    if(remove)return;
+    kit=kind;tool=0;pickEquipped=false;
+    deck=blades(kind==="Snowboard");scene.add(deck);
+    say(kind+" · W Push · S Brake · A/D Carve · Space Jump");
+  }
+  function nearest(){
+    if(!group?.visible)return;
+    return cars.find(c=>c.stopped&&c.g.position.distanceTo(new Vec(x,y,z))<4.2);
+  }
+  function key(k){
+    if(ride){
+      if(k==="KeyE"){
+        if(!ride.stopped)return say("Wait for the platform"),true;
+        x=ride.train?228:196;z=sz(ride.d);y=ground(x,z);
+        yaw=ride.d>64?PI:0;ride=null;vy=0;return true;
+      }
+      return !["KeyV","Escape","KeyJ"].includes(k);
+    }
+    if(k==="KeyE"&&nearest()&&!mounted&&!glide&&!falling&&!heldProp&&!carried){
+      stop();ride=nearest();travelX=travelZ=vy=0;tool=0;pickEquipped=false;return true;
+    }
+    if(!kit)return false;
+    if(k==="Space"&&air)return true;
+    if(k==="Space"&&!air&&abs(y-ground(x,z))<.32){
+      air=true;vy=6.9;return true;
+    }
+    if(k==="KeyG"||k==="KeyE"||k.startsWith("Digit"))stop();
+    return false;
+  }
+  function transport(){
+    if(!ride)return false;
+    const p=ride.g.localToWorld(new Vec(.21,.24,0));
+    x=p.x;y=p.y;z=p.z;return true;
+  }
+  function velocity(dt,f,s){
+    if(!kit)return false;
+    if(!snow(x,z)||mounted||swim||sailing||glide||falling||climb||shelter||heldProp||carried||tool||pickEquipped){
+      stop();return false;
+    }
+    if(air){
+      flip+=f*dt*tau;spin+=s*dt*tau;return true;
+    }
+    const gx=ground(x+.5,z)-ground(x-.5,z),gz=ground(x,z+.5)-ground(x,z-.5);
+    const gravity=12/(1+gx*gx+gz*gz);
+    const speed=hypot(travelX,travelZ);
+    yaw-=s*dt*(kit==="Skis"?1.43:1.75);
+    const a=sin(yaw),b=cos(yaw),push=max(0,f)*max(0,4-speed*.44);
+    travelX-=(gx*gravity+a*push)*dt;travelZ-=(gz*gravity+b*push)*dt;
+    const edge=(travelX*b-travelZ*a)*(1-Math.exp(-dt*(kit==="Skis"?6:4)));
+    const drag=Math.exp(-dt*(.045+speed*.01+(f<0?4.4:0)));
+    travelX=(travelX-b*edge)*drag;travelZ=(travelZ+a*edge)*drag;
+    lean=mix(lean,s*.39,1-Math.exp(-dt*7));
+    return true;
+  }
+  function land(){
+    if(!air)return;
+    const trick=max(abs(flip),abs(spin))>PI;
+    if(cos(flip)<.48){
+      travelX*=.15;travelZ*=.15;landingDip=.33;say("Hard landing");
+    }else if(trick)say("Landed · "+Math.round(abs(flip)/tau)+" flips · "+Math.round(abs(spin)/tau)+" spins");
+    air=false;spin=flip=0;
+  }
+  function pose(dt){
+    if(!kit)return;
+    cutSnow();
+    const angle=yaw+spin,board=kit==="Snowboard";
+    const slope=air?0:Math.atan(ground(x-.5*sin(yaw),z-.5*cos(yaw))-ground(x+.5*sin(yaw),z+.5*cos(yaw)));
+    const rotation=new T.Euler(slope+flip,angle,lean,"YXZ");
+    deck.quaternion.setFromEuler(rotation);
+    const pivot=new Vec(x,y+.93,z);
+    deck.position.copy(pivot).add(new Vec(0,-.88,0).applyQuaternion(deck.quaternion));
+    deck.visible=hero.visible;
+    hero.position.copy(deck.position).add(new Vec(0,.09,0).applyQuaternion(deck.quaternion));
+    hero.quaternion.copy(deck.quaternion);
+    if(board)hero.rotateY(PI/2);
+    hero.children[0].rotation.x=-.26-landingDip;
+    for(const i of [0,2]){
+      limbs[i].rotation.x=-.32;limbs[i].children[0].rotation.x=.64;
+      limbs[i+1].rotation.z=(i-1)*(board?1.12:.45);
+    }
+    if(dt>0&&!air&&hypot(travelX,travelZ)>3&&(abs(lean)>.09||keys.KeyS)&&Math.random()<dt*30)
+      strokeEffects.burst(x-sin(yaw+PI)*.5,y+.09,z-cos(yaw+PI)*.5,0xe2f3ff,5,true);
+  }
+  function hud(){
+    if(ride)hint.textContent=(ride.train?"Rack railway":"Gondola")+(ride.stopped?" · E Step off":" · In transit");
+    else if(nearest())hint.textContent=nearest().train?"E · Ride rack railway":"E · Ride gondola";
+    else if(kit)hint.textContent=kit+" · "+Math.round(hypot(travelX,travelZ)*3.6)+" km/h · "+(air?"W/S Flip · A/D Spin":"S Brake · A/D Carve · Space Jump");
+    else if(abs(x-208)<39&&abs(z+208)<14)hint.textContent="Snowcrest · Lift 190 E · Rail 231 E · I Winter gear";
+  }
+  function wall(u,v){
+    return group?.visible&&supports.some(([a,b])=>hypot(a-u,b-v)<.51);
+  }
+  return {frame,key,transport,velocity,pose,wear,hud,wall,land,stop,get kit(){return kit;},get air(){return air;},get ride(){return ride;}};
+})();
