@@ -12,6 +12,7 @@ function horse(coat) {
   round(0, 1.31, 0, 0.427, 0.46, 1.06, coat, 12);
   round(0, 1.36, -0.59, 0.424, 0.486, 0.532, coat, 11);
   round(0, 1.35, 0.61, 0.397, 0.482, 0.48, coat, 10);
+  const neckStart=pos.length;
   ring(0, 1.33, 0.62, 0.357, 0.87, 0.19, coat, 12, 1.2, 0, 0.43);
   for (let j = 0; j < 9; j++)
     round(0, 1.61 + j * 0.082, 0.436 + j * 0.058, 0.114, 0.157, 0.109, mane);
@@ -49,6 +50,16 @@ function horse(coat) {
       -0.41,
     );
     ring(s * 0.19, 1.72, 0.1, 0.014, 0.194, 0.014, strap, 4, 1, 0, 1.33);
+    round(s*.129,2.38,1.052,.041,.092,.032,0x966153,9);
+    round(s*.189,2.166,1.304,.014,.014,.014,0xf5ebca,7);
+    for(let i=0;i<10;i++){
+      const a=i/10;
+      ring(s*.083,1.49+a*.079,.43+a*.056,.015,.176,.041,mane+i*0x010101,7,1,-s*.079,.039);
+    }
+  }
+  // Separate neck pivot keeps the saddle and leg anchors still while grazing.
+  const neckPos=pos.splice(neckStart),neckColor=colors.splice(neckStart);
+  for(const s of [-1,1]){
     box(s * 0.414, 1.23, 0, 0.065, 0.388, 0.744, 0x245365);
     box(s * 0.417, 1.24, 0, 0.071, 0.036, 0.744, 0xe3b865);
   }
@@ -80,12 +91,19 @@ function horse(coat) {
       -0.097,
     );
     box(s * 0.452, 1.063, 0.132, 0.093, 0.041, 0.197, 0xc3ac78);
-    round(s * 0.189, 2.166, 1.304, 0.014, 0.014, 0.014, 0xf5ebca, 7);
+    for(const z of [-.21,.21])ring(s*.455,1.215,z,.014,.42,.014,0xb08a58,7);
+    round(s*.45,1.43,0,.026,.067,.067,0xc7994e,12);
+    round(s*.47,1.43,0,.016,.042,.042,0x174653,10);
   }
-  soften(part(group, 0, 0, 0));
+  const torso=soften(part(group,0,0,0));
+  pos=neckPos;colors=neckColor;
+  const neck=soften(part(torso,0,1.37,.59));
+  neck.geometry.translate(0,-1.37,-.59);
   ring(0, -1.02, -0.424, 0.082, 0.64, 0.141, mane, 8, 1, 0, 0.18);
   ring(0, -0.39, -0.248, 0.142, 0.4, 0.085, mane, 8, 1, 0, 0.25);
-  part(group, 0, 1.578, -0.966);
+  for(let i=-4;i<=4;i++)
+    ring(i*.022,-1.11+.045*cos(i),-.46+.034*sin(i),.009,.76,.045,mane,7,1,-i*.013,.23);
+  soften(part(group, 0, 1.578, -0.966));
   for (let side of [-1, 1])
     for (let end of [-1, 1]) {
       round(0, -0.163, 0, 0.158, 0.39, 0.2, coat);
@@ -121,38 +139,80 @@ function canter(m, phase, weight) {
   }
   m.children[0].position.y = 0.06 * weight * abs(sin(phase));
 }
-function graze(o, dt) {
-  let a = t * 0.3 + o.phase;
-  if (!o.placed) {
-    o.placed = true;
-    o.body.position.set(o.x, o.y, o.z);
-  }
-  let d = hypot(o.x - x, o.z - z);
-  const startled = o.startled > t;
-  let moving = startled || (d > 3.4 && sin(a) > 0.16);
-  if (startled) a = Math.atan2(o.x - x, o.z - z);
-  if (moving) {
-    let u = o.ox + 2.6 * sin(a),
-      v = o.oz + 2.6 * cos(a),
-      g = ground(u, v);
-    const nx = mix(o.x, u, min(1, dt)),
-      nz = mix(o.z, v, min(1, dt));
-    if (g > 0.5 && animalPass("Horse",nx,nz,o.x,o.z) && !animalWall(nx, nz, 0.39)) {
-      o.x = nx;
-      o.z = nz;
-      o.y = ground(o.x, o.z);
-      o.body.rotation.y = Math.atan2(u - o.x, v - o.z);
-    } else {
-      moving = false;
-      if (!(o.turnAfter > t)) {
-        o.phase += PI * 0.73;
-        o.turnAfter = t + 4;
-      }
+// Gameplay hearing is independent of audio volume. Store the source at the
+// instant of the report so a moving player cannot steer a frightened horse.
+function meadowReport(u,h,v,radius){
+  function hear(o){
+    if(!o||o.down||o.gone||o===mounted||!["Horse","Stag","Dune oryx","Alpine ibex"].includes(o.name))return;
+    const distance=hypot(o.x-u,o.z-v,o.y+1.35-h);
+    if(distance>=radius)return;
+    const intensity=1-distance/radius;
+    const delay=.09+distance/340+.13*abs(sin(o.phase));
+    const heading=Math.atan2(o.x-u,o.z-v);
+    if(o.name==="Horse"){
+      o.listenUntil=t+1.3;
+      o.soundBearing=heading+PI;
+      if(intensity<.26||o.startled>t)return;
+      o.boltAt=t+delay;
+      o.startled=o.boltAt+1.1+intensity*1.35;
+      o.escape=heading;
+      o.detour=0;
+    }else if(intensity>.31&&!(o.flee>t)){
+      o.escape=heading;
+      o.flee=t+1.1+intensity*1.9;
     }
   }
-  o.body.position.set(o.x, o.y, o.z);
-  canter(o.body, t * 4, moving ? 0.54 : 0);
-  terrainStance(o.body, 0.66, 0.23, dt);
+  for(const c of chunks.values()){
+    if(hypot(c.a*32+16-u,c.b*32+16-v)>radius+23)continue;
+    for(const o of c.actors)if(o!==parked)hear(o);
+  }
+  hear(parked);
+}
+function horseClear(o,u,v){
+  const h=ground(u,v);
+  return h>.32&&abs(h-o.y)<.56&&animalPass("Horse",u,v,o.x,o.z)&&
+    benchTop(u,v)<h+.24&&!animalWall(u,v,.43)&&!wildObstacle(o,u,v,.43);
+}
+function graze(o,dt){
+  const body=o.body,head=body.children[0].children[0];
+  const alarm=o.startled>t,listen=o.listenUntil>t;
+  const phase=t*.3+o.phase;
+  const moving=alarm?t>=(o.boltAt||0):!listen&&o!==parked&&hypot(o.x-x,o.z-z)>3.4&&sin(phase)>.16;
+  const dx=o.ox+2.6*sin(phase)-o.x,dz=o.oz+2.6*cos(phase)-o.z;
+  let bearing=alarm?(o.escape??Math.atan2(o.x-x,o.z-z)):Math.atan2(dx,dz);
+  let speed=moving?(alarm?min(6.6,6*(o.startled-t)):min(1.35,hypot(dx,dz))):0;
+  if(speed>.08){
+    if(o.detour>t)bearing=o.bypass;
+    else if(!horseClear(o,o.x+sin(bearing)*.8,o.z+cos(bearing)*.8)){
+      const turn=[.72,-.72,1.35,-1.35,2,-2,PI].find(a=>
+        horseClear(o,o.x+sin(bearing+a)*.8,o.z+cos(bearing+a)*.8));
+      if(turn===undefined)speed=0;
+      else{o.bypass=bearing+=turn;o.detour=t+.54;}
+    }
+    const a=bearing-body.rotation.y,turn=Math.atan2(sin(a),cos(a)),limit=dt*(alarm?5.8:2.4);
+    body.rotation.y+=max(-limit,min(limit,turn));
+    speed*=max(0,cos(turn));
+  }
+  const pace=o.pace||0,step=dt*(speed<pace ? 10 : alarm ? 7 : 2);
+  o.pace=pace+max(-step,min(step,speed-pace));
+  const dist=o.pace*dt,angle=body.rotation.y;
+  const u=o.x+dist*sin(angle),v=o.z+dist*cos(angle);
+  if(dist&&horseClear(o,u,v)){
+    o.x=u;o.z=v;o.y=ground(u,v);
+    o.stride=(o.stride||0)+dist*mix(4.4,2.4,min(1,o.pace/5));
+    if(alarm){o.ox=u;o.oz=v;}
+    meadowTouch(o,.67);
+  }else o.pace=0;
+  const weight=min(1,o.pace*.55);
+  body.position.set(o.x,o.y,o.z);
+  canter(body,o.stride||0,weight);
+  const tilt=alarm ? -.14 : listen ? -.06 : (.76+.63*sin(t*.97+o.phase))*(1-weight);
+  const look=listen?o.soundBearing-angle:0;
+  const k=1-Math.exp(-dt*6);
+  head.rotation.x=mix(head.rotation.x,tilt+.046*weight*sin(o.stride||0),k);
+  head.rotation.y=mix(head.rotation.y,listen ? .37*sin(look) : .065*sin(t*.85+o.phase),k);
+  body.children[0].position.y+=.009*sin(t*2.7+o.phase);
+  terrainStance(body,.66,.23,dt);
 }
 function saddle(o) {
   if (glide || swim || carried || sailing || climb) return;
@@ -171,6 +231,8 @@ function saddle(o) {
     rideWeight =
       0;
   travelX = travelZ = 0;
+  o.pace=0;o.listenUntil=o.startled=0;
+  o.body.children[0].children[0].rotation.set(0,0,0);
   mounted = o;
   tool = 0;
   x = o.x;
@@ -208,7 +270,7 @@ function rideFrame(dt) {
   if (parked) {
     parked.body.visible = hypot(x - parked.x, z - parked.z) < 100;
     if (parked.down) wildlifeState(parked, dt);
-    else if (parked.startled > t) graze(parked, dt);
+    else if (parked.startled > t||parked.listenUntil>t||parked.pace>0) graze(parked, dt);
     else if (parked.flinch) {
       parked.body.rotation.z = 0;
       parked.flinch = 0;
@@ -237,6 +299,7 @@ function rideFrame(dt) {
   m.rotation.set(-saddlePitch, yaw + PI, -saddleLean, "YXZ");
   m.position.set(x, y, z);
   canter(m, gait, rideWeight);
+  m.children[0].children[0].rotation.x=.057*rideWeight*sin(gait)-.11*horseTuck;
   m.children[0].position.y = horseSeat;
   m.children[0].rotation.x = 0.036 * rideWeight * cos(gait) * (1 - horseTuck);
   m.children[1].rotation.z += saddleLean * 0.8;

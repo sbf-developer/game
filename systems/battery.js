@@ -25,6 +25,7 @@ const battery=(()=>{
    if(left>0)return "Reloading · "+Math.ceil(left)+"s";
    if(run){
      gun.last=t;
+     meadowReport(x,y+1,z,52);
      const m=fleetShot.clone();scene.add(m);
      m.position.copy(gun.g.localToWorld(new Vec(0,.55,1.11)));
      const v=new Vec(0,2.95,29).applyQuaternion(gun.g.getWorldQuaternion(new T.Quaternion()));

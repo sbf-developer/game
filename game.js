@@ -736,7 +736,7 @@ function move(dt, local) {
         continue;
       }
       let d = hypot(u - o.x, v - o.z),
-        r = o.r + 0.24;
+        r = o.r + (mounted ? .46 : .24);
       if (d < r && d) {
         u = o.x + ((u - o.x) * r) / d;
         v = o.z + ((v - o.z) * r) / d;
@@ -1068,6 +1068,7 @@ function frame(now) {
   contacts(local);
   tracks.frame();
   windFrame(local);
+  if(!glide&&!swim&&!falling&&!climb&&!sailing&&!alps.ride)meadowTouch(playerTrack,mounted ? .7 : .32);
   cycle(active ? dt : 0);
   weatherFrame(active ? dt : 0);
   cloudsNear();

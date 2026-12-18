@@ -92,7 +92,7 @@ Press **V** to cycle between first person, shoulder and wide chase views. Hold r
 
 ## From the meadow to orbit
 
-Face the white horse near the starting meadow and press **E** to ride. Use W/S to advance or back up, A/D to turn, Shift to gallop, Space to jump and E to dismount on the ground. Steep grades and tight turns slow the horse. Wild horses also roam beyond town. Wild and planted trees both yield logs after three axe strikes.
+Face the white horse near the starting meadow and press **E** to ride. Use W/S to advance or back up, A/D to turn, Shift to gallop, Space to jump and E to dismount on the ground. Steep grades and tight turns slow the horse. Wild horses also roam beyond town. Nearby gunfire can send loose horses and deer running even when a shot misses. More distant shots can make a horse look up without bolting. Riding keeps you in control. Grass bends under passing feet and hooves and springs back. Wild and planted trees both yield logs after three axe strikes.
 
 Hold **F** or the middle mouse button to pull toward solid scenery within 54 metres. Keep holding to hang at the claw. Release to coast or drop, press Space to vault, or open the glider with G. In build mode U still undoes a placement.
 

@@ -1,3 +1,28 @@
+// A small circular history lets flattened grass spring back after contact.
+// Reserve slots for the player so a herd cannot erase the player's trail.
+const meadowMarks=Array.from({length:12},()=>new T.Vector4(0,0,0,-10));
+const playerTrack={};
+let footMark=0,hoofMark=0;
+function meadowTouch(o,r){
+  const player=o===playerTrack;
+  const u=player?x:o.x,h=player?y:o.y,v=player?z:o.z;
+  if(!player&&hypot(u-x,v-z)>23)return;
+  if(t-o.lastPress<.105||abs(h-ground(u,v))>.22)return;
+  o.lastPress=t;
+  const i=player?footMark++%5:5+hoofMark++%7;
+  meadowMarks[i].set(u,h,v,t);
+  if((player&&hypot(travelX,travelZ)<.18)||t-brushPoint.value.w<.24)return;
+  for(let a=floor((u-3)/32);a<=floor((u+3)/32);a++)
+    for(let b=floor((v-3)/32);b<=floor((v+3)/32);b++){
+      const tree=chunks.get(a+","+b)?.objects.find(p=>p.h&&!p.gone&&
+        !(p.shakenUntil>t)&&hypot(p.x-u,p.z-v)<p.r+r+.56&&abs(h-p.y)<1.5);
+      if(!tree)continue;
+      brushPoint.value.set(u,h,v,t);
+      tree.shakenUntil=t+1.2;
+      return;
+    }
+}
+
 // One instanced draw per nearby tile. Preserve world RNG and harvest IDs.
 const leavesMaterial = new T.ShaderMaterial({
   side: T.DoubleSide,
@@ -8,6 +33,8 @@ const leavesMaterial = new T.ShaderMaterial({
     daylight: sunLevel,
     season: seasonTint,
     wind: gust,
+    brushPoint,
+    prints:{value:meadowMarks},
     windPower,
     reach: { value: 30 },
   },
@@ -15,6 +42,7 @@ const leavesMaterial = new T.ShaderMaterial({
     windField +
     `
  uniform float clock,daylight,season,reach;
+ uniform vec4 prints[12],brushPoint;
  uniform vec4 wind;uniform float windPower;
  attribute vec4 anchor,shape;
  varying vec2 sampleAt;
@@ -39,10 +67,22 @@ const leavesMaterial = new T.ShaderMaterial({
  float flutter=sin(clock*1.9+p.x*.66+p.z*.34)+.27*sin(clock*4.2+p.z);
  p.xz+=uv.y*(vec2(.09,.044)*flutter*windPower*breeze+delta*push*.16)*(crown?1.:.52);
  p.xz+=windPower*woodlandWind(anchor.xyz,clock)*(crown?1.:.56*uv.y);
- if(!crown){
- float flatten=(1.-smoothstep(.18,.96,length(delta)))*(1.-smoothstep(1.7,2.38,abs(wind.y-p.y)))*uv.y;
- p.xz+=delta*flatten*.64;
- p.y-=flatten*shape.x*.52;
+ float contact=0.;
+ if(!crown&&depth<29.){
+   vec2 bend=vec2(0.);
+   for(int i=0;i<12;i++){
+     vec3 gap=anchor.xyz-prints[i].xyz;
+     float strength=(1.-smoothstep(.07,.88,clock-prints[i].w))*
+       (1.-smoothstep(.04,.44,dot(gap,gap)));
+     if(strength>contact){contact=strength;bend=gap.xz;}
+   }
+   p.xz+=bend*contact*uv.y*.73;
+   p.y-=contact*shape.x*.65*uv.y;
+ }else if(crown){
+   float age=clock-brushPoint.w;
+   vec2 gap=p.xz-brushPoint.xz;
+   float brush=(1.-smoothstep(.06,1.19,age))*(1.-smoothstep(.12,2.25,dot(gap,gap)));
+   p.xz+=gap*brush*.31*sin(age*12.)*uv.y;
  }
  p.y-=push*uv.y*.27;
  p.y+=flutter*windPower*.031*uv.x*uv.y;
@@ -51,7 +91,12 @@ const leavesMaterial = new T.ShaderMaterial({
  opacity=fade;
  float dapple=.93+.107*sin(anchor.x*2.7+anchor.z*1.84+flutter*.45);
  dapple*=.95+.12*sin(dot(anchor.xz,vec2(.83,1.31))+clock*.36);
- if(crown) dapple*=.84+.27*uv.y;
+ if(crown){
+   dapple*=.71+.31*uv.y+.09*sin(anchor.y*4.+anchor.z);
+ }else{
+   float clusterTone=sin(anchor.x*.78+sin(anchor.z))*cos(anchor.z*.51);
+   dapple*=(.73+.39*uv.y+.13*clusterTone)*(1.-.24*contact);
+ }
  tint=mix(vec3(.69,.85,.77),vec3(1.04,1.04,.78),uv.y)*dapple*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
  if(species==6.) sampleAt.y=(.008+.984*uv.y)*.5;
  if(species==2.||species==6.)tint*=mix(vec3(.76,1.,.84),vec3(1.95,.59,.22),smoothstep(.23,.72,season));

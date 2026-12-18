@@ -174,6 +174,7 @@ function contactEvent(o, damage) {
   if (o.h || !o.body) return sceneryImpact(o, 1);
   if (o.name === "Horse") {
     o.startled = t + 4;
+    o.boltAt=t;o.escape=Math.atan2(o.x-x,o.z-z);o.detour=0;
     if (o === parked) {
       o.ox = o.x;
       o.oz = o.z;

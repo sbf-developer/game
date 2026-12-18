@@ -88,6 +88,7 @@ function action() {
   }
   if (c.capacity) {
     charges[tool]--;
+    if(tool!==10)meadowReport(x,y+1.4,z,tool===6&&gunAlt?24:34);
     soundscape?.event(tool === 6 ? 146 : 620, 58, 0.28, 0.21);
     soundscape?.event(2230, 330, 0.18, 0.12, 0, 0.1, true);
   } else if (tool === 4)

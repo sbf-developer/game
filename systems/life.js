@@ -37,6 +37,24 @@ function animalWall(u, v, r = 0.24) {
       if (chunks.get(i + "," + j)?.objects.some(intersects)) return true;
   return false;
 }
+// Coordinates are in world space, including at a streamed tile boundary.
+// Let an actor already touching a trunk step away from it.
+function wildObstacle(o,u,v,r){
+  const blocks=p=>{
+    if(p.gone||p.open||p.door)return false;
+    if(p.solid)return forts.contains(p,u,o.y+.6,v,r);
+    if(!p.r)return false;
+    const dx=u-p.x,dz=v-p.z,limit=p.r+r+(p.name==="Moonstone"?.34:0);
+    const d2=dx*dx+dz*dz;
+    return d2<limit*limit&&d2<=(o.x-p.x)**2+(o.z-p.z)**2;
+  };
+  if(plants.some(blocks))return true;
+  for(let a=floor((u-5)/32);a<=floor((u+5)/32);a++)
+    for(let b=floor((v-5)/32);b<=floor((v+5)/32);b++)
+      if(chunks.get(a+","+b)?.objects.some(blocks))return true;
+  return false;
+}
+
 function animalFrame(o, c, dt) {
   const stag = o.name === "Stag" || uplandGame.includes(o.name),
     m = o.body;
@@ -93,14 +111,7 @@ function animalFrame(o, c, dt) {
       abs(h - o.y) < 0.62 &&
       benchTop(u, v) < h + 0.24 &&
       !animalWall(u, v) &&
-      !c.objects.some(
-        (p) =>
-          p.r &&
-          !p.open &&
-          !p.gone &&
-          hypot(u - p.x, v - p.z) < p.r + (p.name === "Moonstone" ? 0.68 : 0.34) &&
-          hypot(u - p.x, v - p.z) <= hypot(o.x - p.x, o.z - p.z),
-      )
+      !wildObstacle(o,u,v,.34)
     ) {
       o.x = u;
       o.z = v;
@@ -117,14 +128,8 @@ function animalFrame(o, c, dt) {
           if (
             ground(X, Z) > 0.15 &&
             !animalWall(X, Z) &&
-            !c.objects.some(
-              (p) =>
-                p.r &&
-                !p.gone &&
-                (hypot(X - p.x, Z - p.z) < p.r + 0.36 ||
-                  (hypot(o.x - p.x, o.z - p.z) < p.r + 0.48 &&
-                    (o.x - p.x) * (X - o.x) + (o.z - p.z) * (Z - o.z) < 0.1)),
-            )
+            animalPass(o.name,X,Z,o.x,o.z) &&
+            !wildObstacle(o,X,Z,.36)
           ) {
             o.heading = a + delta;
             break;
@@ -135,13 +140,7 @@ function animalFrame(o, c, dt) {
     }
   }
   const speed = hypot(o.x - startX, o.z - startZ) / max(0.001, dt);
-  if (speed > 0.24 && t-brushPoint.value.w > 0.46 && hypot(x-o.x,z-o.z)<22) {
-    const tree = c.objects.find(p => p.h && !p.gone && hypot(p.x-o.x,p.z-o.z)<p.r+1.18);
-    if (tree) {
-      brushPoint.value.set(tree.x,tree.y,tree.z,t);
-      tree.shakenUntil = t+1.2;
-    }
-  }
+  if(speed>.24)meadowTouch(o,.47);
   if (speed > 2.9 && t > (o.nextLeap || 0)) {
     o.leap = t;
     o.nextLeap = t + 1.6 + Math.random() * 3;
