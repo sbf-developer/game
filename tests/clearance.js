@@ -36,11 +36,9 @@
    check(coach.placed&&coach.phase>(j+.99)*.05*2.35,"coach stopped at "+coach.phase);
    const p=coach.draft.position,b=coach.cart.position;
    check(abs(p.distanceTo(b)-2.67)<.12,"shaft length "+p.distanceTo(b));
-   if(j===30){
-     pieces.push({x:p.x,z:p.z,y:p.y-.1,turn:0,kind:1});
-     const at=coach.phase;coachFrame(.05);
-     check(coach.phase===at,"advanced into new construction");
-     pieces.pop();
+   for(const wheel of coach.wheels){
+     const center=wheel.getWorldPosition(new Vec());
+     check(abs(center.y-ground(center.x,center.z)-.55)<.025,"wheel lost road");
    }
    for(const m of [coach.draft,coach.cart]){
      const a=m.position;
@@ -51,4 +49,31 @@
      }
    }
  }
+ check(abs(coach.wheels[0].rotation.x-coach.wheels[2].rotation.x)>8,"locked axle on bends");
+ const p=coach.draft.position,b=coach.cart.position;
+ {
+     pieces.push({x:p.x,z:p.z,y:p.y-.1,turn:0,kind:1});
+     const at=coach.phase;coachFrame(.05);
+     check(coach.phase===at,"advanced into new construction");
+     pieces.pop();
+
+   check(coach.speed===0,"blocked horse kept trotting");
+   coachFrame(.05);
+   check(coach.phase>at&&coach.speed<.2,"restart without acceleration");
+ }
+ x=b.x+1.3;z=b.z;y=b.y;
+ check(coachBlocks(b.x+.98,z,.24),"walk through side");
+ x=b.x+.9;
+ check(!coachBlocks(b.x+1.3,z,.24),"trapped beside wheel");
+ x=p.x;z=p.z-3.6;y=p.y;
+ for(let j=0;j<90;j++)coachFrame(.05);
+ check(coach.speed===0&&p.z-z>1.9,"failed to yield");
+ const stopped=coach.phase;
+ x=22;z=-23;
+ coachFrame(.05);
+ check(coach.phase>stopped,"did not resume");
+ coach.driver.userData.defeated=true;
+ const lastDistance=coach.phase;
+ coachFrame(.05);
+ check(coach.phase===lastDistance,"driverless coach");
 }

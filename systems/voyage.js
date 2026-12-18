@@ -322,19 +322,42 @@ function makeCoach() {
   const cart = new T.Group(),
     draft = horse(0x935237),
     wheels = [];
+  function panel(u,h,v,w,height,d,color){
+    box(u,h-height/2,v,w,height,d,color);
+  }
   for (let i = 0; i < 8; i++)
     box(0, 0.64, i * 0.26 - 1, 1.48, 0.13, 0.255, 0x875238);
   for (let s of [-1, 1]) {
-    box(0.68 * s, 0.72, 0, 0.115, 0.62, 2.1, 0x244047);
-    box(0.68 * s, 1.32, 0, 0.157, 0.066, 2.14, giltEdge);
-    box(0.56 * s, 0.87, 1.84, 0.069, 0.077, 2.28, oakHull);
-    box(0, 0.73, s * 0.98, 1.42, 0.51, 0.11, oakHull);
-    for (let j of [-1, 1]) {
-      box(0.67 * s, 1.12, j * 0.94, 0.08, 1.19, 0.08, oakHull);
+    // Recessed lacquer panels, open front step and a curved coach roof.
+    for(const [mid,len] of [[-.35,1.4],[.96,.18]]){
+      panel(.68*s,1,mid,.096,.68,len,0x183738);
+      for(const h of [.73,1.29])panel(.738*s,h,mid,.026,.037,len,giltEdge);
+      if(len>1){
+        panel(.733*s,1,mid,.024,.42,1.22,0x305956);
+        round(.757*s,1,mid,.025,.14,.12,giltEdge);
+        round(.782*s,1,mid,.015,.083,.072,0x183738);
+      }
     }
+    panel(.81*s,.42,.04,.39,.066,.32,oakHull);
+    panel(.68*s,.55,.04,.05,.24,.3,gunwale);
+    panel(.56*s,1.04,1.84,.069,.077,2.28,oakHull);
+    panel(0,.94,s*.98,1.42,.51,.11,oakHull);
+    for(const j of [-.96,-.3,.32,.94]){
+      panel(.67*s,1.45,j,.075,1.64,.075,oakHull);
+      for(const h of [1.32,2.14])panel(.67*s,h,j,.099,.085,.099,giltEdge);
+    }
+    panel(.69*s,2.21,0,.115,.15,2.26,0x59232a);
+    panel(.756*s,2.15,0,.025,.03,2.26,giltEdge);
+    // Caged amber coach lamps.
+    panel(.675*s,1.68,1.06,.12,.19,.12,0xffcb76);
+    for(const h of [1.56,1.8])panel(.675*s,h,1.06,.165,.055,.165,gunwale);
+    ring(.675*s,1.82,1.06,.106,.08,.028,giltEdge,8);
   }
-  box(0, 2.28, 0, 1.59, 0.13, 2.26, 0x823438);
-  box(0, 2.41, 0, 1.34, 0.1, 2.06, 0xae4c33);
+  for(let i=-6;i<=6;i++){
+    const u=i*.126;
+    panel(u,2.39-.225*u*u,0,.13,.084,2.32,abs(i)===6?0x51202b:0x852d38);
+    for(const s of [-1,1])panel(u,2.39-.225*u*u,s*1.164,.13,.036,.023,giltEdge);
+  }
   cart.add(mesh());
   const driver = villager(3);
   driver.material = characterMaterial(animatedMaterial("Resting"));
@@ -342,38 +365,36 @@ function makeCoach() {
   driver.rotation.y = 0;
   driver.scale.setScalar(0.87);
   cart.add(driver);
-  for (let i = 0; i < 16; i++) {
-    const a = (tau * i) / 16,
-      b = (tau * (i + 1)) / 16;
-    ring(
-      0,
-      0.52 * sin(a),
-      0.52 * cos(a),
-      0.053,
-      0.52 * (sin(b) - sin(a)),
-      0.053,
-      gunwale,
-      7,
-      1,
-      0,
-      0.52 * (cos(b) - cos(a)),
-    );
-    if (i % 2 === 0)
-      ring(
-        0,
-        0,
-        0,
-        0.035,
-        0.52 * sin(a),
-        0.035,
-        oakHull,
-        6,
-        1,
-        0,
-        0.52 * cos(a),
-      );
+  // Build once in the wheel plane. A vertical cylinder sheared sideways
+  // degenerates into a flat strip at the top and bottom of the rim.
+  function band(inner,outer,width,color){
+    for(let i=0;i<36;i++){
+      const section=a=>[[-width,inner],[-width,outer],[width,outer],[width,inner]]
+        .map(([u,r])=>[u,r*sin(a),r*cos(a)]);
+      const a=section(i*tau/36),b=section((i+1)*tau/36);
+      for(let j=0;j<4;j++){
+        const k=(j+1)%4;
+        tri(a[j],a[k],b[j],color);
+        tri(a[k],b[k],b[j],color);
+      }
+    }
   }
-  round(0, 0, 0, 0.148, 0.122, 0.122, giltEdge);
+  band(.45,.518,.042,oakHull);
+  band(.516,.55,.055,0x39383a);
+  band(.463,.477,.045,giltEdge);
+  for(let i=0;i<12;i++){
+    const a=i*tau/12;
+
+    const start=pos.length;
+    panel(0,0,.26,.048,.045,.41,oakHull);
+    for(let j=start;j<pos.length;j+=3){
+      const h=pos[j+1],v=pos[j+2];
+      pos[j+1]=h*cos(a)+v*sin(a);
+      pos[j+2]=v*cos(a)-h*sin(a);
+    }
+  }
+  round(0,0,0,.14,.122,.122,gunwale);
+  round(0,0,0,.163,.085,.085,giltEdge);
   const wheel = mesh();
   for (let s of [-1, 1])
     for (let j of [-1, 1]) {
@@ -382,8 +403,19 @@ function makeCoach() {
       wheels.push(m);
       cart.add(m);
     }
+  // Leather traces follow both local frames around the bends.
+  box(0,-.013,.5,.026,.026,1,0x46281b);
+  const strap=mesh(),traces=[];
+  for(const side of [-1,1]){
+    for(const rein of [false,true]){
+      const line=strap.clone();
+      line.position.set(side*(rein?.19:.56),rein?1.52:1.04,rein?.94:2.55);
+      cart.add(line);
+      traces.push({line,anchor:new Vec(side*(rein?.17:.41),rein?1.88:1.43,rein?1.46:.21)});
+    }
+  }
   scene.add(cart, draft);
-  return { cart, draft, wheels, driver, phase: 0, returnAt: 6 };
+  return { cart, draft, wheels, traces, driver, speed: 2.35, phase: 0, returnAt: 6 };
 }
 const coach = makeCoach();
 // Two flat stretches beside the keep and cafe, linked by semicircles.
@@ -396,18 +428,44 @@ function coachPoint(distance){
   const a=(d-straight)/radius;
   return new Vec(34.5+side*radius*cos(a),0,-19-side*(5.5+radius*sin(a)));
 }
+// Positive outside, negative inside. Allow someone already caught to
+// move out, including after landing beside a wheel.
+function coachGap(u,v,h,cart,draft,angle){
+  if(h>cart.y+2.48||h+1.72<cart.y)return Infinity;
+  const s=sin(angle),c=cos(angle),dx=u-cart.x,dz=v-cart.z;
+  const side=abs(dx*c-dz*s),along=dx*s+dz*c;
+  return min(max(side-.95,abs(along)-1.16),
+    max(side-.6,1-along,along-2.85),hypot(u-draft.x,v-draft.z)-.83);
+}
+function coachBlocks(u,v,r){
+  if(!coach.placed||!coach.cart.visible)return false;
+  const gap=(a,b)=>coachGap(a,b,y,coach.cart.position,coach.draft.position,coach.cart.rotation.y);
+  const next=gap(u,v);
+  return next<r&&next<gap(x,z)-1e-7;
+}
 function coachFrame(dt) {
   const {cart,draft,wheels}=coach;
   cart.visible=draft.visible=hypot(x-34.5,z+19)<78;
   if(!cart.visible)return;
+  if(coach.driver.userData.defeated||coach.draft.userData.stunned>t){
+    coach.speed=0;
+    canter(draft,coach.phase*4,0);
+    return;
+  }
   if(coach.stop){
+    coach.speed=0;
     passengerStop(coach,coach.driver,dt);
     canter(draft,coach.phase*4,0);
     return;
   }
   const p=draft.position;
-  const moving=abs(p.y-y)>3||hypot(p.x-x,p.z-z)>2.1;
-  const a=coach.phase+(moving?dt*2.35:0),back=coachPoint(a);
+  const heading=draft.rotation.y;
+  const ahead=(x-p.x)*sin(heading)+(z-p.z)*cos(heading);
+  const lateral=abs((x-p.x)*cos(heading)-(z-p.z)*sin(heading));
+  const yieldWay=coach.placed&&abs(p.y-y)<2.6&&ahead>-.6&&lateral<(mounted?1.65:1.26);
+  const target=yieldWay?min(2.35,Math.sqrt(4*max(0,ahead-2.1))):2.35;
+  const speed=min(target,coach.speed+dt*1.55);
+  const a=coach.phase+dt*speed,back=coachPoint(a);
   // Keep the shafts attached on bends instead of stretching across the arc.
   let lo=2.67,hi=2.77;
   for(let i=0;i<8;i++){
@@ -418,23 +476,41 @@ function coachFrame(dt) {
   const front=coachPoint(a+lo),next=coachPoint(a+lo+.04);
   // Validate both footprints and the hitch before advancing either body.
   const path=groundTravel;
-  if(!path.supported(back,path.carriage)||!path.supported(front,path.horse)||
+  const angle=Math.atan2(front.x-back.x,front.z-back.z);
+  const gap=coachGap(x,z,y-ground(back.x,back.z),back,front,angle);
+  if((gap<(mounted?.46:.24)&&(!coach.placed||gap<coachGap(x,z,y,cart.position,p,cart.rotation.y)-1e-6))||
+     !path.supported(back,path.carriage)||!path.supported(front,path.horse)||
      !path.clear(back,front.x,front.z,path.horse)||
      (coach.placed&&(!path.clear(cart.position,back.x,back.z,path.carriage)||
        !path.clear(p,front.x,front.z,path.horse)))){
+    coach.speed=0;
     if(!coach.placed)cart.visible=draft.visible=false;
     canter(draft,coach.phase*4,0);
     return;
   }
+  const turn=coach.placed?angle-cart.rotation.y:0;
+  const yawStep=Math.atan2(sin(turn),cos(turn));
+  coach.speed=speed;
   coach.placed=true;
   coach.phase=a;
-  cart.position.set(back.x,ground(back.x,back.z)+.085,back.z);
-  p.set(front.x,ground(front.x,front.z)+.085,front.z);
+  cart.position.set(back.x,ground(back.x,back.z),back.z);
+  p.set(front.x,ground(front.x,front.z),front.z);
   cart.rotation.set(Math.atan2(cart.position.y-p.y,2.67),Math.atan2(p.x-back.x,p.z-back.z),0,"YXZ");
   draft.rotation.y=Math.atan2(next.x-p.x,next.z-p.z);
-  for(const w of wheels)w.rotation.x=a/.55;
-  canter(draft,a*4,moving?.64:0);
+  for(const w of wheels){
+    const u=w.position.x,v=w.position.z;
+    const wx=back.x+u*cos(angle)+v*sin(angle),wz=back.z+v*cos(angle)-u*sin(angle);
+    const pitch=cart.rotation.x;
+    w.position.y=(ground(wx,wz)+.55-cart.position.y+v*sin(pitch))/cos(pitch);
+    w.rotation.x+=(speed*dt-u*yawStep)/.55;
+  }
+  canter(draft,a*4,.64*speed/2.35);
   terrainStance(draft,.66,.23,dt);
+  for(const {line,anchor} of coach.traces){
+    const target=draft.localToWorld(anchor.clone());
+    line.lookAt(target);
+    line.scale.z=line.position.distanceTo(cart.worldToLocal(target));
+  }
   if(t>coach.returnAt&&abs(back.z+19)<3&&!coach.driver.userData.defeated){
     const world=cart.localToWorld(new Vec(-1.85,0,.49));
     world.y=ground(world.x,world.z);

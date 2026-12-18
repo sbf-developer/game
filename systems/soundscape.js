@@ -216,14 +216,15 @@ function createSoundscape(ctx) {
           );
       }
     }
-    if (open && now > (coach.clopAt || 0) && !coach.stop) {
+    if (open && coach.placed && coach.cart.visible && coach.speed>.1 && !coach.stop &&
+        coach.phase >= (coach.nextClop ?? 0)) {
       const p = coach.draft.position,
         d = hypot(p.x - x, p.y - y, p.z - z);
       if (d < 18) {
         const pan = ((p.x - x) * cos(yaw) - (p.z - z) * sin(yaw)) / (d || 1);
         event(390, 104, 0.19 / (1 + 0.24 * d), 0.14, 0, pan, true);
         event(256, 91, 0.15 / (1 + 0.24 * d), 0.12, 0.097, pan, true);
-        coach.clopAt = now + 0.37;
+        coach.nextClop = coach.phase + PI/4;
       }
     }
     if (now < nextCall) return;

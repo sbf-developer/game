@@ -46,7 +46,7 @@ Approach stags at walking pace. Sprinting close to them or riding past at speed 
 
 ## Life around Alder Crown
 
-Watch from a few metres away. Some residents open their front doors, spend time indoors and walk back outside. The coach driver takes short breaks on the meadow circuit. Travelling skippers can step ashore on a low bank before sailing on. These routines run while the area is loaded.
+Watch from a few metres away. Some residents open their front doors, spend time indoors and walk back outside. The Alder Crown driver takes short breaks on the market circuit. Step into view ahead of the horse to make it yield, then clear the road to let it pick up speed again. Travelling skippers can step ashore on a low bank before sailing on. These routines run while the area is loaded.
 
 Stags, wolves and tigers alternate between browsing, resting and moving. Give them space to settle. Wolves sit back on their haunches, while stags and tigers fold their legs beneath them.
 

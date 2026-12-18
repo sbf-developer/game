@@ -781,6 +781,8 @@ function move(dt, local) {
     u = x;
     v = z;
   }
+  if(coachBlocks(u,z,radius))u=x;
+  if(coachBlocks(u,v,radius))v=z;
   if (alps.wall(u,z)||railway.wall(u,z) || outsideHull(u,z) || shipWall(u, z) || skiffWall(u, z)) u = x;
   if (alps.wall(u,v)||railway.wall(u,v) || outsideHull(u,v) || shipWall(u, v) || skiffWall(u, v)) v = z;
   if (benchTop(u, z) > y + 0.26) u = x;
