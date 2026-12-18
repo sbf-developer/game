@@ -96,7 +96,7 @@ function societyFrame(dt) {
     const nx = mix(p.x, u, step / max(0.001, distance)),
       nz = mix(p.z, v, step / max(0.001, distance));
     const moving =
-      distance > 0.08 && ground(nx, nz) > 0.16 && !animalWall(nx, nz);
+      distance > 0.08 && ground(nx, nz) > 0.16 && groundTravel.clear(p,nx,nz,groundTravel.foot);
     if (moving) {
       actor.rotation.y = Math.atan2(p.x - u, p.z - v);
       p.set(nx, ground(nx, nz), nz);

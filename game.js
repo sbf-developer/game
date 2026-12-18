@@ -613,6 +613,39 @@ let travelX = 0,
   travelZ = 0,
   forwardPace = 0,
   sidePace = 0;
+// Use the full body interval so the open space under an arch stays usable.
+function insideMasonry(o,u,v,h,r){
+  return groundTravel.masonry(o,u,v,h,r,(mounted?groundTravel.rider:groundTravel.foot).height);
+}
+// Resolve an existing overlap once, before the ordinary axis slide. This
+// matters at chunk seams, after dismounting and when a door closes on us.
+function recoverOverlap(local,r){
+  const nearby=[];
+  for(const c of local)for(const o of c.objects){
+    if(o.gone||!o.r||abs(o.x-x)>14||abs(o.z-z)>14)continue;
+    nearby.push(o);
+  }
+  function occupied(u,v){
+    for(const o of nearby){
+      if(o.solid){
+        if(insideMasonry(o,u,v,y,r))return true;
+      }else if(o.open&&y>=o.y-1&&y<(o.deck??o.y)+(o.hall?.eaves??2.8)&&blocked(u,v,o))return true;
+      else if(!o.open&&!o.door&&y<o.y+(o.h||o.wallHeight||1)&&hypot(u-o.x,v-o.z)<o.r+r)return true;
+    }
+    return tentWall(u,v)||solidPiece(u,v)||railway.wall(u,v)||shipWall(u,v);
+  }
+  for(let i=1;i<=38;i++){
+    const d=i*.08;
+    for(let j=0;j<16;j++){
+      const a=j*PI/8,u=x+d*cos(a),v=z+d*sin(a);
+      const floorY=ground(u,v);
+      if(occupied(u,v)||floorY>y+.42||floorY<ground(x,z)-.55)continue;
+      x=u;z=v;travelX=travelZ=0;
+      return true;
+    }
+  }
+  return false;
+}
 function move(dt, local) {
   if(alps.transport())return;
   if(canopySeat)return walkCanvas(dt);
@@ -679,6 +712,8 @@ function move(dt, local) {
     travelX = mix(travelX, dx * rate, response);
     travelZ = mix(travelZ, dz * rate, response);
   }
+  const radius=(mounted ? groundTravel.rider : groundTravel.foot).radius;
+  let ceiling=Infinity;
   let u = x + travelX * dt,
     v = z + travelZ * dt;
   for (let c of local)
@@ -689,23 +724,19 @@ function move(dt, local) {
         y > o.y + (o.name === "Moonstone" ? o.r : o.h || o.wallHeight || (o.hall ? 24 : o.keep ? 14 : o.r > 2 ? 7 : 1))
       )
         continue;
-      if (
-        mounted &&
-        o.door &&
-        abs(u - o.x) < (o.keep ? 5.8 : 2.72) &&
-        abs(v - o.z) < (o.keep ? 5.8 : 2.72)
-      ) {
-        u = x;
-        v = z;
-        continue;
+      if(mounted&&o.door){
+        const edge=o.keep?5.8:2.72;
+        // An existing overlap must still allow the rider to back out.
+        if(abs(u-o.x)<edge&&abs(z-o.z)<edge&&abs(u-o.x)<=abs(x-o.x))u=x;
+        if(abs(v-o.z)<edge&&abs(u-o.x)<edge&&abs(v-o.z)<=abs(z-o.z))v=z;
       }
       if (y >= roof(o, x, z) - 0.23 && Number.isFinite(roof(o, x, z))) continue;
       if(o.solid){
-        const checkHeight=max(y,o.y+o.solid.base);
-        if(y+(mounted?2.45:1.72)>=checkHeight){
-          if(forts.contains(o,u,checkHeight,z,.24))u=x;
-          if(forts.contains(o,u,checkHeight,v,.24))v=z;
-        }
+        if(insideMasonry(o,x,z,y,radius)&&recoverOverlap(local,radius))return;
+        if(insideMasonry(o,u,z,y,radius))u=x;
+        if(insideMasonry(o,u,v,y,radius))v=z;
+        if(o.solid.base>0&&abs(u-o.x)<o.solid.a+radius&&abs(v-o.z)<o.solid.b+radius)
+          ceiling=min(ceiling,o.y+o.solid.base-(mounted?2.45:1.72));
         continue;
       }
       if (o.portal && stepIntoMine(o,u,v)) return;
@@ -716,6 +747,7 @@ function move(dt, local) {
         continue;
       }
       if (o.open) {
+        if(blocked(x,z,o)&&recoverOverlap(local,radius))return;
         if (blocked(u, z, o)) u = x;
         if (blocked(u, v, o)) v = z;
         continue;
@@ -736,7 +768,8 @@ function move(dt, local) {
         continue;
       }
       let d = hypot(u - o.x, v - o.z),
-        r = o.r + (mounted ? .46 : .24);
+        r = o.r + radius;
+      if(!d&&recoverOverlap(local,radius))return;
       if (d < r && d) {
         u = o.x + ((u - o.x) * r) / d;
         v = o.z + ((v - o.z) * r) / d;
@@ -754,6 +787,7 @@ function move(dt, local) {
   if (benchTop(u, v) > y + 0.26) v = z;
   if (tentWall(u, z)) u = x;
   if (tentWall(u, v)) v = z;
+  if((solidPiece(x,z)||tentWall(x,z))&&recoverOverlap(local,radius))return;
   if (solidPiece(u, z)) u = x;
   if (solidPiece(u, v)) v = z;
   if (abs(u - x) < 0.00001) travelX = 0;
@@ -776,6 +810,7 @@ function move(dt, local) {
     swim = false;
     vy -= (mounted ? 20 : 18) * dt;
     y += vy * dt;
+    if(vy>0&&y>ceiling&&ceiling>=g){y=ceiling;vy=0;}
     if (vy<0 && railway.land(y-vy*dt)) return;
     if (y <= g) {
       alps.land();
@@ -926,13 +961,7 @@ function wildlife(c, dt) {
           const a = heading + side * offset,
             u = o.x + sin(a) * dt,
             v = o.z + cos(a) * dt;
-          if (
-            c.objects.some(
-              (m) => m.r && !m.gone && hypot(m.x - u, m.z - v) < m.r + 0.27,
-            ) ||
-            ground(u, v) <= 0.18
-          )
-            continue;
+          if(!groundTravel.clear(o,u,v,groundTravel.foot))continue;
           faceTraveller(o, u - o.x, v - o.z, dt);
           o.x = u;
           o.z = v;

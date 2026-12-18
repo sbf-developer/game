@@ -25,7 +25,7 @@ function threat(o, dt) {
       v = o.z + cos(angle) * dt * speed;
     if (
       ground(u, v) > 0.04 &&
-      (person || (animalPass(o.name,u,v,o.x,o.z)&&!animalWall(u, v))) &&
+      (person || (animalPass(o.name,u,v,o.x,o.z)&&groundTravel.clear(o,u,v,groundTravel.profile(o.name)))) &&
       !obstructed(u, v, o.y + 0.6)
     ) {
       o.x = u;

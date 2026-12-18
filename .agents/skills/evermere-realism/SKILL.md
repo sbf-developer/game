@@ -22,6 +22,12 @@ Aim for a world the player can reason about. Respect its established magic, tech
 - Give actors a reason to act, a feasible route, acceleration and stopping distance, an interruption policy and a next activity. Keep people and animals identifiable across transitions. Check passengers, mounts and crew as well as the player. Preserve player control of V, aiming, equipment, interaction hints and existing keys unless the request changes them.
 - Budget nearby detail and distant simplifications. Bound debris, audio voices, particles and collision queries. Release or reuse resources on removal. Test leaving and returning to a streamed area. Explain intentionally temporary state. Only claim quality or performance improvements supported by inspection or measurement.
 
+## Prevent invalid placement and movement
+
+When terrain, routes, construction or actor dimensions change, check the affected routes and spawns in the same change. Reuse the body profiles and checks in systems/groundTravel.js for outdoor ground movement. Validate footprint, support, headroom and the path between endpoints before committing movement. Check every linked part of a vehicle and its turning clearance. Preserve distinct movement rules for interiors, flight, water and moving decks.
+
+Test obstruction, removal, resumption and escape from existing overlap. Avoid coordinate-specific exemptions. For new patrols and transport routes, add a full-cycle check that asserts forward progress as well as clearance. Run the clearance suite alongside relevant movement tests.
+
 ## Verify before finishing
 
 Follow [the verification guide](references/verification.md). For changed behavior, reproduce the risk, add or extend a focused regression where feasible, run it and neighboring tests, and exercise the real game path. Check a negative case as well as success. Inspect motion over time for animation, listen for audio changes, and compare camera views and relevant lighting for visual changes. A logic test alone cannot establish believable presentation.

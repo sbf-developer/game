@@ -317,7 +317,7 @@ function steerBrig(dt) {
   onBrig(0, 3.47, 1.78);
 }
 
-// The west meadow has an unobstructed five-metre turning circle.
+// Alder Crown market coach.
 function makeCoach() {
   const cart = new T.Group(),
     draft = horse(0x935237),
@@ -386,35 +386,60 @@ function makeCoach() {
   return { cart, draft, wheels, driver, phase: 0, returnAt: 6 };
 }
 const coach = makeCoach();
+// Two flat stretches beside the keep and cafe, linked by semicircles.
+// Distance along the route drives the wheels and the horse's stride.
+function coachPoint(distance){
+  const radius=3.5,straight=11,arc=PI*radius,half=straight+arc;
+  const s=((distance%(2*half))+2*half)%(2*half);
+  const side=s<half?1:-1,d=s%half;
+  if(d<straight)return new Vec(34.5+side*radius,0,-19+side*(5.5-d));
+  const a=(d-straight)/radius;
+  return new Vec(34.5+side*radius*cos(a),0,-19-side*(5.5+radius*sin(a)));
+}
 function coachFrame(dt) {
-  const { cart, draft, wheels } = coach;
-  cart.visible = draft.visible = hypot(x + 3, z + 8) < 58;
-  if (!cart.visible) return;
-  if (coach.stop) {
-    passengerStop(coach, coach.driver, dt);
-    canter(draft, coach.phase * 15, 0);
+  const {cart,draft,wheels}=coach;
+  cart.visible=draft.visible=hypot(x-34.5,z+19)<78;
+  if(!cart.visible)return;
+  if(coach.stop){
+    passengerStop(coach,coach.driver,dt);
+    canter(draft,coach.phase*4,0);
     return;
   }
-  const p = draft.position;
-  if (hypot(p.x - x, p.z - z) > 2.1 || abs(p.y - y) > 3)
-    coach.phase += dt * 0.47;
-  const a = coach.phase;
-  for (const m of [cart, draft]) {
-    const b = m === draft ? a + 0.54 : a,
-      u = -3 + 5 * sin(b),
-      v = -8 + 5 * cos(b);
-    m.position.set(u, ground(u, v), v);
-    m.rotation.y = b + PI / 2 - 0.27;
+  const p=draft.position;
+  const moving=abs(p.y-y)>3||hypot(p.x-x,p.z-z)>2.1;
+  const a=coach.phase+(moving?dt*2.35:0),back=coachPoint(a);
+  // Keep the shafts attached on bends instead of stretching across the arc.
+  let lo=2.67,hi=2.77;
+  for(let i=0;i<8;i++){
+    const d=(lo+hi)/2;
+    if(coachPoint(a+d).distanceTo(back)<2.67)lo=d;
+    else hi=d;
   }
-  cart.rotation.x = Math.atan2(cart.position.y - p.y, 2.67);
-  for (const w of wheels) w.rotation.x = (a * 5) / 0.55;
-  canter(draft, a * 15, hypot(p.x - x, p.z - z) > 2.1 ? 0.64 : 0);
-  if (t > coach.returnAt) {
-    const point = new T.Vector3(-1.85, 0, 0.49);
-    const world = cart.localToWorld(point.clone());
-    world.y = ground(world.x, world.z);
-    if (world.y > 0 && !obstructed(world.x, world.z, world.y + 0.4))
-      beginStop(coach, coach.driver, cart.worldToLocal(world));
+  const front=coachPoint(a+lo),next=coachPoint(a+lo+.04);
+  // Validate both footprints and the hitch before advancing either body.
+  const path=groundTravel;
+  if(!path.supported(back,path.carriage)||!path.supported(front,path.horse)||
+     !path.clear(back,front.x,front.z,path.horse)||
+     (coach.placed&&(!path.clear(cart.position,back.x,back.z,path.carriage)||
+       !path.clear(p,front.x,front.z,path.horse)))){
+    if(!coach.placed)cart.visible=draft.visible=false;
+    canter(draft,coach.phase*4,0);
+    return;
+  }
+  coach.placed=true;
+  coach.phase=a;
+  cart.position.set(back.x,ground(back.x,back.z)+.085,back.z);
+  p.set(front.x,ground(front.x,front.z)+.085,front.z);
+  cart.rotation.set(Math.atan2(cart.position.y-p.y,2.67),Math.atan2(p.x-back.x,p.z-back.z),0,"YXZ");
+  draft.rotation.y=Math.atan2(next.x-p.x,next.z-p.z);
+  for(const w of wheels)w.rotation.x=a/.55;
+  canter(draft,a*4,moving?.64:0);
+  terrainStance(draft,.66,.23,dt);
+  if(t>coach.returnAt&&abs(back.z+19)<3&&!coach.driver.userData.defeated){
+    const world=cart.localToWorld(new Vec(-1.85,0,.49));
+    world.y=ground(world.x,world.z);
+    if(abs(world.y-cart.position.y)<.3&&!obstructed(world.x,world.z,world.y+.4))
+      beginStop(coach,coach.driver,cart.worldToLocal(world));
   }
 }
 

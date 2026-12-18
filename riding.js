@@ -171,7 +171,7 @@ function meadowReport(u,h,v,radius){
 function horseClear(o,u,v){
   const h=ground(u,v);
   return h>.32&&abs(h-o.y)<.56&&animalPass("Horse",u,v,o.x,o.z)&&
-    benchTop(u,v)<h+.24&&!animalWall(u,v,.43)&&!wildObstacle(o,u,v,.43);
+    groundTravel.clear(o,u,v,groundTravel.horse);
 }
 function graze(o,dt){
   const body=o.body,head=body.children[0].children[0];

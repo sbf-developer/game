@@ -16,6 +16,7 @@ Choose closest suites and read their assertions. They mutate global state. Brows
 
 | Change | Candidate suites |
 | --- | --- |
+| Ground routes, spawns, gate clearance and wall recovery | clearance, forts, meadow, traversal, constructionPhysics |
 | General controls, movement, camera, interiors | smoke, continuity, traversal, flight |
 | Props, terrain, collision, destruction | reality, constructionPhysics, yard, workshop |
 | Combat, hands, actors, dialogue | immersion, motion, contact, portraits, voices, bonds |

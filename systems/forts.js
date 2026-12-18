@@ -268,6 +268,14 @@ function townSquare(add,X,Z,k){
   if(Z===-32){
     street(16,1,16,-11,3.8);street(7,-10,32,-10);
     street(31,-10,31,-32);street(24,-22,31,-22);street(31,-10,39,-10);street(39,-10,39,-18,1.56);street(39,-18,43,-18,1.56);
+    // Continue the carriage road along the cafe and around both bends.
+    street(38,-13.5,38,-24.5,2.3);
+    for(const s of [-1,1])for(let i=0;i<24;i++){
+      const pt=(j,r)=>[34.5+r*cos(j*PI/24),10.095,-19+s*(5.5+r*sin(j*PI/24))];
+      const A=pt(i,2.35),B=pt(i,4.65),C=pt(i+1,2.35),D=pt(i+1,4.65);
+      const shade=i%2?0xbfac91:0xb8a285;
+      tri(A,B,C,shade);tri(B,D,C,shade);
+    }
     street(12,-10,12,-32,1.65);street(12,-26,19,-26,1.6);
     shop(22,-6.8);shop(27,-6.8);tree(20,-8.7);tree(6,-10);
     // A sheltered traders’ arcade overlooks the station road.

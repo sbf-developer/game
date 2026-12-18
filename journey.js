@@ -429,7 +429,7 @@ function wildlifeState(o, dt) {
       dz = cos(o.escape) * dt * 3.1;
     if (
       ground(o.x + dx, o.z + dz) < 0.32 ||
-      (o.name !== "Wayfarer" && (animalWall(o.x+dx,o.z+dz)||wildObstacle(o,o.x+dx,o.z+dz,.34)||!animalPass(o.name,o.x+dx,o.z+dz,o.x,o.z))) ||
+      (o.name !== "Wayfarer" && (!groundTravel.clear(o,o.x+dx,o.z+dz,groundTravel.profile(o.name))||!animalPass(o.name,o.x+dx,o.z+dz,o.x,o.z))) ||
       obstructed(o.x + dx, o.z + dz, o.y + 0.5)
     )
       o.escape += PI * 0.65;

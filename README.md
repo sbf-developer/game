@@ -80,7 +80,7 @@ Inside a house, stand beside a side window facing out. Click to break the glass,
 
 Find the Dawnstar at **36 W, 32 N**. Land on deck or swim alongside the middle and press **E**. Use **E** at the forward mast to climb with **W/S**, beside sailors to trade, inside the cabin to rest or behind the wheel to take command. Steer with **WASD** and release with **E**. The ship stops at shoals.
 
-Watch for the horse coach west of Alder Crown. Look for stables and guild armouries in capitals. Smaller settlements can have chapels, libraries and cloth markets. Press **I** in a shop to see local prices.
+Watch for the horse coach between the keep and the café in Alder Crown. Look for stables and guild armouries in capitals. Smaller settlements can have chapels, libraries and cloth markets. Press **I** in a shop to see local prices.
 
 ## Character details
 

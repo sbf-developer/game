@@ -39,10 +39,10 @@ function animalWall(u, v, r = 0.24) {
 }
 // Coordinates are in world space, including at a streamed tile boundary.
 // Let an actor already touching a trunk step away from it.
-function wildObstacle(o,u,v,r){
+function wildObstacle(o,u,v,r,height=1.45,h=o.y){
   const blocks=p=>{
     if(p.gone||p.open||p.door)return false;
-    if(p.solid)return forts.contains(p,u,o.y+.6,v,r);
+    if(p.solid)return groundTravel.masonry(p,u,v,h,r,height);
     if(!p.r)return false;
     const dx=u-p.x,dz=v-p.z,limit=p.r+r+(p.name==="Moonstone"?.34:0);
     const d2=dx*dx+dz*dz;
@@ -109,9 +109,7 @@ function animalFrame(o, c, dt) {
     if (
       h > 0.12 && animalPass(o.name,u,v,o.x,o.z) &&
       abs(h - o.y) < 0.62 &&
-      benchTop(u, v) < h + 0.24 &&
-      !animalWall(u, v) &&
-      !wildObstacle(o,u,v,.34)
+      groundTravel.clear(o,u,v,groundTravel.profile(o.name))
     ) {
       o.x = u;
       o.z = v;
@@ -127,9 +125,8 @@ function animalFrame(o, c, dt) {
             Z = o.z + cos(a + delta);
           if (
             ground(X, Z) > 0.15 &&
-            !animalWall(X, Z) &&
             animalPass(o.name,X,Z,o.x,o.z) &&
-            !wildObstacle(o,X,Z,.36)
+            groundTravel.clear(o,X,Z,groundTravel.profile(o.name))
           ) {
             o.heading = a + delta;
             break;

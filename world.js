@@ -593,19 +593,14 @@ function chunk(a, b) {
           ? villager(style || 1 + floor(hash(floor(x * 2), floor(z)) * 4))
           : creature(name);
     if (["Horse", "Stag", "Wolf", "Tiger","Bear","Snow tiger", ...uplandGame].includes(name)) {
-      const overlaps = () => railReserve(x,z) ||
-        objects.some(
-          (p) =>
-            p.door &&
-            abs(x - p.x) < (p.hall?.width ?? (p.keep ? 5.3 : 2.1)) + 0.5 &&
-            abs(z - p.z) < (p.hall?.back ?? (p.keep ? 5.3 : 2.1)) + 0.5,
-        );
+      const overlaps = () => !groundTravel.spawnClear(name,x,z,objects);
       if (overlaps()) {
         const u = x,
           v = z;
-        for (let i = 0; i < 24; i++) {
-          x = u + sin(i * 2.4) * (3 + i * 0.3);
-          z = v + cos(i * 2.4) * (3 + i * 0.3);
+        for (let i = 0; i < 48; i++) {
+          const radius = 0.65 + i * 0.2;
+          x = u + sin(i * 2.4) * radius;
+          z = v + cos(i * 2.4) * radius;
           if (!overlaps() && ground(x, z) > 0.5) break;
         }
         if (overlaps() || ground(x, z) < 0.5) return;

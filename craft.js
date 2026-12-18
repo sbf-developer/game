@@ -431,16 +431,8 @@ function blocked(u, v, o) {
         (abs(b - 2.025) < 0.23 && (a > 0.75 || !o.unlatched))))
   );
 }
-function solidPiece(u, v) {
-  return pieces.some((p) => {
-    if (![1, 2, 3, 5].includes(p.kind) || y >= p.y + 2.8) return false;
-    let a = abs(u - p.x),
-      b = abs(v - p.z);
-    if (p.turn % 2) [a, b] = [b, a];
-    return (
-      b < 0.24 && a < (p.kind === 5 ? 0.24 : 1.55) && (p.kind !== 3 || a > 0.52)
-    );
-  });
+function solidPiece(u,v) {
+  return groundTravel.built(u,v,y,mounted ? groundTravel.rider : groundTravel.foot);
 }
 function proposal() {
   let a = x - 3.1 * sin(yaw),
@@ -477,7 +469,14 @@ function proposal() {
         valid = false;
     if (builds.some((o) => hypot(o.x - u, o.z - v) < o.r + 1.6)) valid = false;
   }
-  return { x: u, y: w, z: v, turn, kind: plan, valid };
+  const candidate={x:u,y:w,z:v,turn,kind:plan,valid};
+  if(valid&&plan){
+    const covers=(p,b)=>groundTravel.piece(candidate,p.x,p.z,p.y,b);
+    if(covers({x,y,z},mounted?groundTravel.rider:groundTravel.foot))candidate.valid=false;
+    for(const c of chunks.values())if(c.actors.some(o=>o.body?.visible&&!o.down&&!o.gone&&
+      covers(o,groundTravel.profile(o.name))))candidate.valid=false;
+  }
+  return candidate;
 }
 function createPart(p, ghost) {
   segment(p.kind, province(p.x, p.z));
