@@ -43,8 +43,8 @@ const railway = (() => {
       m.userData.broken.add(k);
       p.array.fill(0,k*18,k*18+18);p.needsUpdate=true;
       strokeEffects.burst(...hit.point.toArray(),0xaeeeff,24,true);
-      soundscape?.event(3200,470,.44,.2,0,.1,true);
-    }else soundscape?.event(1380,640,.14,.12);
+      foley.play("glass", { at: hit.point, gain: .7 });
+    }else foley.play("arrowHit", { at: hit.point, gain: .3 });
     return true;
   }
   // Glass stops a body from beneath as well as from above. Enough speed goes through it.
@@ -52,7 +52,7 @@ const railway = (() => {
     const cap=vault(x,z),was=vault(ox,oz);if(!Number.isFinite(cap)&&!Number.isFinite(was))return false;const h=Number.isFinite(cap)?cap:was;
     const below=oy<(Number.isFinite(was)?was:h)-.2,above=y>h-(glide?.5:1.75);if(!below||!above||oy<h-7)return false;
     if(fast>10.5){shatter(x,z);combat.hurt?.(6+(fast-10.5)*1.6,null,"glass");return "through";}
-    foley.play("glass",{at:{x,y,z},gain:.18,rate:.6});foley.play("clang",{at:{x,y,z},gain:.22,rate:1.6});return true;
+    foley.play("glass",{at:{x,y,z},gain:.18,rate:.6});foley.play("wood",{at:{x,y,z},gain:.2,rate:1.1});return true;
   }
   function shatter(u,v){
     const i=stations.findIndex(a=>abs(a.x-u)<24&&abs(a.z-v)<10);if(i<0)return;const roof=roofs[i],j=min(19,floor(Math.acos((v-stations[i].z)/10)*20/PI)),k=j*8+floor((u-stations[i].x+24)/6);
@@ -310,6 +310,17 @@ const railway = (() => {
   function land(oy) { if (ride || mounted || wyrm.riding) return false; const cap = vault(x, z); if (y <= cap && oy >= cap - .15 && oy >= y) { touchdown(cap); return true; } if (t < quit) return false; for (const c of trains) { const p = local(c, x, y, z); if (!p) continue; const before = p.h + (oy - y); for (const [, hi] of solids(c, p.u, p.v)) if (p.h <= hi && before >= hi - .05) { const s = abs(vy || vertical); board(c, p.u, p.v, hi); vy = 0; landingDip = min(.3, s * .019); if (figures.loaded && s > 5) { foley.play("bodyFall", { at: { x, y, z }, gain: .5 }); combat.landed(s); } return true; } } return false; }
   function mountUp() { if (t < quit || mounted || sailing || helm.active || balloonRide || passageDeck || climb || wyrm.riding || heldProp || carried || glide || falling || inside || swim || skiffRide) return false; const f = +!!keys.KeyW - !!keys.KeyS, s = +!!keys.KeyD - !!keys.KeyA; if (!f && !s) return false; const mx = s * cos(yaw) - f * sin(yaw), mz = -f * cos(yaw) - s * sin(yaw);
     for (const c of trains) { if (abs(c.speed) > 6.5) continue; const p = local(c, x, y, z); if (!p) continue; const q = local(c, x + mx * .42, y, z + mz * .42); if (!q) continue; const gap = c.wait > 0 && abs(p.h - 1.4) < .3; for (const w of gap ? [q.v, Math.sign(q.v) * 1.28] : [q.v]) { if (gap && abs(q.v) > 2.0 && w !== q.v) continue; const h = floorAt(c, q.u, w, p.h); if (h > p.h - .25 && h > .4 && !bump(c, q.u, w, h, .14)) { board(c, q.u, w, h); return true; } } } return false; }
+  // Where a body hauled in on the wrist line can stand: the roof, an end platform, the coal or a footplate edge, never inside.
+  function perch(object, point) {
+    let c = null, g = object; while (g && !c) { c = trains.find(q => q.cars.some(k => k.g === g)); g = g.parent; } if (!c) return null;
+    const p = local(c, point.x, point.y, point.z); if (!p) return null; let best = null, cost = 1e9;
+    for (let du = -7; du <= 7; du += .5) for (const v of [0, -.45, .45, -.95, .95, -1.2, 1.2]) { const u = p.u + du, car = c.cars.find(q => abs(u - q.off) <= q.half - .3); if (!car) continue; const l = abs(u - car.off); for (const [, h] of solids(c, u, v).map(q => [...q])) { if (h < 1.3 || h > 4.4 || bump(c, u, v, h, .2)) continue; const roof = h > 3; if (!roof && (car.doors ? l < 4.3 || l > 4.95 : car.type === "tender" ? h < 2.9 : l < 1.2 || abs(v) < .9)) continue; const w = abs(du) * 1.1 + abs(h - p.h) * .7 + abs(v - p.v) * .4 + (roof ? 0 : .9); if (w < cost) { cost = w; best = { c, u, v, h }; } } }
+    return best;
+  }
+  const spot = (q, out) => { const car = q.c.cars.reduce((a, b) => abs(q.u - a.off) - a.half < abs(q.u - b.off) - b.half ? a : b); return car.g.localToWorld(out.set(q.u - car.off, q.h, q.v)); };
+  function climbOn(q) { quit = 0; board(q.c, q.u, q.v, q.h); ride.grounded = true; ride.wu = ride.wv = 0; vy = 0; tumble = 0; foley.step("stepWood", 1.2); }
+  // A near miss on a passing carriage still catches its side.
+  function reachable(ray, far) { let best = null; const q = V(), e = V(); for (const c of trains) for (const k of c.cars) { const d = k.g.position.distanceTo(ray.origin); if (d > far + 6) continue; for (let u = -k.half + .5; u < k.half; u += .7) for (const h of [1.7, 2.8, 3.9]) { k.g.localToWorld(e.set(u, h, 0)); const l = q.copy(e).sub(ray.origin).dot(ray.direction); if (l < 2 || l > far) continue; const off = q.copy(ray.origin).addScaledVector(ray.direction, l).distanceTo(e) - 1.45; if (off < .35 + l * .022 && (!best || off + l * .02 < best.w)) best = { w: off + l * .02, object: k.g, point: e.clone(), dist: l }; } } return best; }
   function near() { if (ride) return; return trains.find(c => { const p = local(c, x, y, z); return p && abs(p.v) < 4 && abs(p.h - 1.4) < 1.5; }); }
   const inCab = () => ride && ride.u > E && ride.u < E + 2.95 && ride.h < 2, atBar = () => !!ride && ride.h < 2 && abs(ride.u - 4.2) < 2.1 && ride.v < .6;
   function key(k) {
@@ -337,5 +348,5 @@ const railway = (() => {
     place(); if (!r.grounded && base === -Infinity) { const w = surface(x, z); if (abs(r.v) > 1.5 || y < w + .5 || r.u > 22.6 || r.u < -24.9) leave(); } return true;
   }
   function hud() { if (ride) { const { c } = ride, speed = Math.round(abs(c.speed) * 3.6) + " km/h", where = c.wait ? names[c.stop] + " · leaves in " + Math.ceil(c.wait) + " s" : "Next stop " + names[c.next]; north.textContent = "Crown & Skeld Railway · " + speed; hint.textContent = where + " · " + (c.manual ? "W/S Drive, reverse · Space Brake · F Whistle · E Release" : ride.ladder ? "W Climb" : ride.h > 2.6 ? "Roof · G Glide" : inCab() ? "E Drive" : atBar() ? "T Tea · C Coffee · 2 crowns" : inCar() ? "Walk through the end doors" : abs(ride.v) < 1.6 && ride.car.doors ? "W Climb the ladder · Push a gate to step or jump off" : "Follow the gangway past the coal"); } else if (near()?.wait) hint.textContent = "Walk aboard by the end platforms · leaves in " + Math.ceil(near().wait) + " s"; else if (hypot(x + 12, z - 10) < 5 && t < 24) hint.textContent = "Crown Central · 58 m east · Gold squares on radar"; }
-  return { vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
+  return { vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, perch, spot, climbOn, reachable, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
 })();

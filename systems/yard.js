@@ -285,18 +285,7 @@ function sampleImpact(m, dir, slot) {
   }
   const force =
     slot === 0 ? 2 : slot === 5 ? 4 : slot === 3 ? 5 : slot === 4 ? 4.5 : 6;
-  const tone = [185, 1320, 1850, 740, 240, 350][i];
-  soundscape?.event(
-    tone,
-    tone * (i === 1 ? 0.83 : 0.35),
-    i === 1 ? 0.39 : 0.18,
-    0.25,
-    0,
-    0,
-    i !== 1,
-  );
-  if (i === 2 || i === 3)
-    soundscape?.event(3200, 780, 0.27, 0.11, 0.05, 0.14, true);
+  foley.play(["wood", "clang", "glass", "stone", "wood", "cloth"][i], { at: m.position, gain: i === 1 ? .35 : .55 });
   if (slot !== -1) yard.hits++;
   if (
     i === 1 ||
@@ -383,7 +372,7 @@ function yardStep(dt) {
           break;
         }
         if (-v.y > 1.3)
-          soundscape?.event(d.i === 1 ? 940 : 160, 110, 0.12, 0.08);
+          foley.play(d.i === 1 ? "latch" : "wood", { at: m.position, gain: .25 });
         v.x *= .63;v.z *= .63;
         v.y *= -bounce[d.i];
         if (v.length() < 0.6) {
@@ -448,7 +437,7 @@ function pickPhysical(ray, limit) {
 function physicalHit(hit, dir, slot) {
   if (hit.airship) return shipDamage(hit.airship);
   if (hit.wall) {
-    soundscape?.event(224, 63, 0.18, 0.28, 0, 0, true);
+    foley.play("stone", { at: hit.point, gain: .5 });
     return;
   }
   if (hit.balloon) {
@@ -457,13 +446,13 @@ function physicalHit(hit, dir, slot) {
       b.damage = 0.01;
       b.manual = false;
       b.vy = min(b.vy, 0);
-      soundscape?.event(1550, 90, 0.85, 0.29, 0, 0, true);
+      foley.play("clothRip", { at: hit.point, gain: .7 });
     }
   } else if (yard.props.includes(hit.prop)) sampleImpact(hit.prop, dir, slot);
   else if (lootProps.includes(hit.prop) && heldProp !== hit.prop) {
     const m = hit.prop;
     strokeEffects.burst(...m.position.toArray(), 0xcb7941, 15);
-    soundscape?.event(1300, 220, 0.25, 0.23, 0, 0, true);
+    foley.play("crackTimber", { at: m.position, gain: .4 });
     lootProps.splice(lootProps.indexOf(m), 1);
     remove(m);
   }
@@ -534,7 +523,7 @@ function tugSample(ray, limit) {
   if (!h?.obj.prop || !yard.props.includes(h.obj.prop)) return false;
   const m = h.obj.prop;
   m.userData.pulled = t + 0.29;
-  soundscape?.event(850, 240, 0.29, 0.15, 0, 0, true);
+  foley.play("cloth", { gain: .5 });
   return true;
 }
 function carryPose() {

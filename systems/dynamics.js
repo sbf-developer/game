@@ -89,8 +89,7 @@ const dynamics=(()=>{
     const change=hypot(v.x-before.x,v.y-before.y,v.z-before.z);
     if(o.wet>.15||change<1.6||kind==="fragment")return;
     if((o.nextSound??0)<=t&&hypot(x-m.position.x,z-m.position.z)<17){
-      const f=kind==="log"?116:m.userData.crate?172:m.userData.i===1?1130:460;
-      soundscape?.event(f,f*.46,.14,min(.24,change*.021),0,0,true);
+      foley.play(kind==="log"||m.userData.crate?"wood":m.userData.i===1?"latch":"earth",{at:m.position,gain:min(.7,.08+change*.06),rate:kind==="log"?.75:1});
       o.nextSound=t+.17;
     }
     if(m.userData.crate&&change>8)fracture(m);

@@ -605,7 +605,7 @@ function shipDamage(c=zeppelin) {
   c.manual=false;
   c.damage=min(3,c.damage+1);
   c.mode="Emergency";
-  soundscape?.event(1700,110,.38,.72,0,0,true);
+  foley.play("hiss",{at:c.g.position,gain:.8});
   say(c.name+(c.damage<3?" · Gas leak · Emergency landing":" · Envelope failing"));
 }
 function serviceRoute(c,dt) {
@@ -614,8 +614,7 @@ function serviceRoute(c,dt) {
   if (c.mode!==c.previousMode) {
     if(c.previousMode && hypot(x-p.x,z-p.z)<24 &&
       ["Ascending","Landing","Docking","Moored","Emergency"].includes(c.mode)) {
-      soundscape?.event(482,415,.085,.58);
-      soundscape?.event(641,550,.044,.66,.17);
+      foley.play("creak",{at:p,gain:.6});
       if (passageDeck?.c===c && c.mode==="Landing") say("Captain · Landing gear down. Hold fast.");
     }
     c.previousMode=c.mode;
@@ -739,7 +738,7 @@ function serviceRoute(c,dt) {
   if(p.y<=bottom+.01) {
     if(c.mode==="Emergency") {
       strokeEffects.burst(p.x,p.y,p.z,0xcfaa75,34,true);
-      soundscape?.event(114,29,.46,.88,0,0,true);
+      foley.play("timberFall",{at:p,gain:1});
       c.mode="Repairs";c.wait=t+32;
     }
     c.lift=max(0,c.lift);
@@ -826,15 +825,13 @@ function soundChannel(dt) {
   const p=g.position;
   if (passageDeck?.c===c && p.y< -2 && t>(c.ping||0)) {
     c.ping=t+9;
-    soundscape?.event(635,571,.033,.78);
-    soundscape?.event(610,570,.013,.73,.49,.32);
+    foley.play("creak",{gain:.35,rate:.6});
   }
   for(const ship of liners) {
     const d=ship.g.position.distanceTo(cam.position);
     if(d<32 && ship.mode!=="Moored" && t>(ship.pulse||0)) {
-      ship.pulse=t+.24;
-      const hz=48+abs(ship.speed)*3;
-      soundscape?.event(hz,hz*.92,.038*(1-d/32),.47);
+      ship.pulse=t+.26;
+      foley.play("chuff",{at:ship.g.position,gain:.10,rate:.62+abs(ship.speed)*.01});
     }
   }
 }

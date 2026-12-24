@@ -7,6 +7,8 @@ function createSoundscape(ctx) {
   bed.connect(out); fx.connect(out);
   function balance() { bed.gain.setTargetAtTime(prefs.nature / 80, ctx.currentTime, .05); fx.gain.setTargetAtTime(prefs.effects / 100, ctx.currentTime, .05); }
   balance();
+  // Catch peaks only: no pumping, so quiet things stay quiet after a shot.
+  limiter.threshold.value = -9; limiter.knee.value = 8; limiter.ratio.value = 7; limiter.attack.value = .002; limiter.release.value = .16;
   out.gain.value = 0;
   out.connect(limiter).connect(ctx.destination);
   const noise = ctx.createBuffer(2, ctx.sampleRate * 5, ctx.sampleRate);
@@ -38,11 +40,30 @@ function createSoundscape(ctx) {
       filter.frequency.setTargetAtTime(hz, ctx.currentTime, 0.4);
     };
   }
+  // Recorded beds fade in under the noise layers as soon as they are decoded.
+  const recorded = {};
+  function bed_(name) {
+    let level, filter, stereo;
+    return (gain, hz = 9000, pan = 0) => {
+      const b = typeof foley !== "undefined" && foley.beds.get(name);
+      if (!b) return false;
+      if (!level) {
+        const src = ctx.createBufferSource(); level = ctx.createGain(); filter = ctx.createBiquadFilter(); stereo = ctx.createStereoPanner();
+        src.buffer = b; src.loop = true; filter.type = "lowpass"; level.gain.value = 0; src.connect(filter).connect(level).connect(stereo).connect(bed); src.start(0, Math.random() * b.duration); recorded[name] = level;
+      }
+      level.gain.setTargetAtTime(gain, ctx.currentTime, .4); filter.frequency.setTargetAtTime(hz, ctx.currentTime, .4); stereo.pan.setTargetAtTime(pan, ctx.currentTime, .3);
+      return true;
+    };
+  }
+  const windBed = bed_("wind"), seaBed = bed_("sea"), riverBed = bed_("river"), rainBed = bed_("rain"), birdBed = bed_("birds"), fireBed = bed_("fire");
+  let flame = 0, flamePan = 0;
+  const near = (kind, level, pan = 0) => { if (kind === "fire" && level > flame) { flame = level; flamePan = pan; } };
   const wind = layer(290, "lowpass"),
     surf = layer(820),
     rustle = layer(2900),
     rain = layer(4800),
     deep = layer(128, "lowpass");
+  if (typeof foley !== "undefined") foley.load(ctx); else setTimeout(() => foley.load(ctx), 0);
   function event(hz, end, volume, length, delay = 0, pan = 0, noisy = false) {
     const begin = ctx.currentTime + delay,
       finish = begin + length;
@@ -116,7 +137,9 @@ function createSoundscape(ctx) {
       shore = open ? max(0, 1 - hypot(coastDistance, y) / 24) : 0;
     const gust = 0.5 + 0.5 * sin(now * 0.83 + sin(now * 0.32));
     const flightSpeed = air ? min(1, (glide ? airspeed : abs(vy)) / 26) : 0;
+    const windy = windBed(open ? .025 + .055 * windPower.value + .035 * gust + flightSpeed * .30 + (y > 24 ? .05 : 0) : room ? .012 : 0, open ? 700 + 500 * gust + flightSpeed * 1400 : 320);
     wind(
+      windy ? flightSpeed * (wyrm.riding ? .05 : .16) :
       open
         ? 0.065 +
             0.044 * windPower.value +
@@ -127,17 +150,22 @@ function createSoundscape(ctx) {
           : 0.014,
       230 + 100 * gust + flightSpeed * 540,
     );
+    const river = waterName() === "Willow River" || waterName() === "Mirror Lake", side_ = 0.67 * (coastX * cos(yaw) - coastZ * sin(yaw));
+    const watery = seaBed(river ? 0 : shore * shore * .15, 1200 + 3000 * shore, side_); riverBed(river ? shore * shore * .11 : 0, 1400 + 3200 * shore, side_);
+    // Birds sing by day over grass and trees, not in rain, at height or over the sea.
+    const song = open && !air && weather.rain < .1 ? sunLevel.value * max(0, 1 - max(0, y - 14) / 12) * (ground(x, z) > .6 ? 1 : .25) * (snowfall.value ? .15 : 1) : 0; birdBed(song * .075, 4200);
+    flame *= .9; fireBed(.35 * min(.7, flame), 5000, flamePan);
     surf(
-      shore * (0.046 + 0.052 * (0.5 + 0.5 * sin(1.43 * now + sin(now * 0.46)))),
+      watery ? 0 : shore * (0.046 + 0.052 * (0.5 + 0.5 * sin(1.43 * now + sin(now * 0.46)))),
       waterName() === "Willow River" ? 1450 : 630 + gust * 250,
       0.67 * (coastX * cos(yaw) - coastZ * sin(yaw)),
     );
-    rustle(open && y < 18 && !swim && !air ? 0.009 + 0.013 * gust : 0);
-    rain(open ? weather.rain * 0.069 : room ? weather.rain * 0.012 : 0);
-    deep(wet ? 0.52 : home ? (room ? 0.103 : 0.028) : 0.22, wet ? 164 : 96);
-    if (home && swim !== wasWet) event(1700, 260, 0.31, 0.68, 0, 0, true);
-    if (home && glide !== previousGlide)
-      event(2700, 340, 0.16, 0.54, 0, 0, true);
+    rustle(open && y < 18 && !swim && !air ? 0.002 + 0.003 * gust : 0);
+    const wetted = rainBed(open ? weather.rain * .22 : room ? weather.rain * .06 : 0, open ? 7000 : 1100);
+    rain(wetted ? 0 : open ? weather.rain * 0.069 : room ? weather.rain * 0.012 : 0);
+    deep(wet ? 0.52 : home ? (room ? 0.016 : 0.006) : 0.22, wet ? 164 : 96);
+    if (home && swim !== wasWet) foley.play(swim && previousVy < -6 ? "plunge" : "splash", { gain: swim ? .45 : .25 });
+    if (home && glide !== previousGlide) foley.play("cloth", { gain: .9, rate: .7 });
     if (home && !swim && !air && previousVy < -3 && vy === 0)
       foley.step(foley.ground(), 1.6);
     wasWet = home && swim;
@@ -174,66 +202,36 @@ function createSoundscape(ctx) {
                   PI / max(1, strideRate(hypot(forwardPace, sidePace))),
                 ),
               ));
-      if (swim) event(1100, 270, 0.135, 0.43, 0, side * 0.19, true);
+      if (swim) foley.play("splash", { gain: .14, rate: .8 });
       else if (mounted) {
-        event(wood ? 410 : 730, 130, 0.135, 0.15, 0, side * 0.19, true);
-        event(238, 55, 0.089, 0.11, 0, side * 0.15);
+        foley.play("hoof", { gain: .42, vary: .1, rate: wood ? 1.12 : .95 });
       } else {
         const load = min(1, pace / 7);
         foley.step(foley.ground(), load);
-        if (weather.wet > 0.35) event(1900, 700, 0.012, 0.09, 0.01, side * 0.15, true);
       }
-      if (mounted) event(340, 105, 0.17, 0.1, 0.092, -side * 0.19, true);
+      if (mounted) foley.play("hoof", { gain: .30, vary: .1, delay: .092 });
     }
     if (home && !wet && now > nextEmber) {
-      nextEmber = now + 0.074 + Math.random() * 0.16;
-      for (const { o } of fires) {
-        const distance = hypot(o.x - x, o.z - z, o.y - y);
-        if (distance < 10)
-          event(
-            1200 + Math.random() * 3100,
-            380,
-            0.21 / (1 + distance),
-            0.14,
-            0,
-            ((o.x - x) * cos(yaw) - (o.z - z) * sin(yaw)) / (distance || 1),
-            true,
-          );
-      }
+      nextEmber = now + .06;
+      for (const { o } of fires) { const d = hypot(o.x - x, o.z - z, o.y - y); if (d < 14) near("fire", .55 * (1 - d / 14) ** 2, ((o.x - x) * cos(yaw) - (o.z - z) * sin(yaw)) / (d || 1) * .7); }
     }
     if (open && coach.placed && coach.cart.visible && coach.speed>.1 && !coach.stop &&
         coach.phase >= (coach.nextClop ?? 0)) {
       const p = coach.draft.position,
         d = hypot(p.x - x, p.y - y, p.z - z);
       if (d < 18) {
-        const pan = ((p.x - x) * cos(yaw) - (p.z - z) * sin(yaw)) / (d || 1);
-        event(390, 104, 0.19 / (1 + 0.24 * d), 0.14, 0, pan, true);
-        event(256, 91, 0.15 / (1 + 0.24 * d), 0.12, 0.097, pan, true);
+        foley.play("hoof", { at: p, gain: .5 }); foley.play("hoof", { at: p, gain: .4, delay: .1 });
         coach.nextClop = coach.phase + PI/4;
       }
     }
     if (now < nextCall) return;
     const pan = Math.random() * 1.6 - 0.8;
     nextCall = now + 2 + Math.random() * 4;
-    if (wet || inside?.cave || inside?.mine) {
-      event(640, 1230, 0.04, 0.16, 0, pan);
-      event(910, 1580, 0.022, 0.21, 0.23, pan);
-    } else if (!home) {
-      const root = realm === "syntax" ? 330 : realm === "city" ? 110 : 55;
+    // Other realms keep a low hum. The meadow has wind, leaves and water: no beeps.
+    if (!home) {
+      const root = realm === "syntax" ? 165 : realm === "city" ? 110 : 55;
       event(root, root * 1.003, 0.022, 3, 0, pan);
       event(root * 1.5, root * 1.5, 0.012, 3.8, 0.12, -pan);
-    } else if (open && y < 25 && !air && weather.rain < 0.5) {
-      const night = sunLevel.value < 0.4,
-        base = night ? 3730 : 1690 + Math.random() * 880;
-      for (let i = 0; i < (night ? 6 : 3); i++)
-        event(
-          base * (i % 2 ? 1.19 : 1),
-          base * (night ? 1.03 : i % 2 ? 0.76 : 1.55),
-          night ? 0.007 : 0.014,
-          night ? 0.067 : 0.18,
-          i * (night ? 0.093 : 0.19),
-          pan,
-        );
     }
   }
   return {
@@ -243,6 +241,8 @@ function createSoundscape(ctx) {
     balance,
     mixWorld,
     event,
+    near,
+    recorded,
     volume(value) {
       out.gain.setTargetAtTime(value, ctx.currentTime, 0.053);
     },

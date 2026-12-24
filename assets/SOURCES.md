@@ -20,10 +20,18 @@ The diffuse atlas is 4096 square with four 2048 tiles. OpenGL normals and combin
 
 ## Animals, weapons and sound
 
-Horses and wildlife (fauna.js), the weapon models (systems/armory.js) and the weapon, impact and footstep sounds (systems/foley.js) are original to this project. The sounds are synthesised in the browser.
+Horses and wildlife (fauna.js) and the weapon models (systems/armory.js) are original to this project. Sounds with no recording (energy weapons, wrist line, steam exhaust, horns, drums) are synthesised in systems/foley.js.
 
 ## Crowds, trees, grass and battles
 
 - `legion.js` holds reduced copies of the people in `cast.js`, same source and licence, made with `tools/legion` (meshoptimizer, MIT). Their animation is baked at run time.
 - Trees (`systems/arbor.js`), grass (`systems/sward.js`), the keep interior, bridges, building sites, field guns, smoke and battle sounds are generated in code. No downloads.
 - Animal and horse gaits (`systems/gaits.js`) follow published footfall orders and duty factors for walk, trot and gallop. No motion files.
+
+## Recorded sounds (sounds.js)
+
+Cut, filtered, levelled and packed as MP3 by `tools/pack_sounds.py`. Every source is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+- Rifles, revolver and carbine: The Free Firearm Sound Library (Mosin Nagant, M1917, Tikka, Marlin 336, S&W 642).
+- Footsteps on grass, stone, wood and snow, and wood, earth and body impacts: [Kenney](https://kenney.nl) Impact Sounds.
+- The rest from [OpenGameArt](https://opengameart.org) entries, each at `opengameart.org/content/<name>`: `cannon-fire`, `gun-reload-sounds`, `gun-reload-sound-effects`, `fantozzis-footsteps-grasssand-stone`, `42-snow-and-gravel-footsteps`, `41-snow-shoe-steps`, `fantasy-weapons-and-apparel-sfx-library`, `swish-bamboo-stick-weapon-swhoshes`, `medieval-sound-effects-weapon-impacts`, `35-wooden-crackshitsdestructions`, `40-wet-towel-clubpoundhitattack-sounds`, `75-cc0-breaking-falling-hit-sfx`, `100-cc0-metal-and-wood-sfx`, `80-cc0-rpg-sfx`, `tree-chop-fall-thud`, `tree-creaking`, `20-rustles-dry-leaves`, `shovel-sound`, `40-cc0-water-splash-slime-sfx`, `tiny-naval-battle-sounds-set`, `door-open-door-close`, `chain-winch-sounds`, `saw-or-wood-impact`, `male-gruntyelling-sounds`, `female-hurt-grunts-groans`, `dog-snarl-grunt-grumble`, `animal-or-beast-sounds`, `sheep-baa`, `crowd-shoutingspeaking-ambience`, `horse-trotting`, `steam-whistle`, `storm-arwen-2022`, `forest-bird-sounds`, `park-ambiences`, `rain-loopable`, `fire-crackling`, `beach-ocean-waves`.

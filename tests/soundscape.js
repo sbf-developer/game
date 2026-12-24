@@ -1,4 +1,6 @@
 async () => {
+  await foley.load(soundscape.ctx);
+  for (const [name, clips] of Object.entries(recordings)) if (name[0] === "~" ? !foley.beds.get(name.slice(1)) : foley.takes.get(name)?.filter(Boolean).length !== clips.length) throw Error("recording did not decode: " + name);
   const meter = soundscape.ctx.createAnalyser();
   soundscape.out.connect(meter);
   const samples = new Float32Array(meter.fftSize);

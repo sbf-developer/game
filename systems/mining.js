@@ -113,7 +113,7 @@ function workPick() {
   const rock = h > y + 0.55 || h > 12;
   swingAt = t;
   strokeEffects.burst(u, h + 0.16, v, rock ? 0xb8a99a : 0x966948, 12, true);
-  soundscape?.event(rock ? 940 : 230, 75, 0.21, 0.21, 0.13, 0, true);
+  foley.play(rock ? "stone" : "shovel", { gain: .55, delay: .13 });
   if (!excavation || hypot(u - excavation.u, v - excavation.v) > 1)
     excavation = {u, v, hits: 0};
   excavation.hits += rock ? 2 : 1;

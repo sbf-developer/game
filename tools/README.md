@@ -11,3 +11,7 @@ writes the bundle. Animals: `fauna/sculpt.py`, which imports the character helpe
 ## legion
 
 `dump.js` writes the eleven dressed people out of a running game. `build.mjs` welds, reduces (meshoptimizer) and packs them into `assets/legion.js` as two levels of detail. The farthest level is thinned in the browser.
+
+## pack_sounds.py
+
+Cuts, filters, levels and packs the recorded sounds into `assets/sounds.js`. Pass the folder that holds the clones of the sources listed in `assets/SOURCES.md`.

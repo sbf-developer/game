@@ -4,7 +4,7 @@
 // Loose things skid to you. A living thing is hooked, bleeds and fights the line.
 const wristLine = (() => {
   const V = (...a) => new Vec(...a), hand = V(), delta = V(), axis = V(0, 1, 0), point = V(), tip = V(), dir = V(), side = V(), lift = V(), tmp = V(), REACH = 54;
-  let mode = null, age = 0, duration = 0, hanging = false, hit = null, host = null, local = V(), held = null, load = 0, twang = 0, twangAt = 0, nextReel = 0, nextCry = 0, slackFrom = 0, bitten = false, wound_ = 0, slip = 0, trail = null, was = 0;
+  let mode = null, age = 0, duration = 0, hanging = false, hit = null, host = null, local = V(), held = null, load = 0, twang = 0, twangAt = 0, nextReel = 0, nextCry = 0, slackFrom = 0, bitten = false, wound_ = 0, slip = 0, ledge = null, over = 0, snag = 0, trail = null, was = 0;
   const pulling = () => mode === "anchor";
   // ---- The line itself ----
   const N = 44, S = 7, NODES = 24; let wire = null, dart = null, barbs = []; const nodes = Array.from({ length: NODES }, () => ({ p: V(), q: V() }));
@@ -33,18 +33,19 @@ const wristLine = (() => {
     // Leaves and netting part; the dart goes on to whatever is behind them.
     for (let i = 0; i < 4; i++) { const h = impacts.trace(from, dir, REACH, { after }); if (!h) break; if (h.kind === "leaf") { trail.push(h); after = h.dist + .7; continue; } hit = h; break; }
     const wall = new T.Ray(from, dir).intersectBox(yardWall, V()); if (wall && wall.distanceTo(from) < (hit?.dist ?? REACH) && wall.distanceTo(from) > near) hit = { point: wall, dist: wall.distanceTo(from), normal: V(0, 0, 1), kind: "stone", tint: 0x9a938a };
+    if (!hit || !railway.perch(hit.object, hit.point)) { const car = railway.reachable({ origin: from, direction: dir }, min(REACH, (hit?.dist ?? REACH) + 2)); if (car && !hit?.actor) hit = { point: car.point, dist: car.dist, normal: dir.clone().negate(), kind: "wood", object: car.object, tint: 0x792333 }; }
     const doll = corpse(from, dir, hit?.dist ?? REACH); if (doll) hit = doll; if (!hit && trail.length) { hit = { ...trail.pop(), branch: true }; }
     if (hit?.point.y < -.1 && hit.kind !== "water" && !hit.actor) hit = { ...hit, kind: "water" };
     cuffPoint(hand); if (hit && hit.point.distanceTo(hand.set(x, y + 1, z)) < (hit.actor || hit.prop || hit.doll ? .8 : 2.35)) return say("Too close for the line");
-    if (hit) point.copy(hit.point); else point.copy(from).addScaledVector(dir, REACH); const d = point.distanceTo(hand.set(x, y + 1, z)); duration = min(.30, .05 + d / 210); age = 0; bitten = hanging = false; held = host = null; load = slip = 0; wound_ = 0; foley.play("wireFire", { gain: .9 }); foley.play("wirePay", { gain: .5, delay: .01 });
+    if (hit) point.copy(hit.point); else point.copy(from).addScaledVector(dir, REACH); const d = point.distanceTo(hand.set(x, y + 1, z)); duration = min(.30, .05 + d / 210); age = 0; bitten = hanging = false; held = host = ledge = null; load = slip = over = snag = 0; wound_ = 0; foley.play("wireFire", { gain: .9 }); foley.play("wirePay", { gain: .5, delay: .01 });
     if (hit && grips(hit)) { rise(); mode = "anchor"; anchorTo(hit); resetGesture(); focusView(false); return; }
     mode = "flight"; if (!hit) say("Nothing in reach");
   }
   const solid = o => o && o !== scene && !(o.isMesh && [...chunks.values()].some(c => c.land === o)) && !plants.some(p => p.m === o);
   const grips = h => !h.actor && !h.doll && !h.prop && !h.balloon && !h.airship && !loose(h) && (h.branch || ["stone", "wood", "metal", "earth", "sand", "snow", "scale"].includes(h.kind));
   const loose = h => h.object && (dynamics.bodies.get(h.object) || h.object.parent && dynamics.bodies.get(h.object.parent)) || null;
-  function anchorTo(h) { host = solid(h.object) ? h.object : null; if (host) { host.updateWorldMatrix(true, false); host.worldToLocal(local.copy(h.point)); } }
-  function rise() { if (falling) return; if (glide) freeDrop(airspeed * cos(pitch), vertical); else { freeDrop(0, max(vy, 5.6)); driftX = travelX; driftZ = travelZ; } }
+  function anchorTo(h) { host = solid(h.object) ? h.object : null; if (host) { host.updateWorldMatrix(true, false); host.worldToLocal(local.copy(h.point)); ledge = railway.perch(host, h.point); } }
+  function rise() { if (railway.aboard) { const c = railway.aboard.c, ox = x, oz = z; railway.release(); freeDrop(0, 5.6); driftX = travelX; driftZ = travelZ; return; } if (falling) return; if (glide) freeDrop(airspeed * cos(pitch), vertical); else { freeDrop(0, max(vy, 5.6)); driftX = travelX; driftZ = travelZ; } }
   function corpse(o, d, far) { if (!figures.loaded) return null; let best = null; for (const [body, D] of ragdoll.dolls) D.p.forEach((q, i) => { const k = tmp.copy(q).sub(o).dot(d); if (k < .5 || k > far) return; if (tmp.copy(o).addScaledVector(d, k).distanceTo(q) < .24 && (!best || k < best.dist)) best = { dist: k, point: q.clone(), doll: D, joint: i, body, normal: d.clone().negate(), kind: "flesh", tint: 0x6d1210 }; }); return best; }
   // ---- What the dart does when it lands ----
   const spec_ = { id: "barb", dmg: 1, push: 1.4, hole: .012, speed: 1 };
@@ -69,17 +70,24 @@ const wristLine = (() => {
     if (!mode || mode === "slack") { hanging = false; return; } if (mode === "flight" && !bitten) { point.copy(tip); hanging = false; return drop(); } let_(); const show_ = active && realm === "home" && wire?.visible; hanging = false; if (show_) drop(); else { mode = null; held = host = null; if (wire) wire.visible = dart.visible = false; }
   }
   // ---- Being pulled ----
-  function latch() { if (!pulling()) return; if (!hanging) { foley.play("wireTaut", { gain: .5, rate: .8 }); twang = .06; twangAt = age; } hanging = true; vy = driftX = driftZ = 0; }
+  function latch() { if (!pulling()) return; if (ledge) { snag += 1 / 60; vy = max(vy, 7); y += .06; if (snag > .9) release(); return; } if (!hanging) { foley.play("wireTaut", { gain: .5, rate: .8 }); twang = .06; twangAt = age; } hanging = true; vy = driftX = driftZ = 0; }
   function pull(dt) {
-    if (!pulling()) return; age += dt; if (host) { if (!host.parent) return release(); host.updateWorldMatrix(true, false); const last = tmp.copy(point); host.localToWorld(point.copy(local)); if (hanging) { x += point.x - last.x; y += point.y - last.y; z += point.z - last.z; } }
+    if (!pulling()) return; age += dt; if (host) { if (!host.parent) return release(); host.updateWorldMatrix(true, false); const last = tmp.copy(point); host.localToWorld(point.copy(local)); const k = hanging ? 1 : age < duration ? 0 : min(1, (age - duration) * 2.4); x += (point.x - last.x) * k; y += (point.y - last.y) * k; z += (point.z - last.z) * k; }
     if (hanging) return;
     if (age < duration) { if (y > ground(x, z) + .1) { vy -= dt * 12; y += dt * vy; x += dt * driftX; z += dt * driftZ; } return; }
-    strike(); if (!pulling()) return;
+    strike(); if (!pulling()) return; if (ledge) return aboard(dt);
     delta.copy(point).sub(hand.set(x, y + .72, z)); const distance = delta.length(); if (distance < 1.38) return latch(); if (distance > 72) return release();
     // Loose ground ploughs under the load before it lets go.
     if (["sand", "snow"].includes(hit.kind) && distance > 9 && y < point.y + 2) { slip += dt; const k = dt * (2 + slip * 5); point.x -= delta.x / distance * k; point.z -= delta.z / distance * k; point.y = ground(point.x, point.z) + .02; if (Math.random() < dt * 34) impacts.puff(point.clone(), V(0, 1, 0), 2, hit.kind === "snow" ? 0xffffff : 0xe2cf9f, .3, 1.2); if (slip > 1.15) { impacts.puff(point.clone(), V(0, 1, 0), 9, hit.kind === "snow" ? 0xffffff : 0xe2cf9f, .6, 1.8); foley.play("earth", { at: point, gain: 1 }); say(hit.kind === "snow" ? "The snow lets go" : "The sand lets go"); return release(); } }
     reel(min(1, distance / 30)); const gain = 1 - Math.exp(-dt * 8), strafe = (+!!keys.KeyD - !!keys.KeyA) * 6; delta.multiplyScalar(min(32, 5 * distance) / distance); driftX = mix(driftX, delta.x + strafe * cos(yaw), gain); driftZ = mix(driftZ, delta.z - strafe * sin(yaw), gain); vy = mix(vy, delta.y + min(6, distance * .3), gain); x += dt * driftX; z += dt * driftZ; y += dt * vy;
     if (y <= ground(x, z) + .03) { y = ground(x, z) + .05; if (distance < 2.6) latch(); }
+  }
+  // Onto a train: the winch matches its speed, lifts you clear of the side, and sets your boots on it.
+  const goal = V(), from_ = V();
+  function aboard(dt) {
+    railway.spot(ledge, goal); const d = hypot(goal.x - x, goal.z - z), up = goal.y - y; if (d > 72 || age > 9) return release();
+    if (over || d < 2.1 && up < .9) { if (!over) { from_.set(x - goal.x, y - goal.y, z - goal.z); foley.play("wireBite", { gain: .4 }); } over = min(1, over + dt / .30); const e = smooth(over), arc = .55 * sin(PI * over); x = goal.x + from_.x * (1 - e); z = goal.z + from_.z * (1 - e); y = goal.y + from_.y * (1 - e) + arc; vy = 0; if (over >= 1) { const q = ledge; touchdown(goal.y); railway.climbOn(q); } return; }
+    reel(min(1, d / 30)); const gain = 1 - Math.exp(-dt * 7), side_ = d < 5 && up > .6, v = min(side_ ? 3 : 24, 3 + 3.2 * d) * (side_ && d < 2.6 ? .1 : 1); driftX = mix(driftX, (goal.x - x) / d * v, gain); driftZ = mix(driftZ, (goal.z - z) / d * v, gain); vy = mix(vy, max(-9, min(11, (up + min(1.6, .5 + d * .12)) * 4)), gain); x += dt * driftX; z += dt * driftZ; y = max(y + dt * vy, ground(x, z) + .05);
   }
   function reel(k) { if (t < nextReel) return; nextReel = t + .30; foley.play("wireReel", { gain: .22 + .25 * k, rate: .9 + .25 * k }); }
   // ---- Hauling a living thing in ----

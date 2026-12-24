@@ -96,9 +96,7 @@ function interiorView(dt, level, distance) {
   roomBeat += distance*4.4;
   if (floor(old/PI)!==floor(roomBeat/PI)) {
     const stone = inside.crypt || inside.mine || inside.cave;
-    soundscape?.event(stone ? 840 : 330,90,0.12,0.12,0,0,true);
-    soundscape?.event(163,52,0.08,0.14,0.025);
-    if (stone) soundscape?.event(530,115,0.034,0.22,0.125,0,true);
+    foley.step(stone || inside.keep ? "stepStone" : "stepWood", .4);
   }
   const stride = min(1,distance/max(0.001,dt*3))*sin(roomBeat);
   hero.children[0].rotation.set(0,0.07*stride,0);
@@ -144,7 +142,7 @@ function interiorView(dt, level, distance) {
     courtLight.intensity = 3+0.35*sin(t*16)+0.19*sin(t*31);
     if (t>crackleAt && nearest<5) {
       crackleAt = t+0.09+Math.random()*0.32;
-      soundscape?.event(1800+Math.random()*1200,290,0.042/(1+nearest),0.08,0,0,true);
+      soundscape?.near("fire", .5 / (1 + nearest * .5));
     }
   }
   const hall = !!inside.keep; hallSun.intensity = hall ? .55 * sunLevel.value : 0; hallFill.intensity = hall ? 9 + .5 * sin(t * 13) : 0; hallFill.position.set(0, 3.9, -1.1); if (hall) torch.intensity = 2.2; roomSky.intensity = hall ? .20 + .22 * sunLevel.value : 1.03; roomMesh.traverse(m => { if (m.material?.envMapIntensity !== undefined && hall) m.material.envMapIntensity = min(m.material.envMapIntensity, .22); });

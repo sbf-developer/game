@@ -116,7 +116,7 @@ const coldHearths = new Set();
 function toggleHearth(o) {
   if (coldHearths.has(o.id)) coldHearths.delete(o.id);
   else coldHearths.add(o.id);
-  soundscape?.event(260, 72, 0.19, 0.41, 0, 0, true);
+  foley.play("sizzle", { gain: .4 });
   say(o.name + (coldHearths.has(o.id) ? " · Fire out" : " · Fire lit"));
 }
 function tribalSite(X, Z, add) {

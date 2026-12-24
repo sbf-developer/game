@@ -243,7 +243,7 @@ const armory = (() => {
   function debris(dt) {
     for (const q of puffs) if (q.life > 0) { q.life -= dt; const u = 1 - max(0, q.life) / q.max; q.v.multiplyScalar(Math.exp(-dt * 2.6)); q.s.position.addScaledVector(q.v, dt); q.s.position.x += dt * windPower.value * .5; q.s.scale.setScalar(q.size * (.35 + u * 2.3)); q.s.material.opacity = .34 * (1 - u) ** 1.6; if (q.life <= 0) q.s.visible = false; }
     for (const q of cases) if (q.life > 0) {
-      q.life -= dt; const p = q.m.position; if (q.bounced < 4) { q.v.y -= 9.8 * dt; p.addScaledVector(q.v, dt); q.m.rotation.x += q.w.x * dt; q.m.rotation.y += q.w.y * dt; q.m.rotation.z += q.w.z * dt; const floor_ = (abs(y - ground(x, z)) < .3 && !shelter ? ground(p.x, p.z) : y) + .006; if (p.y < floor_ && q.v.y < 0) { p.y = floor_; q.v.y *= -.36; q.v.x *= .55; q.v.z *= .55; q.w.multiplyScalar(.5); if (!q.bounced++ || abs(q.v.y) > .5) foley.play("case", { at: p, gain: .5 / q.bounced }); if (q.bounced === 4) q.m.rotation.set(PI / 2, q.m.rotation.y, 0); } }
+      q.life -= dt; const p = q.m.position; if (q.bounced < 4) { q.v.y -= 9.8 * dt; p.addScaledVector(q.v, dt); q.m.rotation.x += q.w.x * dt; q.m.rotation.y += q.w.y * dt; q.m.rotation.z += q.w.z * dt; const floor_ = (abs(y - ground(x, z)) < .3 && !shelter ? ground(p.x, p.z) : y) + .006; if (p.y < floor_ && q.v.y < 0) { p.y = floor_; q.v.y *= -.36; q.v.x *= .55; q.v.z *= .55; q.w.multiplyScalar(.5); if (!q.bounced++ && /Wood|Stone/.test(foley.ground())) foley.play("case", { at: p, gain: .10 }); if (q.bounced === 4) q.m.rotation.set(PI / 2, q.m.rotation.y, 0); } }
       if (q.life <= 0) q.m.visible = false; else if (q.life < .6) q.m.scale.multiplyScalar(1 - dt * 3);
     }
   }

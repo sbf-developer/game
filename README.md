@@ -70,7 +70,7 @@ The game uses browser speech synthesis. Automatic selection prefers local Englis
 
 ## Sound and weather
 
-Click **Begin journey** to start audio. **F8** cycles between full volume, low and muted. You can also click the sound setting in the pause menu. The browser synthesizes the soundscape locally, including directional surf, wind, birds, crickets, nearby fires, footsteps and hoofbeats. Diving muffles the world above. Pausing or hiding the tab fades sound out.
+Click **Begin journey** to start audio. **F8** cycles between full volume, low and muted. You can also click the sound setting in the pause menu. Most of what you hear is recorded: footsteps on each kind of ground, rifles and cannon, hits on wood, stone, metal and flesh, hoofbeats, surf, river, wind, rain, fire and birdsong. The recordings ship with the game and need no download. Diving muffles the world above. Pausing or hiding the tab fades sound out.
 
 Weather fronts move across the coast. Watch for mist at dusk, wet stone after rain and drifting snow in cold regions. Balanced and High add a close layer of grass that bends underfoot. Press **Q** to switch to Economy if needed.
 
@@ -264,7 +264,7 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 
 ## Crown & Skeld Railway
 
-Walk east from the starting meadow toward the gold radar marker. Two steam trains run in opposite directions around one double-tracked loop: Crown Central, Skeld Vale and Eastmere in the valley, over the stone viaduct, up to Highvale, then through the mountain tunnel and home. Stay off the rails. A fast impact costs all your health and respawns you beside the line.
+Walk east from the starting meadow toward the gold radar marker. Two steam trains run in opposite directions around one double-tracked loop: Crown Central, Skeld Vale and Eastmere in the valley, over the stone viaduct, up to Highvale, then through the mountain tunnel and home. Stay off the rails. A fast impact costs all your health and respawns you beside the line. You can also board on the move: fire the wrist line (**F**) at a passing carriage and the winch sets you on its roof.
 
 - Walk aboard by the open platforms at the ends of each coach. No key is needed. Doors open as you reach them and close behind you.
 - Push against a platform gate to swing it open, then step or jump off, even while the train is moving. A fast landing hurts.

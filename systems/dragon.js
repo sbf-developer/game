@@ -169,7 +169,7 @@ function rideDragon() {
   wyrm.riding = true;
   airspeed = max(12, airspeed);
   rollAngle = 0;
-  soundscape?.event(145, 48, 0.25, 1.2, 0, 0, true);
+  foley.play("growl", { gain: .8, rate: .6 });
 }
 function dragonFrame(dt) {
   if (!active) return;
@@ -186,7 +186,7 @@ function dragonFrame(dt) {
     wyrm.model.rotation.set(0, yaw, 0, "YXZ");
     wyrm.until = t + 120;
     wyrm.walking=true;wyrm.moving=false;travelX=travelZ=0;
-    soundscape?.event(146, 41, 0.26, 0.45, 0, 0, true);
+    foley.play("bodyFall", { gain: .7, rate: .7 });
   }
   if (!glide || ascend) wyrm.riding = false;
   if (
@@ -213,9 +213,7 @@ function dragonFrame(dt) {
   const beat = sin(wyrm.phase);
   const stroke = floor((wyrm.phase - PI * 0.5) / tau);
   if (wyrm.riding && stroke !== wyrm.stroke) {
-    soundscape?.event(550, 85, 0.43, 0.69, 0, -0.43, true);
-    soundscape?.event(460, 64, 0.37, 0.77, 0.053, 0.43, true);
-    soundscape?.event(105, 40, 0.11, 0.44, 0.08);
+    foley.play("heavyWhoosh", { gain: .8, rate: .55 });
   }
   wyrm.stroke = stroke;
   wyrm.fold = mix(wyrm.fold || 0, wyrm.grounded ? 1 : 0, 1 - Math.exp(-dt * 5));

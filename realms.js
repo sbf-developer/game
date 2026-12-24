@@ -648,7 +648,7 @@ function dig() {
     const ore = Object.keys(oreBag)[vein(i + a, j + b, -mineLevel(i, j))];
     if (ore) oreBag[ore]++;
     swingAt = t;
-    soundscape?.event(720, 92, 0.18, 0.24);
+    foley.play("stone", { gain: .5 });
     fractureFace(i,j,a,b);
     inside.cells.add(key);
     bag.Stone++;

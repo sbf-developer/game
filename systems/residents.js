@@ -125,8 +125,7 @@ function residentPatrol(o, c) {
     hypot(o.x - o.goalX, o.z - o.goalZ) > 0.18
   ) {
     o.clank = t + 0.48 + o.phase * 0.012;
-    soundscape?.event(1870, 820, 0.045 * (1 - d / 10), 0.094, 0, 0, true);
-    soundscape?.event(1275, 1120, 0.021 * (1 - d / 10), 0.12, 0.04);
+    foley.play("mallet", { at: o.body?.position || o, gain: .3 });
   }
 }
 

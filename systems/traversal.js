@@ -70,7 +70,7 @@ function flySlice(dt, local) {
     oz = z;
   if (wristLine.active) {
     wristLine.pull(dt);
-    if (wristLine.hanging || (oy === y && x === ox && z === oz)) return;
+    if (railway.aboard || wristLine.hanging || (oy === y && x === ox && z === oz)) return;
   } else if (glide) steer(dt);
   else {
     const f = keys.KeyS ? 0 : keys.KeyW ? 17 : 8,

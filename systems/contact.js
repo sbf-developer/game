@@ -113,7 +113,7 @@ function guestImpact(o,damage=1) {
       m.parent.add(fallen);fallenCrew.push({m,fallen,at:t});
     }
   }
-  soundscape?.event(260, 97, 0.14, 0.26);
+  foley.play("crackTimber", { at: o.body?.position, gain: .6 });
   if (o.trip?.air) {
     o.trip.crashing = true;
     o.trip.sink = 0;
@@ -179,7 +179,7 @@ function sceneryImpact(o, amount) {
   if (o.gone) return;
   if (o.h) {
     o.cuts = (o.cuts || 0) + amount;
-    soundscape?.event(710, 141, 0.16, 0.12, 0, 0, true);
+    foley.play("chop", { gain: .5 });
     if (o.cuts >= 3) fell(o);
   } else if (o.body) {
     o.startled = t + 2;
@@ -188,8 +188,8 @@ function sceneryImpact(o, amount) {
       o.flee = t + 2;
       o.escape = Math.atan2(o.x - x, o.z - z);
     }
-    soundscape?.event(470, 186, 0.14, 0.21);
-  } else soundscape?.event(420, 98, 0.12, 0.17, 0, 0, true);
+    foley.play("flesh", { gain: .4 });
+  } else foley.play("wood", { gain: .4 });
 }
 function contactEvent(o, damage) {
   if (o.guest) {company.provoke(o.body);return guestImpact(o,damage);}
