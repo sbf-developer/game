@@ -196,7 +196,7 @@ function orchard(X, Z, objects, add, region) {
   )
     return;
   const h = ground(u, v);
-  if (h < 1.6 || h > 15) return;
+  if (h < 1.6 || h > 15 || onPlain(u, v, 8)) return;
   for (let i = -4; i <= 4; i++)
     for (let j = -3; j <= 3; j++)
       if (abs(ground(u + i, v + j) - h) > 1.24) return;

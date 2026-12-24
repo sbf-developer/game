@@ -62,6 +62,7 @@ const impacts = (() => {
       const aid = ["Gull", "Reef fish", "Butterfly"].includes(a.name) || raptors.includes(a.name) ? .32 : .02; for (const c of shapeOf(a)) { c.r += aid; const k = rayCap(ray, c, best.dist); if (k >= 0 && k < best.dist) { const p = ray.at(k, V()); best = { dist: k, point: p, normal: ray.direction.clone().negate(), actor: a, part: c.part, boost: c.boost, kind: a.body === wyrm.model ? "scale" : "flesh", tint: 0x6d1210 }; } } }
     if (best.object) for (const list of [yard.props, lootProps]) if (list.includes(best.object)) best.prop = best.object;
     if (best.object) { for (const b of airFleet) if (b.cloth === best.object) best.balloon = b; for (const c of liners) if (c.air && c.skin === best.object) best.airship = c; for (const s of flotilla) { let q = best.object; while (q) { if (q === s.g) best.hull = s; q = q.parent; } } }
+    const troop = typeof wars !== "undefined" && !o.lifeless && wars.trace(ray, best.dist); if (troop) best = troop;
     best.ray = ray; return best.point ? best : null;
   }
   function pierced(h) { const u = h.object.material.userData.cloth.holes.value, p = h.object.worldToLocal(h.point.clone()); return u.some(q => q.w > 0 && p.distanceTo(q) < q.w * .8); }
@@ -140,7 +141,7 @@ const impacts = (() => {
       case "leaf": flutter(p, floor(5 + 14 * k), h.tint); foley.play("leaves", { at: p, gain: .5 + .3 * k }); break;
       case "glass": chip(p, back, floor(10 + 12 * k), 0xd8eff6, { size: .02, speed: 2.6, bounce: .2 }); stamp(h, "crack", .26 + .3 * k); foley.play("glass", { at: p, gain: .9 }); break;
       case "snow": chip(p, back, 10, 0xffffff, { size: .018, speed: 2.4, bounce: .05, life: 2 }); puff(p, n, 5, 0xffffff, .34, 1.1); foley.play("earth", { at: p, gain: .5 }); break;
-      case "flesh": if (!prefs.blood) { puff(p, back, 2, 0xcfc4b0, .12, .5); foley.play("flesh", { at: p, gain: .9 }); break; } chip(p, back, floor(5 + 8 * k), 0x5c0d0c, { size: .008, speed: 1.6, spread: .9, bounce: 0, life: 1.6 }); puff(p, back, 2, 0x7a2320, .12, .5); foley.play("flesh", { at: p, gain: .9 }); bleed(p, dir, k); break;
+      case "flesh": if (h.soldier) wars.struck(h, w, dir); if (!prefs.blood) { puff(p, back, 2, 0xcfc4b0, .12, .5); foley.play("flesh", { at: p, gain: .9 }); break; } chip(p, back, floor(5 + 8 * k), 0x5c0d0c, { size: .008, speed: 1.6, spread: .9, bounce: 0, life: 1.6 }); puff(p, back, 2, 0x7a2320, .12, .5); foley.play("flesh", { at: p, gain: .9 }); bleed(p, dir, k); break;
       case "scale": spark(p, back, 14, 0xffd9a0, 6); foley.play("clang", { at: p, gain: .6, rate: .8 }); break;
       default: chip(p, back, floor(6 + 9 * k), h.kind === "sand" ? 0xdcc695 : 0x5b4229, { size: .014, speed: 2.8, bounce: .1, life: 3 }); if (h.kind === "earth") chip(p, back, 4, 0x6f8a3d, { long: 3, size: .012, speed: 2.2, bounce: 0 }); puff(p, V(0, 1, 0), 3 + floor(2 * k), h.kind === "sand" ? 0xe2cf9f : 0x8a735a, .24 + .2 * k, 1); stamp(h, hole || "earth", hole ? size : .10 + .12 * k); foley.play("earth", { at: p, gain: .5 + .4 * k });
     }

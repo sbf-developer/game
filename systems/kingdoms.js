@@ -233,6 +233,8 @@ const kingdoms=(()=>{
       return;
     }
     if(e.mode==="war"){
+      // An army in the field decides the matter before the clerks do.
+      if(typeof wars!=="undefined"&&wars.holds(e)){e.age--;return;}
       e.attacker??=a.id;e.stake??="land";e.cause??="Border claim";
       if(e.age===2&&!e.parent)support(e);
       for(const s of [a,b]){
@@ -496,6 +498,6 @@ const kingdoms=(()=>{
     if(!bag.Provisions||s.stock[0]>=s.capacity)return say(!bag.Provisions?"No provisions to give":"Granaries full");
     bag.Provisions--;s.stock[0]++;journal();say(s.name+" · "+s.stock[0]+" provisions in storage");
   }
-  return {advance,succession,death,succeed,ledger,site,level,build,populate,routine,talk,supply,council,
+  return {log,colors,advance,succession,death,succeed,ledger,site,level,build,populate,routine,talk,supply,council,
     local,landIds,companies,history,declare,settle,fronts,link,register,get turn(){return turn;}};
 })();

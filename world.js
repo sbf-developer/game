@@ -73,6 +73,26 @@ function railReserve(u, v, wide = 9) {
   return q.d <= (railPath.stops.some((a) => abs(a - q.s) < 29) ? 16 : wide);
 }
 const railSpot = {}, railShelf = {};
+// Open ground where armies can meet: a stretch of dunes by the western toll
+// road, and a sea meadow below the Alder capital. Gently rolling, never flat.
+const plains = [
+  { name: "Saffron Flats", x: -300, z: 72, w: 62, d: 50, h: 8.6 },
+  { name: "Long Meadow", x: 172, z: 172, w: 46, d: 38, h: 7.2 },
+];
+function plainEdge(u, v, o) {
+  const a = Math.abs(u - o.x) - o.w + 12, b = Math.abs(v - o.z) - o.d + 12;
+  return Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - 12;
+}
+function plainGrade(u, v, h) {
+  for (const o of plains) {
+    const e = plainEdge(u, v, o);
+    if (e > 30) continue;
+    const roll = o.h + 0.9 * Math.sin(u / 21 + 1) + 0.7 * Math.cos(v / 17) + 0.25 * noise(u, v, 8);
+    return mix(roll, h, smooth(Math.min(1, Math.max(0, e / 30))));
+  }
+  return h;
+}
+const onPlain = (u, v, wide = 2) => plains.some((o) => plainEdge(u, v, o) < wide);
 // Cut, fill or leave the land alone: a tunnel keeps its mountain, a viaduct its valley.
 function railGrade(u, v, h) {
   const q = railPath.near(u, v, railShelf);
@@ -123,7 +143,7 @@ function height(x, z) {
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z))))));
+  const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,plainGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z)))))));
   const base=typeof kingdoms==="undefined"?h:forts.grade(x,z,kingdoms.level(x,z,h));
   return gridY[slot]=soilCuts.size?base-min(.24,soilCuts.get(x+","+z)||0):base;
 }
@@ -366,7 +386,7 @@ function buildChunk(a, b) {
         z = Z + v,
         y = ground(x, z);
       if (
-        (!planned && railReserve(x, z, 14)) || y < 0.84 ||
+        (!planned && railReserve(x, z, 14)) || onPlain(x, z, 9) || y < 0.84 ||
         y > 23 ||
         abs(ground(x, z + 3) - y) > 2.5 ||
         abs(ground(x - 2, z) - ground(x + 2, z)) > 2.65
@@ -453,7 +473,7 @@ function buildChunk(a, b) {
       y = ground(x, z),
       h = 4 + rand() * 5;
     if (
-      railReserve(x,z) || y < 0.65 ||
+      railReserve(x,z) || onPlain(x, z) || y < 0.65 ||
       hypot(x + 12, z - 10) < 4 ||
       (abs(x-10)<7 && abs(z-43.5)<18) ||
       objects.some((o) =>
@@ -561,7 +581,7 @@ function buildChunk(a, b) {
       objects.some((o) => o.door && hypot(x - o.x, z - o.z) < o.r + 0.4)
     )
       continue;
-    if (railReserve(x,z)) continue;
+    if (railReserve(x,z) || onPlain(x, z)) continue;
     if (((k === 3 || k === 2) && i % 12 !== 0) || y < 0.92 || y > 19) continue;
     let h = 0.17 + rand() * 0.32;
     meadow.push(x, y, z);

@@ -81,6 +81,11 @@ function miniMap() {
         marker(u+dx*scale,v+dz*scale,s.id===s.edge.a?"#ff633f":"#b9a2ff",flagship?6:3);
     }
     marker(brig.position.x, brig.position.z, "#b7f4ff", 6);
+    const field = wars.battle;
+    if (field) {
+      const dx = field.x - u, dz = field.z - v, k = min(1, 42 / max(1, hypot(dx, dz)));
+      marker(u + dx * k, v + dz * k, "#ff2f1f", 7 + 1.5 * sin(t * 4));
+    }
     marker(-4, 6, "#ff5577", 5);
     if (campsite) marker(campsite.x, campsite.z, "#ff9954", 5);
     for (const o of builds) marker(o.x, o.z, "#ffd56d", 4);
