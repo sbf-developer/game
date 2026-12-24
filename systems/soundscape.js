@@ -139,7 +139,7 @@ function createSoundscape(ctx) {
     if (home && glide !== previousGlide)
       event(2700, 340, 0.16, 0.54, 0, 0, true);
     if (home && !swim && !air && previousVy < -3 && vy === 0)
-      event(190, 44, 0.39, 0.29, 0, 0, true);
+      foley.step(foley.ground(), 1.6);
     wasWet = home && swim;
     previousGlide = home && glide;
     previousVy = home ? vy : 0;
@@ -180,8 +180,8 @@ function createSoundscape(ctx) {
         event(238, 55, 0.089, 0.11, 0, side * 0.15);
       } else {
         const load = min(1, pace / 7);
-        foley.play(foley.ground(), { gain: 0.3 + 0.34 * load, rate: 0.94 + 0.12 * load, vary: 0.09 });
-        if (weather.wet > 0.35) event(1900, 700, 0.03, 0.09, 0.01, side * 0.15, true);
+        foley.step(foley.ground(), load);
+        if (weather.wet > 0.35) event(1900, 700, 0.012, 0.09, 0.01, side * 0.15, true);
       }
       if (mounted) event(340, 105, 0.17, 0.1, 0.092, -side * 0.19, true);
     }

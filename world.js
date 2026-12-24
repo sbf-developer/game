@@ -66,11 +66,11 @@ function noise(x, z, s) {
 const gridX = new Float64Array(65536).fill(NaN),
   gridZ = new Float64Array(65536),
   gridY = new Float64Array(65536);
-function railReserve(u,v) {
+function railReserve(u, v, wide = 9) {
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
   const q = railPath.near(u, v, railSpot);
   if (!q || railPath.inBore(q.s)) return false;
-  return q.d <= (railPath.stops.some((a) => abs(a - q.s) < 29) ? 16 : 13);
+  return q.d <= (railPath.stops.some((a) => abs(a - q.s) < 29) ? 16 : wide);
 }
 const railSpot = {}, railShelf = {};
 // Cut, fill or leave the land alone: a tunnel keeps its mountain, a viaduct its valley.
@@ -366,7 +366,7 @@ function buildChunk(a, b) {
         z = Z + v,
         y = ground(x, z);
       if (
-        (!planned && railReserve(x,z)) || y < 0.84 ||
+        (!planned && railReserve(x, z, 14)) || y < 0.84 ||
         y > 23 ||
         abs(ground(x, z + 3) - y) > 2.5 ||
         abs(ground(x - 2, z) - ground(x + 2, z)) > 2.65
@@ -455,7 +455,7 @@ function buildChunk(a, b) {
     if (
       railReserve(x,z) || y < 0.65 ||
       hypot(x + 12, z - 10) < 4 ||
-      (abs(x+1)<7 && abs(z-34)<15) ||
+      (abs(x-10)<7 && abs(z-43.5)<18) ||
       objects.some((o) =>
         o.hall
           ? abs(o.x - x) < o.hall.width + 1 &&

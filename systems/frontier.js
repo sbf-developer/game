@@ -120,9 +120,16 @@ function toggleHearth(o) {
   say(o.name + (coldHearths.has(o.id) ? " · Fire out" : " · Fire lit"));
 }
 function tribalSite(X, Z, add) {
-  const u = X + 16,
-    v = Z + 16,
-    h = ground(u, v);
+  // A camp in the way of the railway pitches a little further off.
+  let u = X + 16, v = Z + 16;
+  if (railReserve(u, v, 17)) {
+    const free = [[9, 0], [9, 7], [9, -7], [-9, 0], [0, 9], [0, -9], [-9, 7], [-9, -7]].find(([a, b]) => {
+      const h = ground(u + a, v + b);
+      return h >= 1 && h <= 19 && !railReserve(u + a, v + b, 16) && [-1, 1].every(s => abs(ground(u + a + 4 * s, v + b - 3) - h) <= 1.35 && abs(ground(u + a + 2 * s, v + b + 2) - h) <= 1);
+    });
+    if (free) { u += free[0]; v += free[1]; }
+  }
+  const h = ground(u, v);
   if (h < 1 || h > 19) return false;
   const region = province(u, v);
   for (const s of [-1, 1]) {

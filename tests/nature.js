@@ -16,6 +16,7 @@
   fleetFrame(0.04, []);
   check(b.vx > 0 && b.vx < 6 && b.g.rotation.z > 0, "pendulum");
   balloonRide = b;
+  b.seat = { a: 0.51, c: 0, up: 0, v: 0 };
   seatPassenger(b);
   check(
     b.g.worldToLocal(new Vec(x, y, z)).distanceTo(new Vec(0.51, 0.18, 0)) <

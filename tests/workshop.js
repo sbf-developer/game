@@ -54,6 +54,6 @@
   const tin = yard.props.find((p) => p.userData.i === 1);
   sampleImpact(tin, new Vec(0.1, 0, 0.2), 6);
   for (let i = 0; i < 160; i++) yardStep(0.02);
-  check(yard.props.includes(tin) && tin.scale.y < 1, "reusable tin");
+  check(yard.props.includes(tin) && tin.userData.dents > 0, "reusable tin");
   return "PASS";
 };

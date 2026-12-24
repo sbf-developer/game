@@ -30,7 +30,7 @@ function rotor(parent,u,h,v,r,spokes,prop) {
   return hub;
 }
 function makeLiner(air,origin,title) {
-  const g=new T.Group(), home=origin|| (air?new Vec(-1,14.48,43.5):new Vec(-30,-1.34,-18.6));
+  const g=new T.Group(), home=origin|| (air?new Vec(10,14.48,43.5):new Vec(-30,-1.34,-18.6));
   const c={air,g,home,name:title||(air?"Aurelia":"Nautilus"),staff:[],props:[],speed:0,turn:0,
     lift:0,manual:false,mode:"Moored",wait:air?58:70,damage:0,clock:0,trim:0};
   g.position.copy(home);

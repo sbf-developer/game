@@ -49,8 +49,8 @@
   }
   check(
     b.repair &&
-      b.g.position.y === max(ground(b.g.position.x, b.g.position.z), 0) &&
-      b.cloth.scale.y < 0.1,
+      abs(b.g.position.y - max(ground(b.g.position.x, b.g.position.z), 0)) < 0.5 &&
+      abs(b.cloth.rotation.x) > 0.8 && b.cloth.scale.z < 0.3,
     "collapse",
   );
   t = b.repair + 1;

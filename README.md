@@ -264,13 +264,22 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 
 ## Crown & Skeld Railway
 
-Walk east from the starting meadow toward the gold radar marker. The long steps run along the outside of Crown Central. Two steam trains shuttle on separate tracks between Crown Central, Skeld Vale and Eastmere. Stay off the rails. A fast impact costs all your health and respawns you beside the line.
+Walk east from the starting meadow toward the gold radar marker. Two steam trains run in opposite directions around one double-tracked loop: Crown Central, Skeld Vale and Eastmere in the valley, over the stone viaduct, up to Highvale, then through the mountain tunnel and home. Stay off the rails. A fast impact costs all your health and respawns you beside the line.
 
-- Press **E** beside a stopped train. Walk along the aisle with **WASD**. **V** keeps its usual camera function. **X** steps off when stopped.
+- Walk aboard by the open platforms at the ends of each coach. No key is needed. Doors open as you reach them and close behind you.
+- Push against a platform gate to swing it open, then step or jump off, even while the train is moving. A fast landing hurts.
+- Walk at the ladder beside an end door to climb onto the roof. Jump with **Space**, open the glider with **G**, or walk off the edge.
+- Walk forward past the coal in the tender to reach the engine. **E** takes or releases control. **W** drives, **S** reverses, **Space** brakes and **F** sounds the whistle.
 - In the dining car, **T** buys tea and **C** buys coffee. Each costs two crowns and restores up to 20 HP.
-- Walk east to the engine. **E** takes or releases control. After passengers have boarded, **W** drives east, **S** reverses west and **Space** brakes. Automatic service resumes when you hand back control.
-- **R** switches between the car and its roof. You can also glide onto the carriage roofs or vault toward one with **Space** from the platform edge. Walk off to drop away.
-- The balloon and zeppelin routes are confined to Alder Crown and Skeld.
+- Weapons, reloading and food work everywhere on the train.
+
+## Vessels
+
+- Submarine and zeppelin: take the helm with **E**, then look where you want to go. **W** and **S** set the engines, **F** switches the searchlights and **V** changes between the outside view and the porthole. Hulls collide with boats, whales and the seabed.
+- Zeppelin envelope: walk to the nose and over the edge. **G** opens the glider.
+- Balloon: walk around the basket while the pilot flies. **E** takes the burner. Hold **C** over water to ditch. The basket floats for a few seconds before the burner drowns.
+- Small boats: climb in and stand. **E** takes the oars or tiller.
+- **,** or **F10** opens the settings.
 
 ## Lianzhou · Valley of Returning Rain
 

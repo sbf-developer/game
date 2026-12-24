@@ -2,7 +2,7 @@
 // a private pose uniform. Their mesh and shader program stay shared.
 // Inspect adjacent tiles too. Only people can change latch state.
 function animalWall(u, v, r = 0.24) {
-  if(railReserve(u,v))return true;
+  if(railReserve(u,v,5.2))return true;
   function intersects(p) {
     if (
       p.gone ||
