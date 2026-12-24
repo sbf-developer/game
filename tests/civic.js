@@ -44,7 +44,7 @@
  const captain=zeppelin.staff[0];crewLine(captain,zeppelin);const line=captain.lastReply;
  crewLine(captain,zeppelin);check(line!==captain.lastReply,"variety");
  embark(zeppelin,false,0,-4.88);company.frame();
- check(company.talk(),"crew talk");use();t+=1.3;const hp=energy;company.frame();check(energy<hp,"crew response");
+ check(company.talk(),"crew talk");use();const hp=energy;sanctuary=0;for(let i=0;i<900&&energy>=hp;i++){t+=.033;company.frame();}check(energy<hp,"crew response");
  leaveLiner();touchdown(ground(x,z));
  borders.forEach(e=>e.mode="peace");flotilla.length=0;nextBattle=0;
  x=-70;z=-75;y=1;navalFrame(.04);

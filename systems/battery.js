@@ -26,32 +26,23 @@ const battery=(()=>{
    if(run){
      gun.last=t;
      meadowReport(x,y+1,z,52);
-     const m=fleetShot.clone();scene.add(m);
-     m.position.copy(gun.g.localToWorld(new Vec(0,.55,1.11)));
-     const v=new Vec(0,2.95,29).applyQuaternion(gun.g.getWorldQuaternion(new T.Quaternion()));
-     balls.push({m,v});
-     strokeEffects.burst(...m.position.toArray(),0xffb345,19);
-     strokeEffects.burst(...m.position.toArray(),0xaaa49c,17,true);
-     soundscape?.event(102,26,.36,.53);
+     const q=gun.g.getWorldQuaternion(new T.Quaternion()),v=new Vec(0,.075,1).normalize().multiplyScalar(78).applyQuaternion(q);
+     const b=gunnery.fire(gun.g.localToWorld(new Vec(0,.62,1.2)),v,brig,{mine:true});balls.push(b);
+     gun.crew=t;
    }
    return "E Fire "+(gun.side<0?"port":"starboard")+" cannon";
  }
  function frame(dt){
-   for(const q of guns)q.barrel.position.z=-.33*max(0,1-(t-q.last)*1.6)**2;
-   for(let i=balls.length-1;i>=0;i--){
-     const {m,v}=balls[i],p=m.position;
-     v.y-=9.81*dt;p.addScaledVector(v,dt);
-     const target=flotilla.find(s=>{
-       if(s.hp<=0||s.g.position.distanceTo(p)>10)return false;
-       const a=s.g.worldToLocal(p.clone());
-       return (a.x/1.82)**2+(a.z/4.7)**2<1&&a.y<1.6;
-     });
-     if(target||p.y<max(ground(p.x,p.z),waterLevel(p.x,p.z))){
-       if(target){target.hp-=2;say("Hull hit · "+max(0,target.hp)+" remaining");}
-       strokeEffects.burst(...p.toArray(),target?0xb87d41:0xe6fcff,23,true);
-       scene.remove(m);balls.splice(i,1);
-     }
+   for(const q of guns){
+     q.dress??=(()=>{const [k,b]=gunnery.model();q.g.children[0].geometry=k.geometry();q.g.children[0].material=craft.mat;q.barrel.geometry=b.geometry();q.barrel.material=craft.mat;return true;})();
+     // Recoil slams the carriage inboard to the end of its tackle, then the crew runs it out.
+     const a=t-q.last,back=a<.16?smooth(a/.16):a<2.4?1:a<4?1-smooth((a-2.4)/1.6):0;
+     q.g.position.x=q.side*(2.39-.78*back);q.g.position.y=1.78+(a<.3?.05*sin(a/.3*PI):0);
+     q.barrel.position.z=0;
+     if(a>3.9&&a<4&&!q.run){q.run=true;foley.play("wood",{at:q.g.getWorldPosition(new Vec()),gain:.9});}
+     if(a<1)q.run=false;
    }
+   for(let i=balls.length-1;i>=0;i--)if(!gunnery.balls.includes(balls[i]))balls.splice(i,1);
  }
  function wall(u,v){
    if(y<1.53||y>2.42||abs(u-brig.position.x)>6||abs(v-brig.position.z)>6)return false;
@@ -81,6 +72,7 @@ const battery=(()=>{
        }
        return false;
      }
+     if(g.userData.dismasted)return false;
      if(kind==='brig')return panel(-3.83,4.87,4.48,3.64)||panel(1.27,4.87,4.48,3.64)||panel(-3.83,9.1,3.13,1.67)||panel(1.27,9.1,3.13,4.67);
      if(kind==='skiff')return panel(-.62,1.2,1.22,2.5,false,.42);
      return panel(0,2.56,2.11,4.27)||scale>1.5&&abs(b.x)<.17&&abs(b.z+3.45)<1.35&&b.y>1.35&&b.y<3.51;

@@ -469,46 +469,51 @@ function physicalHit(hit, dir, slot) {
   }
 }
 function deflate(b, dt, floorY) {
-  const p = b.g.position;
+  const p = b.g.position, sea_ = ground(p.x, p.z) < -0.5 && floorY <= 0.05;
   b.damage += dt;
-  b.vy = max(-9, b.vy - 5.8 * dt);
-  p.y = max(floorY, p.y + b.vy * dt);
-  const landed = p.y <= floorY + 0.001;
-  if (!landed && b.damage < 1.6) {
-    const drift = Math.exp(-dt * 2);
-    b.vx *= drift;
-    b.vz *= drift;
-    const u = p.x + b.vx * dt,
-      v = p.z + b.vz * dt;
-    if (ground(u, v) < p.y && !obstructed(u, v, p.y)) {
-      p.x = u;
-      p.z = v;
-    }
+  // Escaping air: lift fades over seconds, then the loose silk works as a drogue.
+  const fall = -4.6 - 3.2 * smooth(min(1, b.damage / 3)) * (b.fabric?.burn.value.w > 1 ? 1.9 : 1);
+  b.vy = max(fall, b.vy - (1.4 + 4.4 * min(1, b.damage / 2.4)) * dt);
+  const settle_ = sea_ ? -min(1.35, max(0, b.repair ? (t + 42 - b.repair) * 0.085 : 0) + (b.drowned ? 0.7 : 0)) : 0;
+  p.y = max(floorY + settle_, p.y + b.vy * dt);
+  const landed = p.y <= floorY + 0.03;
+  if (!landed) {
+    const drift = 1 - Math.exp(-dt * 0.5);
+    b.vx += (windPower.value * 1.3 - b.vx) * drift;
+    b.vz += (windPower.value * 0.5 - b.vz) * drift;
+    const u = p.x + b.vx * dt, v = p.z + b.vz * dt;
+    if (ground(u, v) < p.y && !obstructed(u, v, p.y)) { p.x = u; p.z = v; }
+    b.topple = Math.atan2(b.vx || 1, b.vz || 0.4);
   }
   if (landed && !b.repair) {
     b.repair = t + 42;
-    strokeEffects.burst(
-      p.x,
-      p.y + 0.1,
-      p.z,
-      p.y === 0 ? 0xb5e7ff : 0xb49565,
-      18,
-      p.y === 0,
-    );
-    soundscape?.event(132, 38, 0.51, 0.38, 0, 0, true);
+    b.topple ??= Math.random() * tau;
+    const hit = min(1, abs(b.vy) / 7);
+    if (sea_) impacts.splash(p.clone().setY(0), 3);
+    else impacts.puff(p.clone(), new Vec(0, 1, 0), 9, 0xb9a07a, 1.1, 0.7);
+    foley.play(sea_ ? "splash" : "timberFall", { at: p, gain: 0.5 + 0.5 * hit });
+    b.bump = hit;
+    if (balloonRide === b && !sea_ && hit > 0.6) combat.hurt((hit - 0.55) * 60, null, "fall");
   }
-  const flat = b.repair ? min(1, (t + 42 - b.repair) * 1.25) : 0;
-  const inflate = b.repair ? max(0, min(1, (t - b.repair + 5) / 5)) : 0;
-  const sag = (1 - inflate) * min(1, b.damage * 0.35 + flat);
-  b.cloth.scale.set(
-    1 - 0.25 * sag,
-    1 - (0.52 + 0.46 * flat) * sag,
-    1 - 0.25 * sag,
-  );
-  b.cloth.position.y = 4.5 * (1 - b.cloth.scale.y);
-  b.g.rotation.z = landed ? 0 : 0.14 * sin(b.damage * 3);
+  const since = b.repair ? t + 42 - b.repair : 0, inflate = b.repair ? smooth(max(0, min(1, (t - b.repair + 7) / 7))) : 0;
+  const slack = min(1, b.damage * 0.22) * (1 - inflate), over = smooth(min(1, since / 5.5)) * (1 - inflate), lay = b.topple || 0;
+  // In the air the silk narrows and streams; on the ground it leans, folds and spreads downwind.
+  const rise = Math.atan2(ground(p.x, p.z) - ground(p.x + sin(lay) * 6, p.z + cos(lay) * 6), 6), lean = over * (PI / 2 - 0.05 + (sea_ ? 0.02 : max(-0.5, min(0.5, rise)))) + (1 - over) * slack * 0.16 * sin(b.damage * 1.7);
+  const wide = mix(1 - 0.36 * slack, 1.12, over), flat = mix(1 - 0.36 * slack, 0.13, over), tall = mix(1 + 0.08 * slack, 0.9, over);
+  b.cloth.scale.set(wide, tall, flat);
+  b.cloth.rotation.set(lean, lay, 0, "YXZ");
+  const mouth = new Vec(0, 4.5 * tall, 0).applyEuler(b.cloth.rotation), pivot = new Vec(sin(lay) * 1.5 * over, mix(4.5, sea_ ? 0.35 - settle_ : 0.75, over), cos(lay) * 1.5 * over);
+  b.cloth.position.copy(pivot).sub(mouth);
+  const swing_ = landed ? (b.bump || 0) * Math.exp(-since * 2.2) * sin(since * 9) * 0.3 : 0.13 * sin(b.damage * 2.1) * slack;
+  b.g.rotation.z = swing_ + (landed && !sea_ ? 0 : sea_ && landed ? 0.12 * sin(t * 1.1) : 0);
+  b.g.rotation.x = landed ? 0.08 * (sea_ ? sin(t * 0.9) : 0) : 0.1 * sin(b.damage * 1.6 + 1) * slack;
+  if (since > 0.3 && since < 5 && Math.random() < dt * 9) impacts.puff(new Vec(p.x + sin(lay) * since * 1.6, p.y + 0.4, p.z + cos(lay) * since * 1.6), new Vec(0, 1, 0), 1, 0xb9a07a, 0.7, 0.4);
   if (b.repair && t >= b.repair) {
-    b.damage = b.repair = b.vy = b.vx = b.vz = 0;
+    b.damage = b.repair = b.vy = b.vx = b.vz = b.soak = 0;
+    b.drowned = false;
+    b.cloth.rotation.set(0, 0, 0);
+    b.cloth.position.set(0, 0, 0);
+    b.cloth.scale.setScalar(1);
     b.wait = t + 6;
     b.phase = 1;
   }

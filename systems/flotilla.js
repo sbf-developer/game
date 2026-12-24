@@ -60,6 +60,7 @@ function escort(id, large) {
         box(side*1.25,1.21,-0.43,0.09,0.29,4.2,cloth);
         rails.push(mesh());
         const guard = villager((id+1)%4);
+        guard.userData.job = "Marine";
         guard.position.set(side*0.91,1.23,-0.87);
         guard.rotation.set(0,-side*PI/2,0,"YXZ");
         guard.scale.multiplyScalar(.65);
@@ -77,7 +78,7 @@ function escort(id, large) {
       g.add(...rails);
     }
     if(!large){
-      const sailor=villager(2);sailor.material=restingCloth(id);
+      const sailor=villager(2);sailor.userData.job="Sailor";sailor.material=restingCloth(id);
       sailor.rotation.set(0,PI,0,"YXZ");sailor.position.set(.52,1.24,-.84);
       sailor.userData.allegiance=id;g.add(sailor);
     }
@@ -85,6 +86,7 @@ function escort(id, large) {
   }
   return fleetModels.get(key).clone();
 }
+const later = [];
 const fleetShot = new T.Mesh(new T.IcosahedronGeometry(0.19,1),new T.MeshBasicMaterial({color:0xffae51}));
 let nextBattle = 3;
 function navalFrame(dt) {
@@ -148,7 +150,7 @@ function navalFrame(dt) {
     const g = s.g,
       p = g.position;
     const war=s.edge.mode==="war";
-    if(!war&&s.volley){s.volley=null;s.shot.visible=false;}
+    if(s.volley&&(!war||t>=s.volley.due))s.volley=null;
     for(const child of g.children){
       if(child.userData.battery){
         const kick=max(0,1-(t-(s.flash??-2))*3.4);
@@ -158,26 +160,6 @@ function navalFrame(dt) {
         const blade=child.children.find(m=>m.userData.sabre);
         if(blade)blade.rotation.x=war?-.97+.61*sin(4*t+s.id):-.33;
       }
-    }
-    if (s.volley) {
-      const f = min(1,1-(s.volley.due-t)/0.53);
-      const q = s.volley.foe.g.position;
-      s.shot.position.lerpVectors(s.origin,q,f);s.shot.position.y=s.origin.y+7*f*(1-f);
-      s.shot.visible = f<1;
-    }
-    if (s.volley && t >= s.volley.due) {
-      const { foe, hit } = s.volley;
-      s.volley = null;
-      const q = foe.g.position;
-      if(hit && foe.hp>0 && --foe.hp===0)civic.news(states[foe.id].name+" lost a ship off "+states[province(q.x,q.z)].name+".");
-      strokeEffects.burst(
-        q.x + (hit ? 0 : 4),
-        hit ? 1.6 : 0,
-        q.z,
-        hit ? 0xff7533 : 0xe1ffff,
-        19,
-        true,
-      );
     }
     if (s.hp <= 0) {
       const wreck = disasters.hulls.get(g);
@@ -194,21 +176,16 @@ function navalFrame(dt) {
       q = foe.g.position;
     s.next = t + 4 + Math.random() * 5;
     s.side=Math.sign(g.worldToLocal(q.clone()).x)||1;s.flash=t;
-    s.origin=g.localToWorld(new Vec(s.side*2.28,1.01,0));
-    for(let i=-1;i<=1;i++){
-      const m=g.localToWorld(new Vec(s.side*2.24,1.04,i*.89));
-      strokeEffects.burst(m.x,m.y,m.z,0xffbb55,9);
-      strokeEffects.burst(m.x,m.y+.21,m.z,0xc3bdb3,7,true);
+    s.volley = { foe, due: t + 1.2 };
+    // Three guns fire in turn. Range error decides who is hit, not a dice roll.
+    for (let i = -1; i <= 1; i++) {
+      const m = g.localToWorld(new Vec(s.side * 2.5, 1.02, i * 0.89)), aim = q.clone().setY(q.y + 0.6 + Math.random() * 1.6), far = m.distanceTo(q);
+      aim.x += (Math.random() - 0.5) * far * 0.11;
+      aim.z += (Math.random() - 0.5) * far * 0.11;
+      later.push({ at: t + (i + 1) * 0.35 + Math.random() * 0.2, f: () => s.hp > 0 && gunnery.fire(m, gunnery.lay(m, aim, 58), g, { small: true }) });
     }
-    soundscape?.event(
-      96,
-      31,
-      0.13 * max(0, 1 - hypot(p.x - x, p.z - z) / 100),
-      0.48,
-    );
-    if (!s.shot) { s.shot = fleetShot.clone(); scene.add(s.shot); }
-    s.volley = { foe, hit: Math.random() < 0.66, due: t + 0.53 };
   }
+  for (let i = later.length - 1; i >= 0; i--) if (t >= later[i].at) later.splice(i, 1)[0].f();
   for (let i = flotilla.length - 1; i >= 0; i--) {
     const s = flotilla[i],
       p = s.g.position;

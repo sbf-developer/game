@@ -86,6 +86,7 @@ function movingCast() {
   ]) {
     if (body.parent?.visible) add(body, null);
   }
+  if (hypot(x - 205, z + 270) < 130) for (const q of alps.guests) if (q.g.parent?.visible) { q.g.userData.loose = true; q.g.userData.velocity = [q.vx || 0, q.vz || 0]; add(q.person, null); }
   if (wyrm.model?.visible && !wyrm.riding) add(wyrm.model, null);
   return cast.concat(company.extra());
 }
@@ -122,7 +123,7 @@ function crewFall(m,fallen){
   const r=figures.live.get(m),host=m.parent,feet=m.getWorldPosition(new Vec()),q=m.getWorldQuaternion(new T.Quaternion()),s=m.getWorldScale(new Vec());
   fallen.position.copy(feet);fallen.scale.copy(s);const e=new T.Euler().setFromQuaternion(q,"YXZ");fallen.rotation.set(0,e.y,0,"YXZ");
   fallen.userData.fit=m.userData.fit;fallen.userData.style=m.userData.style;scene.add(fallen);
-  const moving=host!==scene,seat=host?.worldToLocal(feet.clone());
+  const moving=host!==scene&&!host.userData.loose,seat=host?.worldToLocal(feet.clone());
   const wide=airFleet.some(b=>b.g===host)?[1.05,.8]:host===brig?[3,8]:liners.some(c=>c.g===host)?[1.95,6.8]:[1.5,3],
     round=flotilla.some(s=>s.g===host),inside_=()=>round?hypot(spot.x,spot.z/2.65)<1.8:abs(spot.x)<wide[0]&&abs(spot.z)<wide[1];
   const spot=new Vec(),deck=moving?p=>{spot.copy(p);host.worldToLocal(spot);
@@ -130,7 +131,7 @@ function crewFall(m,fallen){
     return ground(p.x,p.z);}:null,
     aboard=moving?p=>{spot.copy(p);host.worldToLocal(spot);return host.position.y>-1.6&&inside_()&&spot.y>seat.y-.5&&spot.y<seat.y+2.6;}:null,
     rail=p=>{spot.copy(p);host.worldToLocal(spot);return spot.y<seat.y+.55;};
-  const D=ragdoll.start(fallen,m.userData.lastBlow,{rig:r,floor:deck,aboard,rail:moving?rail:null,host:moving?host:null});
+  const D=ragdoll.start(fallen,m.userData.lastBlow,{rig:r,floor:deck,aboard,rail:moving?rail:null,host:moving?host:null,velocity:host.userData.loose?new Vec(host.userData.velocity[0]*.8,0,host.userData.velocity[1]*.8):undefined});
   if(D&&moving){D.ride=host.position.clone();}
   combat.disarm(r,m.userData.lastBlow?.dir);
 }

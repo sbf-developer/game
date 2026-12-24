@@ -28,19 +28,17 @@ const alps=(()=>{
   const sx=d=>231+4*sin(d*PI/64),sz=d=>-208-d;
   const track=d=>ground(sx(d),sz(d))+.23;
   const snow=(u,v)=>ground(u,v)>=30||snowfall.value>.64&&ground(u,v)>1.8;
+  // Cambered boards with shaped edges, turned-up tips and real bindings.
   function blades(board){
-    for(const s of [-1,1]){
-      const a=board?0:s*.18,w=board?.38:.115;
-      if(!board||s===1){
-        box(a,0,0,w,.065,1.67,board?iron:red);
-        for(const j of [-1,1]){
-          round(a,.055,j*.82,w*.5,.07,.155,board?gold:iron,8);
-          box(a,.065,j*.61,w,.018,.12,0xffdb82);
-        }
-      }
-      box(a,.066,board?s*.28:0,.14,.083,.24,iron);
+    const k=new craft.Kit(),L=board?1.56:1.74,tone=[0xc4472e,0x2a78a6,0x3a8a5c,0xd8a02c][floor(Math.random()*4)];
+    for(const s of board?[0]:[-1,1]){
+      const at=(u,v,h)=>{const q=2*v-1,tip=max(0,abs(q)-(board?.74:q>0?.80:.93))/(board?.26:q>0?.20:.07),w=(board?.128+.020*q*q:.034+.010*q*q)*Math.sqrt(max(0,1-tip**2.4)),lift=(board?.11:q>0?.15:.03)*tip*tip+(1-tip)*.010*(1-q*q);return [s*.145+(u-.5)*2*w,h+lift,(v-.5)*L];};
+      k.grid((u,v)=>at(u,v,.026),6,56,craft.PAINT,(u,v)=>v>.44&&v<.56?0x23262b:abs(v-.5+(board?.10*sin(u*6):0))<.13?0xf2ead2:sin(v*70)>.93?0xf2ead2:tone).grid((u,v)=>at(u,v,.010),6,56,craft.METAL,0x8d949a,{flip:true});
+      for(const e of [0,1])k.grid((u,v)=>at(e,v,.010+.016*u),1,56,craft.METAL,0xb9c0c6,{flip:e===0});
+      if(board)for(const z_ of [-.27,.27]){k.box(0,.045,z_,.20,.025,.13,craft.METAL,0x2b2f35);k.box(0,.10,z_-.055,.18,.12,.02,craft.PAINT,0x2b2f35);}
+      else{k.box(s*.145,.048,.10,.062,.034,.09,craft.METAL,0x30343a);k.box(s*.145,.058,-.17,.066,.055,.10,craft.METAL,0x30343a);}
     }
-    return mesh();
+    return k.mesh();
   }
   function car(train,reverse=false){
     const g=new T.Group(),tone=train?0x175956:red;
@@ -124,10 +122,9 @@ const alps=(()=>{
       const coat=mesh();coat.position.set(0,-.11,-.085);person.add(coat);
       // Poles stay in hand when the detailed figure replaces the simple jacket.
       if(!board){
-        for(const s of [-1,1])ring(s*.37,.05,-.54,.021,.84,.022,iron,6,1,0,.62);
-        const poles=mesh();poles.position.copy(coat.position);poles.userData.costume=false;person.add(poles);
+        person.userData.poles=[-1,1].map(s=>{const k=new craft.Kit();k.tube([[0,.10,0],[0,-1.02,0]],.0085,craft.METAL,0xaeb6bd,{n:8});k.tube([[0,.10,0],[0,-.06,0]],.017,craft.PAINT,0x22262b,{n:10});k.ringAt(0,-.94,0,.045,.006,craft.METAL,0x2b2f33,{seg:16});const m=k.mesh();m.userData.costume=false;m.userData.side=s;person.add(m);return m;});
       }
-      person.userData.pose="ski";
+      person.userData.pose="ski";person.userData.job="Skier";
       person.position.y=.12;person.rotation.y=board?1.39:0;
       g.add(person,blades(board));group.add(g);
       guests.push({g,person,board,i});
@@ -150,14 +147,24 @@ const alps=(()=>{
         c.train?-Math.atan2(sx(d+1)-sx(d-1),2):0,c.train?0:.026*sin(clock*1.8),"YXZ");
     }
     // Three staggered parties share two cabins, one uphill departure every 30 s.
-    for(const {g,person,i,board} of guests){
+    for(const guest of guests){
+      const {g,person,i,board}=guest;
+      if(person.userData.defeated){
+        // Boots leave the bindings; the skis run on down the hill alone.
+        guest.downAt??=t;const skis=g.children[1],age=t-guest.downAt;
+        if(age<.05){guest.loose={x:g.position.x,z:g.position.z,vx:guest.vx||0,vz:guest.vz||0};}
+        const l=guest.loose;if(l&&dt){const gx=ground(l.x+.5,l.z)-ground(l.x-.5,l.z),gz=ground(l.x,l.z+.5)-ground(l.x,l.z-.5);l.vx=(l.vx-gx*7*dt)*Math.exp(-dt*.35);l.vz=(l.vz-gz*7*dt)*Math.exp(-dt*.35);l.x+=l.vx*dt;l.z+=l.vz*dt;g.position.set(l.x,ground(l.x,l.z)+.04,l.z);if(hypot(l.vx,l.vz)>.3)g.rotation.set(Math.atan(gz)*.8,Math.atan2(l.vx,l.vz),0,"YXZ");skis.visible=age<40;}
+        if(age>95){Object.assign(person.userData,{defeated:false,health:undefined});guest.downAt=guest.loose=undefined;person.visible=true;}
+        continue;
+      }
       const team=floor(i/3),lane=i%3,cycle=clock+team*30;
       const phase=cycle%90,car=cars.find(c=>!c.train&&c.d>=0&&c.reverse===!!((floor(cycle/90)*3-team)&1));
       const seat=lane*.78-.78,start=199+lane*5;
       const end=201+lane*5,waiting=195+lane*.65;
-      let u,v,h,angle=0,tilt=0,turn=0;
+      let u,v,h,angle=0,tilt=0,turn=0,carve=0,tuck=.35;
       const seatAt=()=>car.g.localToWorld(new Vec(-.47,.28,seat));
       const seated=phase>=4&&phase<31;
+      const run=q=>{const f=min(1,max(0,(q-36)/(26+i*.32))),e=f<.12?f*f/.24:f-.06,k=e/.94,a=17*f+i*2,w=3.3+1.1*sin(f*9+i);return [mix(start,end,k)+w*sin(a)*sin(PI*f),mix(-335,-211,k)];};
       if(phase<4||phase<36&&phase>=31){
         const top=phase>=31,p=seatAt(),f=smooth(top?(phase-31)/5:1-phase/4);
         u=mix(p.x,top?start:waiting,f);v=mix(p.z,top?-335:-209-lane*.52,f);
@@ -165,19 +172,26 @@ const alps=(()=>{
       }else if(seated){
         const p=seatAt();u=p.x;v=p.z;h=p.y;angle=-PI/2;
       }else if(phase<62+i*.32){
-        const f=(phase-36)/(26+i*.32),a=15*f+i*2;
-        u=mix(start,end,f)+2.35*sin(a)*sin(PI*f);v=mix(-335,-211,f);
-        angle=PI+.26*cos(a);turn=.21*sin(a)*sin(PI*f);tilt=-.31*sin(PI*f);
-        h=ground(u,v)+.07;
-        if(abs(turn)>.15&&hypot(x-u,z-v)<29&&Math.random()<dt*12)strokeEffects.burst(u,h,v-.5,0xf6fdff,2,true);
+        // Edge to edge: the skis point where the skier travels and the body leans inside the arc.
+        const [a0,b0]=run(phase-.14),[a1,b1]=run(phase+.14),[a2,b2]=run(phase);
+        const swerve=!passageDeck&&hypot(x-a2,z-b2)<3.2&&abs(y-ground(a2,b2))<2?1:0;guest.dodge=mix(guest.dodge||0,swerve*(a2>=x?1.7:-1.7),1-Math.exp(-dt*3));
+        u=a2+guest.dodge;v=b2;h=ground(u,v)+.05;
+        const du=(a1-a0)/.28,dv=(b1-b0)/.28,sp=hypot(du,dv),[am,bm]=run(phase-.35),[an,bn]=run(phase+.35);
+        angle=Math.atan2(du,dv);const bend=Math.atan2(sin(Math.atan2(an-a2,bn-b2)-Math.atan2(a2-am,b2-bm)),cos(Math.atan2(an-a2,bn-b2)-Math.atan2(a2-am,b2-bm)))/.35;
+        carve=max(-1,min(1,bend*sp*.24));guest.carve=mix(guest.carve||0,carve,1-Math.exp(-dt*7));carve=guest.carve;turn=-carve*.52;guest.vx=du;guest.vz=dv;
+        const e=.7;tilt=Math.atan((ground(u-sin(angle)*e,v-cos(angle)*e)-ground(u+sin(angle)*e,v+cos(angle)*e))/(2*e));
+        tuck=.45+.35*abs(cos(phase*2.6+i))-.3*abs(carve);
+        if(abs(carve)>.25&&sp>3&&hypot(x-u,z-v)<34&&Math.random()<dt*26)impacts.puff(new Vec(u-Math.sign(carve)*cos(angle)*.3,h+.06,v+Math.sign(carve)*sin(angle)*.3),new Vec(-Math.sign(carve)*cos(angle)-.4*sin(angle),.75,Math.sign(carve)*sin(angle)-.4*cos(angle)),1,0xf4f9ff,.5+.5*abs(carve),1.7);
+        if(sp>4&&hypot(x-u,z-v)<16&&(guest.hiss||0)<t){guest.hiss=t+.35;foley.play("snow",{at:g.position,gain:.35+.4*abs(carve),rate:.8+.3*abs(carve)});}
       }else{
         const f=smooth(min(1,(phase-62-i*.32)/12));
-        u=mix(end,waiting,f);v=mix(-211,-209-lane*.52,f);h=ground(u,v)+.08;angle=PI/2;
+        u=mix(end,waiting,f);v=mix(-211,-209-lane*.52,f);h=ground(u,v)+.08;angle=PI/2;tuck=.15;
       }
       g.position.set(u,h,v);g.rotation.set(tilt,angle,turn,"YXZ");
-      person.rotation.x=seated?.12:board?.06:-tilt;person.rotation.y=board&&!seated?1.39:0;
-      person.position.y=.12+.018*abs(sin(clock*7))*abs(turn)*5;
+      person.rotation.x=0;person.rotation.y=(board&&!seated?1.39:0)+PI;
+      person.position.y=.10;person.userData.carve=carve;person.userData.tuck=seated?.9:tuck;person.userData.seated=seated;
       g.children[1].visible=!seated;
+      const rig=figures.live.get(person);if(person.userData.poles)for(const m of person.userData.poles){m.visible=!!rig;if(!rig)continue;const p=person.worldToLocal(rig.root.localToWorld(rig.at(figures.ix[m.userData.side<0?"handR":"handL"],new Vec())));m.position.copy(p);m.rotation.set(seated?0:-.75-.35*tuck,0,m.userData.side*.10);}
     }
   }
   function catchLift(oy){

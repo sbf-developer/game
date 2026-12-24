@@ -31,6 +31,7 @@ for (const [row, end, shore] of piers) {
   }
   scene.add(mesh());
   const vendor = villager(row === -18 ? 3 : 2);
+  vendor.userData.job = "Dock worker";
   vendor.material = characterMaterial(animatedMaterial("Resting"));
   vendor.position.set(end + 2, 0.64, row - 0.78);
   scene.add(vendor);
@@ -179,6 +180,7 @@ function aerostat(u, v, height, color) {
   const cloth = sewnEnvelope(color);
   g.add(cloth);
   const pilot = villager(2);
+  pilot.userData.job = "Pilot";
   pilot.material = characterMaterial(animatedMaterial("Resting"));
   pilot.position.set(-0.58, 0.18, 0);
   pilot.rotation.set(0, 1.6, 0, "YXZ");
@@ -228,7 +230,8 @@ function basketKey(k) {
     glide = falling = false;
     vy = travelX = travelZ = forwardPace = sidePace = 0;
     balloonRide = b;
-    b.wait = t + 4;
+    b.seat = { a: 0.45, c: 0.1, up: 0, v: 0 };
+    b.wait = max(b.wait, t + 4);
     return true;
   }
   const b = balloonRide,
@@ -242,6 +245,8 @@ function basketKey(k) {
     b.wait = 0;
     b.phase = hypot(p.x - b.u, p.z - b.v) < 2 ? 1 : 0;
   }
+  if (gearKey(k)) return true;
+  if (k === "Space" && !b.manual && !b.seat.up) b.seat.v = 5.9;
   if (k === "KeyX" || k === "KeyG") {
     balloonRide = null;
     b.manual = false;
@@ -259,10 +264,68 @@ function basketKey(k) {
 const basketSeat = new Vec();
 function seatPassenger(b) {
   if (b !== balloonRide) return;
-  const seat = b.g.localToWorld(basketSeat.set(0.51, 0.18, 0));
+  const s = (b.seat ??= { a: 0.45, c: 0.1, up: 0, v: 0 });
+  const seat = b.g.localToWorld(basketSeat.set(s.a, 0.18 + s.up, s.c));
   x = seat.x;
   y = seat.y;
   z = seat.z;
+}
+// Someone aboard walks the wicker floor, leans on the rim and may vault it.
+function walkBasket(dt) {
+  const b = balloonRide, s = (b.seat ??= { a: 0.45, c: 0.1, up: 0, v: 0 });
+  const f = b.manual ? 0 : +!!keys.KeyW - !!keys.KeyS, r = b.manual ? 0 : +!!keys.KeyD - !!keys.KeyA;
+  const pace = 2.1 / max(1, hypot(f, r));
+  forwardPace = f * pace;
+  sidePace = r * pace;
+  const a = s.a + (r * cos(yaw) - f * sin(yaw)) * pace * dt, c = s.c - (f * cos(yaw) + r * sin(yaw)) * pace * dt;
+  s.v -= 16 * dt;
+  s.up = max(0, s.up + s.v * dt);
+  if (!s.up) s.v = 0;
+  const free = s.up > 0.86, clear = (u, v) => hypot(u + 0.55, v) > 0.42 || b.pilot.visible === false;
+  if (free || abs(a) < 0.93) { if (clear(a, s.c)) s.a = a; }
+  if (free || abs(c) < 0.7) { if (clear(s.a, c)) s.c = c; }
+  if (abs(s.a) > 1.18 || abs(s.c) > 0.96) {
+    balloonRide = null;
+    b.wait = max(b.wait, t + 6);
+    seatFrom(b, s);
+    freeDrop(1.5, b.vy + s.v);
+    driftX = b.vx + (r * cos(yaw) - f * sin(yaw)) * 2.4;
+    driftZ = b.vz - (f * cos(yaw) + r * sin(yaw)) * 2.4;
+    return;
+  }
+  if (b.g.position.y < -0.85 && ground(x, z) < -1.2) {
+    balloonRide = null;
+    b.manual = false;
+    swim = true;
+    vy = waterSpeed = 0;
+    y = -1.05;
+    say("The basket is going under");
+    return;
+  }
+  seatPassenger(b);
+}
+function seatFrom(b, s) {
+  const p = b.g.localToWorld(basketSeat.set(s.a, 0.18 + s.up, s.c));
+  x = p.x;
+  y = p.y;
+  z = p.z;
+}
+// Dropping over the rim puts you inside, with no key to press.
+function catchBasket(oy) {
+  if (mounted || carried || heldProp || balloonRide || wyrm.riding) return false;
+  for (const b of airFleet) {
+    if (hypot(b.g.position.x - x, b.g.position.z - z) > 2) continue;
+    const q = relativePoint(b.g), above = q.y + (oy - y);
+    if (abs(q.x) > 0.98 || abs(q.z) > 0.76 || q.y > 0.3 || above < 0.12) continue;
+    glide = falling = false;
+    vy = travelX = travelZ = 0;
+    balloonRide = b;
+    b.seat = { a: max(-0.9, min(0.9, q.x)), c: max(-0.68, min(0.68, q.z)), up: 0, v: 0 };
+    b.wait = max(b.wait, t + 4);
+    if (!b.damage) say("Sky ferry · E takes the burner");
+    return true;
+  }
+  return false;
 }
 function fleetFrame(dt, local) {
   crewSail(dt);
@@ -354,20 +417,27 @@ function fleetFrame(dt, local) {
           c.objects.reduce((m, o) => (o.door ? max(m, roof(o, a, d)) : m), top),
         -Infinity,
       );
-    if (!lianzhou(u,v) && province(u,v)<=1 && base < p.y + 0.24 && ceiling(u, v) <= p.y) {
+    if ((b.manual || (!lianzhou(u,v) && province(u,v)<=1)) && base < p.y + 0.24 && ceiling(u, v) <= p.y) {
       p.x = u;
       p.z = v;
     }
     p.y = min(
       140,
       max(
-        0,
+        b.manual || b.soak > 0 ? -1.15 : 0,
         ceiling(p.x, p.z),
         wharf(p.x, p.z),
         ground(p.x, p.z),
-        p.y + dt * b.vy,
+        p.y + dt * (b.vy - 0.7 * (b.soak || 0)),
       ),
     );
+    // Dunk the basket and it takes on water; long enough and the burner drowns.
+    const deepBelow = ground(p.x, p.z) < -0.6;
+    if (deepBelow && p.y < 0.05 && !b.wetted) { b.wetted = true; if (b.vy < -0.6 || b.manual) impacts.splash(p.clone().setY(0), 2.4); }
+    if (p.y > 0.3) b.wetted = false;
+    b.soak = max(0, (b.soak || 0) + (deepBelow && p.y < -0.18 ? dt : -dt * (p.y > 0.4 ? 0.7 : 0.25)));
+    if (b.soak && p.y > 0.3 && Math.random() < dt * 14) impacts.chip(new Vec(p.x + Math.random() * 2 - 1, p.y - 0.05, p.z + Math.random() * 1.6 - 0.8), new Vec(0, -1, 0), 1, 0xe6f8ff, { water: true, speed: 0.4, size: 0.02, life: 1.4 });
+    if (b.soak > 5 && !b.damage) { say("The burner is drowned"); foley.play("hiss", { at: p, gain: 1 }); b.manual = false; b.damage = 0.95; b.vy = 0; b.drowned = true; }
     seatPassenger(b);
   }
 }

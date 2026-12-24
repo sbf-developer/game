@@ -1123,6 +1123,66 @@ function takeSkiff(boat) {
   swim = false;
   pitch = -0.29;
 }
+// Standing in a small boat. The oars are a choice, not a condition of being there.
+let skiffRide = null;
+function standInSkiff(boat, a = 0, b = 0.55) {
+  skiffRide = { g: boat, a, b, up: 0, v: 0 };
+  sailing = swim = falling = glide = false;
+  commanded = null;
+  vy = travelX = travelZ = waterSpeed = 0;
+  placeInSkiff();
+}
+const skiffSpot = new T.Vector3();
+function placeInSkiff() {
+  const s = skiffRide, p = s.g.localToWorld(skiffSpot.set(s.a, 0.42 + s.up, s.b));
+  x = p.x;
+  y = p.y;
+  z = p.z;
+}
+function walkSkiff(dt) {
+  const s = skiffRide, g = s.g;
+  if (!g.visible || g.position.y < -1.2) {
+    skiffRide = null;
+    swim = true;
+    y = -1.05;
+    return;
+  }
+  const turned = g.rotation.y - (s.r ?? g.rotation.y);
+  s.r = g.rotation.y;
+  if (abs(turned) < 0.3) yaw += turned;
+  const f = +!!keys.KeyW - !!keys.KeyS, r = +!!keys.KeyD - !!keys.KeyA, pace = 1.9 / max(1, hypot(f, r)), h = yaw - g.rotation.y;
+  forwardPace = f * pace;
+  sidePace = r * pace;
+  const a = s.a + (r * cos(h) - f * sin(h)) * pace * dt, b = s.b - (f * cos(h) + r * sin(h)) * pace * dt;
+  s.v -= 16 * dt;
+  s.up = max(0, s.up + s.v * dt);
+  if (!s.up) s.v = 0;
+  const mast = hypot(a, b + 0.62) < 0.24, rim = hypot(a / 0.72, b / 1.95);
+  if (!mast && (rim < 1 || s.up > 0.3)) { s.a = a; s.b = b; }
+  placeInSkiff();
+  if (hypot(s.a / 0.95, s.b / 2.25) > 1) {
+    const out = skiffRide;
+    skiffRide = null;
+    vy = max(1.5, out.v);
+    travelX = -sin(yaw) * f * 3 + cos(yaw) * r * 3;
+    travelZ = -cos(yaw) * f * 3 - sin(yaw) * r * 3;
+    if (ground(x, z) < -1) freeDrop(1.5, vy);
+  }
+}
+function skiffKey(k) {
+  if (!skiffRide) return false;
+  if (gearKey(k)) return true;
+  if (k === "Space") { if (!skiffRide.up) skiffRide.v = 5.4; return true; }
+  if (k === "KeyE") {
+    const g = skiffRide.g;
+    skiffRide = null;
+    takeSkiff(g);
+    say("Oars out · E stand up again");
+    return true;
+  }
+  if (k === "KeyB") { skiffRide.a = 1.6; skiffRide.up = 0.4; return true; }
+  return !["KeyV", "Escape", "KeyJ", "KeyX"].includes(k);
+}
 function sail(dt) {
   let turn = dt * 1.55 * (+!!keys.KeyA - !!keys.KeyD);
   boatHeading += turn;

@@ -21,15 +21,23 @@ const combat = (() => {
   }
   let camWas = null, guardKick = 0;
   function perish(dir, cause) { down_ = t + 3.4; focusView(false); resetGesture(); if (mounted) dismount(); climb = null; glide = falling = swim = false; keys = {}; camWas = [third, zoom]; third = true; zoom = max(zoom, 2.6); hero.visible = true; if (figures.traveller.rig) { fallBody = hero; hero.position.set(x, y, z); hero.rotation.set(0, yaw, 0, "YXZ"); hero.updateMatrixWorld(true); const D = ragdoll.start(hero, { dir: dir.lengthSq() ? dir : V(sin(yaw), 0, cos(yaw)), push: cause === "fall" ? 1 : 3.4, part: "chest" }, { rig: figures.traveller.rig, velocity: V(travelX * .6, cause === "fall" ? -3 : 0, travelZ * .6) }); if (D) hero.userData.limp = D; } foley.play("bodyFall", { gain: .8, delay: .5 }); }
-  function rescued() { down_ = 0; sanctuary = t + 18; energy = 48; safeAfter = t + 4; if (hero.userData.limp) { ragdoll.dolls.delete(hero); if (figures.traveller.rig) figures.traveller.rig.limp = null; figures.traveller.rig.fresh = true; hero.userData.limp = null; } if (camWas) [third, zoom] = camWas; falling = swim = false; vy = 0; travelX = travelZ = 0; x = -12; z = 10; y = ground(x, z); say("Rescued at the meadow"); }
+  function rescued() { if (passageDeck) { passageDeck.c.manual = false; if (passageDeck.c.mode === "Piloting") passageDeck.c.mode = "Returning"; passageDeck = null; bridge.release(); } if (railway.aboard) railway.release(); if (balloonRide) { balloonRide.manual = false; balloonRide = null; } sailing = false; skiffRide = null; helm.active = false; mounted = climb = null; down_ = 0; sanctuary = t + 18; energy = 48; safeAfter = t + 4; if (hero.userData.limp) { ragdoll.dolls.delete(hero); if (figures.traveller.rig) figures.traveller.rig.limp = null; figures.traveller.rig.fresh = true; hero.userData.limp = null; } if (camWas) [third, zoom] = camWas; falling = swim = false; vy = 0; travelX = travelZ = 0; x = -12; z = 10; y = ground(x, z); say("Rescued at the meadow"); }
   // Raised guard with a blade or haft: hold the right button.
   let raised = false; const guarding = () => raised && (tool === 3 || tool === 4) && readyPose() && !gesture.pending; function guard(on) { raised = on; }
   // A drop only hurts if nothing slowed it.
   function landed(speed) { if (speed < 11 || t < sanctuary) return; const n = (speed - 11) ** 1.55 * 1.9; impacts.puff(V(x, y + .1, z), V(0, 1, 0), 6, 0xa89a80, .7, 1); foley.play("bodyFall", { gain: 1 }); hurt(n, null, "fall"); landingDip = .32; }
   // ---- People ----
+  // Crews fight on the deck they stand on: think in the world, move with the vessel.
+  function fits(host, u, h, v) {
+    if (host.userData.fits) return host.userData.fits(u, v); const c = liners.find(c => c.g === host); if (c) return !cabinWall(u, 0, v); if (airFleet.some(b => b.g === host)) return false;
+    if (host === brig) return abs(u) < 1.9 && abs(v) < 6 && !(abs(u) < .4 && [-3.83, 1.27].some(m => abs(v - m) < .45)); if (flotilla.some(s => s.g === host)) return hypot(u, v / 2.65) < 1.45 && hypot(u, v) > .4; return abs(u) < .4 && abs(v) < .9; }
+  function crew(o, dt) {
+    const b = o.body, host = b.parent; if (!host || !dt) return; const p = b.getWorldPosition(V()), turn_ = host === scene ? 0 : host.rotation.y; o.x = p.x; o.y = p.y; o.z = p.z; o.hp ??= b.userData.health ?? 4; o.crew = host === scene ? null : (u, v) => { const q = host.worldToLocal(V(u, o.y, v)); return fits(host, q.x, q.y, q.z); };
+    const meek = ["Traveller", "Medic", "Steward", "Bartender"].includes(o.role) && hash(b.id, 23) < .75, f = of(o); if (meek && f.state !== "flee" && f.state !== "stagger") { f.met = true; go_(f, "flee"); foley.play("scream", { at: o, gain: .5, rate: 1.1 }); }
+    b.rotation.y += turn_; const y0 = b.position.y; person(o, dt); b.userData.fighting = t + .4; if (host !== scene) { const q = host.worldToLocal(V(o.x, o.y, o.z)); b.position.set(q.x, y0, q.z); b.rotation.y -= turn_; } }
   const from = V(), to = V();
   const sees = o => { from.set(o.x, o.y + 1.5, o.z); to.set(x, y + 1.3, z).sub(from); const l = to.length(), h = impacts.trace(from, to, l - .4, { lifeless: true, after: .7 }); return !h || ["leaf", "water"].includes(h.kind); };
-  function move(o, a, speed, dt) { for (const off of [0, .6, -.6, 1.2, -1.2]) { const u = o.x + sin(a + off) * speed * dt, v = o.z + cos(a + off) * speed * dt; if (ground(u, v) < .04 || obstructed(u, v, o.y + .6) || !o.home?.hall && abs(ground(u, v) - o.y) > .5) continue; o.x = u; o.z = v; o.y = o.home?.hall && inHall(o.home, u, v) ? o.home.deck : ground(u, v); return true; } return false; }
+  function move(o, a, speed, dt) { for (const off of [0, .6, -.6, 1.2, -1.2]) { const u = o.x + sin(a + off) * speed * dt, v = o.z + cos(a + off) * speed * dt; if (o.crew) { if (!o.crew(u, v)) continue; o.x = u; o.z = v; return true; } if (ground(u, v) < .04 || obstructed(u, v, o.y + .6) || !o.home?.hall && abs(ground(u, v) - o.y) > .5) continue; o.x = u; o.z = v; o.y = o.home?.hall && inHall(o.home, u, v) ? o.home.deck : ground(u, v); return true; } return false; }
   function person(o, dt) {
     const f = of(o), k = f.kit, d = hypot(x - o.x, z - o.z), high = abs(y - o.y), a = Math.atan2(x - o.x, z - o.z), age = t - f.at; foes.add(o.body); o.body.material = regionalCloth(o.region ?? 0, o.body.material); o.body.rotation.x = 0;
     if (f.state === "ready" || !f.met) { f.met = true; go_(f, "draw"); if (f.id !== "fist") foley.play(k.gun ? "shoulder" : "drawBlade", { at: o, gain: .6 }); }
@@ -121,5 +129,5 @@ const combat = (() => {
   }
   // Runs after actors have been placed, so twitches never feed back.
   function after() { for (const b of foes) { const f = fights.get(b); if (f?.apply) { b.rotation.x = f.pitch; f.apply = false; } } for (const [b, j] of jolts) { const u = (t - j.at) / .42; if (u >= 1 || j.o.down) { jolts.delete(b); if (!figures.bodies.has(b)) b.rotation.z = 0; continue; } if (!figures.bodies.has(b)) { const k = sin(PI * u) * j.k * (1 - u * .4); b.rotation.z = -j.side * .20 * k; b.position.y -= .07 * k; } } }
-  return { person, beast, of, stance, hands, struck, fall, disarm, hurt, landed, frame, after, guard, kits, trades, kitFor, fights, foes, dropped, get guarding() { return guarding(); }, get kick() { return guardKick; }, get fallen() { return !!down_; } };
+  return { crew, person, beast, of, stance, hands, struck, fall, disarm, hurt, landed, frame, after, guard, kits, trades, kitFor, fights, foes, dropped, get guarding() { return guarding(); }, get kick() { return guardKick; }, get fallen() { return !!down_; } };
 })();

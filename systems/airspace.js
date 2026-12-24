@@ -15,7 +15,7 @@ const airspace = (() => {
     const p = b.g.position, low = p.y - max(0, ground(p.x, p.z)) < .4, moving = hypot(b.vx, b.vz) > .15;
     if (!b.damage && moving && !low) { const q = plan(p.x, p.z, p.y, b.vx, b.vz, 4.2, 4.5, 46); if (b.phase !== 0 && q.need > (b.cruise || 0) - 6) b.cruise = q.need + 9; if (q.climb > 0) { b.vy = max(b.vy, min(5.2, q.climb * 1.25)); b.burning = t + .3; } if (q.slow < 1) { b.vx *= Math.exp(-dt * 3 * (1 - q.slow)); b.vz *= Math.exp(-dt * 3 * (1 - q.slow)); } }
     const wet_ = ground(p.x, p.z) < 0; if (part(b.g, b.damage && b.repair ? basket : basket.concat(silk))) { b.vy = max(0, b.vy); const e = 1.2, gx = ground(p.x + e, p.z) - ground(p.x - e, p.z), gz = ground(p.x, p.z + e) - ground(p.x, p.z - e), s = hypot(gx, gz); if (s > .6 && !b.repair) { const k = (b.vx * gx + b.vz * gz) / (s * s); if (k > 0) { b.vx -= gx * k; b.vz -= gz * k; } } }
-    if (wet_ && p.y < .02) p.y = .02 + .03 * sin(t * 1.7);
+    if (wet_ && p.y < .02 && !b.damage && !b.manual && !(b.soak > 0)) p.y = .02 + .03 * sin(t * 1.7);
     // A grounded basket leans with the slope beneath it.
     if (p.y - max(0, ground(p.x, p.z)) < .3 && !wet_) { const gx = (ground(p.x + 1.1, p.z) - ground(p.x - 1.1, p.z)) / 2.2, gz = (ground(p.x, p.z + .9) - ground(p.x, p.z - .9)) / 1.8, k = 1 - Math.exp(-dt * 4); b.g.rotation.z = mix(b.g.rotation.z, max(-.45, min(.45, Math.atan(gx) * .8)), k); b.g.rotation.x = mix(b.g.rotation.x, max(-.45, min(.45, -Math.atan(gz) * .8)), k); }
   } }

@@ -88,6 +88,7 @@
   } finally { inside=null; }
   x=vessel.position.x;z=vessel.position.z;y=.43;falling=true;vy=-2;
   flyStep(.01,neighbourhood);
-  check(sailing && commanded===vessel,"land on skiff");
+  check(skiffRide?.g===vessel && !sailing,"land on skiff");
+  skiffKey("KeyE");check(sailing && commanded===vessel && !skiffRide,"take the oars");
   return "PASS";
 };

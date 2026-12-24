@@ -324,7 +324,10 @@ const figures = (() => {
   // ---- Villagers ----
   const bodies = new Set(), owners = new WeakMap(), pool = {}, live = new Map();
   const wardrobe = ["captain", "maid", "smith", "lady", "captain"];
-  function choose(body) {
+  // Crews and heavy trades are men; the look and the voice follow the job.
+  const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Guard: "captain", Helmsman: "smith", Skier: "" };
+  function choose(body) { const job = owners.get(body)?.role || body.userData.job, trade = job === "Skier" ? (body.id % 2 ? "captain" : "smith") : trades[job], look = dressed(body); if (!trade || /^(knight|monk|hanM|duneM)$/.test(look)) return look; body.userData.feminine = false; return look === "duneF" ? "duneM" : look === "hanF" ? "hanM" : trade; }
+  function dressed(body) {
     const role = owners.get(body)?.role || body.userData.job, o = owners.get(body), s = body.userData.style;
     if (o?.lotus) return s % 2 ? "hanF" : "hanM";
     // Dress and looks follow birthplace. Loyalty can change with the map, home cannot.
@@ -448,7 +451,10 @@ const figures = (() => {
       r.blend([["idle", clock / clips.idle.dur, still * (1 - talk) * (1 - work) * (1 - fright) + .001], ["talk", clock / clips.talk.dur, still * talk], ["work", clock / clips.work.dur, still * work * (1 - talk)], ["scared", clock / clips.scared.dur, still * fright], [gait, r.walk, go * (1 - run)], ["jog", r.walk, go * run]]);
     }
     r.upright((1 - work) * (1 - go));
-    if (body.userData.pose === "ski") { r.hips.y -= .07; for (const n of ["L", "R"]) { r.turn("thigh" + n, -.62, 0, 0); r.turn("shin" + n, .95, 0, 0); r.turn("foot" + n, -.33, 0, 0); r.turn("arm" + n, -.55, 0, n === "L" ? .25 : -.25); r.turn("fore" + n, -.7, 0, 0); } r.turn("spine", .3, 0, 0); r.turn("neck", -.25, 0, 0); }
+    if (body.userData.pose === "ski") { // weight over the outside ski, hands forward, shoulders square to the hill
+      const k = body.userData.carve || 0, u = body.userData.tuck ?? .5, sit = body.userData.seated; for (const q of r.goal) q.identity(); r.hips.set(0, sit ? -.36 : -.06 - .10 * u, 0);
+      for (const [n, s] of [["L", 1], ["R", -1]]) { const load = s * k, flex = sit ? 1.45 : .45 + .55 * u - .28 * load; r.turn("thigh" + n, -flex, 0, sit ? 0 : s * -.02); r.turn("shin" + n, sit ? 1.4 : flex * 1.55, 0, 0); r.turn("foot" + n, sit ? 0 : -flex * .52, 0, 0); r.turn("arm" + n, sit ? -.5 : -.85 - .2 * u + .25 * load, 0, s * (.32 + .1 * u)); r.turn("fore" + n, -.75 - .25 * u, 0, 0); r.curl(n, hold, .1); }
+      r.turn("spine", sit ? .05 : .34 + .30 * u, 0, -k * .16); r.turn("chest", .10, -k * .28, 0); r.turn("neck", sit ? 0 : -.30 - .22 * u, 0, k * .14); r.globals(); }
     if (busy) { r.turn("spine", .28, 0, 0); r.turn("chest", .22, 0, 0); }
     // Attention: turn neck, head and eyes toward whoever is close.
     let lx = 0, ly = 0;

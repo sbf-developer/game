@@ -49,6 +49,7 @@ const company=(()=>{
     for(const n of patrol)add(n.actor,"Guard",n.actor.userData.realm);
     for(const n of visitors)if(n.ready&&!n.crashing)add(n.group.children[0],"Traveller",n);
     add(coach.driver,"Coach driver",coach);
+    if(hypot(x-205,z+270)<130)for(const q of alps.guests)if(q.g.parent?.visible)add(q.person,"Skier",q);
     for(const body of railway.people)add(body,body.userData.job,body.parent);
   }
   function nearest(){
@@ -71,6 +72,7 @@ const company=(()=>{
       Bartender:["Tea or coffee? Two crowns either way.","We serve until the last stop."],
       Marine:["Our orders come from "+states[o.region].name+".","We keep watch even in peacetime."],
       Guard:["Stay on the road after dark.","Keep the peace and we’ll get along."],
+      Skier:["Fresh snow all the way down!","Keep your weight forward and look where you turn.","Last one to the lift buys the soup."],
       Sailor:["The tide will turn soon.","Welcome aboard. Watch your footing."]
     })[o.role]||["I’m due home before evening.","Have you read the latest Chronicle?","I hope the roads stay open."]);
     return true;
@@ -82,7 +84,9 @@ const company=(()=>{
   function provoke(body){
     const o=profiles.get(body);if(!o)return;
     anger(o);alarm(o,null);
-    for(const n of cast)if(n.group===o.group&&n.d<14)anger(n);
+    // Word spreads along the deck: the nearest turn first, the rest a moment later.
+    for(const n of cast)if(n!==o&&n.group===o.group&&n.d<26){anger(n);const f=n.next;n.next=f+n.d*.12;}
+    foley.play("grunt",{at:o,gain:.8});
     if(o.staff&&o.group.manual){o.group.manual=false;o.group.mode="Returning";}
     say(o.role+" calls for help");
   }
@@ -112,7 +116,7 @@ const company=(()=>{
   }
   function hurt(){
     if(t<sanctuary)return;
-    if(figures.loaded&&!inside&&!passageDeck&&!railway.aboard&&!balloonRide)return combat.hurt(10,null,"blow");
+    if(figures.loaded&&!inside)return combat.hurt(10,null,"blow");
     energy=max(0,energy-10);safeAfter=t+7;
     say("Counterattack · "+Math.ceil(energy)+" HP");
     if(!energy){
@@ -134,6 +138,7 @@ const company=(()=>{
       return;
     }
     refresh();
+    const dt=min(.05,max(0,t-(frame.at??t)));frame.at=t;
     for(const n of cast)if(!angry.has(n)&&n.d<2.6&&!n.staff&&!n.body.userData.job){
       const p=n.body.parent.worldToLocal(new Vec(x,y,z)),b=n.body;
       const delta=Math.atan2(b.position.x-p.x,b.position.z-p.z)-b.rotation.y;
@@ -141,6 +146,7 @@ const company=(()=>{
     }
     for(const o of angry){
       if(o.hostile<t||!cast.includes(o)){o.body.rotation.x=0;angry.delete(o);continue;}
+      if(figures.loaded){if(dt&&!(o.body.userData.limp))combat.crew(o,dt);continue;}
       const p=o.body.parent.worldToLocal(new Vec(x,y,z));
       o.body.rotation.y=Math.atan2(o.body.position.x-p.x,o.body.position.z-p.z);
       o.body.rotation.x=o.body.userData.stunned>t?.29:0;

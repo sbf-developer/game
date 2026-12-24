@@ -20,7 +20,7 @@
  alps.key("Space");touchdown(1.78);
  onBrig(1.5,-1.76,1.78);check(battery.action(true)&&battery.balls.length===1,"fire gun");
  battery.action(true);check(battery.balls.length===1,"cooldown");
- for(let i=0;i<120;i++)battery.frame(.02);
+ for(let i=0;i<400&&battery.balls.length;i++){t+=.02;gunnery.frame(.02);battery.frame(.02);}
  check(!battery.balls.length,"water impact");
  onBrig(0,.27,6.17);
  check(battery.cloth(x,y,z-.43),"sail");

@@ -240,6 +240,7 @@ function makeLiner(air,origin,title) {
   for(const [role,u,v,style] of [["Captain",-1.19,-4.32,1],["Navigator",1.24,-3.39,3],
     [air?"Steward":"Medic",-1.04,.94,2],["Engineer",1.02,4.76,4]]) {
     const body=villager(style);
+    body.userData.job=role;
     body.material=restingCloth(air?0:2);
     body.position.set(u,.035,v);
     body.rotation.set(0,u>0?PI/2:-PI/2,0,"YXZ");
@@ -325,7 +326,7 @@ function leaveLiner(jump=false) {
   }
   if (jump) { if(!top) yaw=c.g.rotation.y+PI; launch(); return; }
   if (c.air) {
-    if(top) placePassenger(c,5.2,9,0);
+    if(top){const q=relativePoint(c.g),l=hypot(q.x,q.z)||1;placePassenger(c,q.x+q.x/l*.5,q.y+.15,q.z+(abs(q.z)>14?Math.sign(q.z)*.5:0));}
     freeDrop(0,top?2:0);
   }
   else {
@@ -425,10 +426,12 @@ function linerKey(k) {
     return false;
   }
   const {c,top,b}=d;
+  if(!c.manual&&gearKey(k))return true;
   if(k==="KeyV") {cycleView();return true;}
   if(k==="Escape") {pause();return true;}
   if(k==="KeyJ") {toggleJournal();return true;}
   if(k==="KeyX" || (k==="KeyG" && c.air)) leaveLiner(k==="KeyG");
+  else if(k==="KeyF") bridge.lights(c);
   else if(k==="KeyE") {
     if(top) embark(c);
     else if(c.manual || b < -2.69) {
@@ -436,9 +439,10 @@ function linerKey(k) {
       c.manual=!c.manual;
       if(c.manual) {
         d.a=0; d.b=-4.89; d.jump=vy=0;
-        yaw=c.g.rotation.y; pitch=-.09;
-        c.mode="Piloting";
+        yaw=c.g.rotation.y; pitch=0;
+        c.mode="Piloting";bridge.take(c);
       } else {
+        bridge.release();
         const wake=c.trail||[];
         voyagePlan(c);
         if(!c.air)c.trail=wake;
@@ -470,9 +474,14 @@ function walkLiner(dt) {
   if(top || !blocked(u,d.b)) d.a=u;
   if(top || !blocked(d.a,v)) d.b=v;
   if(disasters.stepOut(d))return;
-  const floorY=top?envelopeHeight(d.a,d.b):.035;
-  if(top && (floorY<9.5 || c.damage>=3 && c.mode==="Repairs")) {
-    leaveLiner();return;
+  let floorY=top?envelopeHeight(d.a,d.b):.035;
+  if(top) {
+    // Walk as far as boots will hold. Past that the silk is a slide, then a drop.
+    const e=.15,h0=d.wasFloor??floorY,ga=(envelopeHeight(d.a+e,d.b)-envelopeHeight(d.a-e,d.b))/(2*e),gb=(envelopeHeight(d.a,d.b+e)-envelopeHeight(d.a,d.b-e))/(2*e),steep=hypot(ga,gb);
+    if(d.jump>0&&Number.isFinite(floorY))d.jump+=h0-floorY;
+    d.wasFloor=floorY;
+    if(!Number.isFinite(floorY)||!Number.isFinite(steep)||steep>2.3||d.jump>2.6||c.damage>=3&&c.mode==="Repairs"){d.wasFloor=undefined;const up=vy;leaveLiner();vy=max(vy,min(5,up));return;}
+    if(steep>.95&&d.jump<=0){const k=min(5,(steep-.95)*5)*dt;d.a-=ga/steep*k;d.b-=gb/steep*k;if(Math.random()<dt*4)foley.play("cloth",{gain:.4});}
   }
   vy-=dt*16;
   d.jump=max(0,d.jump+dt*vy);
@@ -518,7 +527,7 @@ function linerHint() {
   const height=c.g.position.y;
   north.textContent=c.name+" · "+area+" · "+c.mode+" · "+(c.air?roundMetres(height-ground(x,z))+" above ground":roundMetres(-height)+" depth");
   hint.textContent=top?"E Enter · G Glide · X Jump":
-    c.manual?"W/S Thrust · A/D Steer · Space Rise · C Descend · E Release · L Return":
+    c.manual?"Look to steer · W/S Engines · "+(c.air?"Space/C Up, down":"Look up or down to climb and dive")+" · F Lights · V View · E Release":
     (b< -2.69?"E Take helm":staffNear()?"E Speak · "+staffNear().role:b>5.2?(c.air?"Walk out through the stern door":"E Exit · Walk forward to bridge"):"Walk forward to bridge")+
     " · X Exit · L Return"+(c.air?" · G Glide":"");
 }
@@ -649,10 +658,14 @@ function serviceRoute(c,dt) {
     const throttle=+!!keys.KeyW-!!keys.KeyS;
     const climb=+!!keys.Space-!!keys.KeyC;
     c.speed=mix(c.speed,throttle*(air?11:6),1-Math.exp(-dt*.91));
-    turn=(+!!keys.KeyA-!!keys.KeyD)*(air?.46:.59);
+    // The ship follows your view. A and D swing the view, W and S set the engines.
+    yaw+=(+!!keys.KeyA-!!keys.KeyD)*(air?.62:.8)*dt;
+    const off=Math.atan2(sin(yaw-r),cos(yaw-r)),way=min(1,abs(c.speed)/(air?5:2.6));
+    turn=max(-1,min(1,off*1.7))*(air?.46:.62)*(.22+.78*way)*(c.speed<-.4?-.6:1);
+    const nose=bridge.freeLook?0:max(-.62,min(.62,abs(pitch)<.06?0:pitch));
     vx=-sin(r)*c.speed; vz=-cos(r)*c.speed;
     c.trim=mix(c.trim,climb,1-Math.exp(-dt*(air?1.7:1.04)));
-    lift=c.trim*(air?5:2.4);
+    lift=c.trim*(air?5:3)+sin(nose)*c.speed*(air?.55:1.15);
   } else {
     c.trim=0;
     let heading=startR;
@@ -699,8 +712,9 @@ function serviceRoute(c,dt) {
     else if(returning&&linerClearance(c,u,v,PI/2)<-1.14){rotation=PI/2;bottom=linerClearance(c,u,v,rotation);}
   }
   if((!air && (bottom> -0.91 || bottom>p.y+.06 && c.manual)) ||
-    (air && (lianzhou(u,v) || province(u,v)>1 || c.manual && bottom>p.y+.1))) {
-    c.speed=0;
+    (air && (!c.manual && (lianzhou(u,v) || province(u,v)>1) || c.manual && bottom>p.y+.1))) {
+    if(c.manual&&abs(c.speed)>.8)bridge.bump(c,abs(c.speed),null);
+    c.speed*=c.manual?-.22:0;
     bottom=linerClearance(c,p.x,p.z,r);
     if(!air&&!c.manual){
       lift=1.6;
@@ -712,7 +726,7 @@ function serviceRoute(c,dt) {
     }
   } else {
     p.x=u;p.z=v;g.rotation.y=rotation;
-    if(passageDeck?.c===c)yaw+=rotation-r;
+    if(passageDeck?.c===c&&!c.manual)yaw+=rotation-r;
   }
   c.lift=mix(c.lift,lift,1-Math.exp(-dt*(air?1.25:1.8)));
   if(!air && c.manual && keys.KeyC && p.y<bottom+.1 && t>(c.shallow||0)) {
@@ -735,8 +749,8 @@ function serviceRoute(c,dt) {
   }
   if(c.mode==="Moored") {p.x=c.home.x;p.z=c.home.z;}
   const roll=c.damage?.065*sin(t*2.7)*c.damage:0;
-  g.rotation.z=mix(g.rotation.z,c.turn*.095+roll,1-Math.exp(-dt*2));
-  g.rotation.x=mix(g.rotation.x,c.lift*.015,1-Math.exp(-dt*2));
+  g.rotation.z=mix(g.rotation.z,c.turn*(c.manual&&!air?.24:.095)+roll,1-Math.exp(-dt*2));
+  g.rotation.x=mix(g.rotation.x,c.manual&&!air?max(-.4,min(.4,Math.atan2(c.lift,max(2,abs(c.speed)))*.75)):c.lift*.015,1-Math.exp(-dt*2));
   c.wheel.rotation.y=c.turn*2.8;
   c.phase=(c.phase||0)+dt*(2+abs(c.speed)+abs(c.lift));
   c.pistons.forEach((m,i)=>m.position.y=1.56+.245*sin(c.phase+i*PI*.5));
@@ -745,6 +759,7 @@ function serviceRoute(c,dt) {
   c.lamp.color.set(c.damage?0xff5322:0xffda99);
   c.staff.forEach((o,i)=>{
     const man=o.body;
+    if(man.userData.fighting>t||man.userData.defeated)return;
     const duty=i===0&&!c.manual;
     const goal=duty?-.68:o.x;
     const landing=["Landing","Docking","Emergency","Repairs"].includes(c.mode);
@@ -848,7 +863,7 @@ function landSkiff(oy) {
     const q=relativePoint(g);
     if(hypot(q.x,q.z/2.1)>.91 || q.y>.47 || q.y<.03)return false;
     touchdown(y);
-    takeSkiff(g);
+    standInSkiff(g, max(-0.6, min(0.6, q.x)), max(-1.5, min(1.5, q.z)));
     return true;
   }
   if(lands(vessel))return true;

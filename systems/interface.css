@@ -370,3 +370,5 @@ body[data-sight="scope"] #hud:after {
 #satchel .slots button {display:grid;justify-items:center;align-content:space-between;gap:8px;min-height:120px}
 #satchel .slots kbd {justify-self:start;color:#ffda90;font:bold 16px Georgia}
 #satchel .slots svg {width:44px;height:44px}
+
+body.porthole #stratosphere{opacity:1!important;background:radial-gradient(ellipse 62vw 66vh at 50% 46%,transparent 78%,#0c1a1dcc 86%,#b98f4a 87%,#7c5c2a 90%,#13282dfa 91.5%)}

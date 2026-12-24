@@ -193,6 +193,7 @@ function buildBrig() {
   brig.add(helm.wheel);
   for (let i = 0; i < 2; i++) {
     const sailor = villager(i + 1);
+    sailor.userData.job = "Sailor";
     sailor.material = characterMaterial(animatedMaterial("Resting"));
     sailor.position.set(i ? 1.86 : -1.73, 1.78, i ? -2.68 : 0.88);
     sailor.userData.allegiance = brig.userData.allegiance;
@@ -360,6 +361,7 @@ function makeCoach() {
   }
   cart.add(mesh());
   const driver = villager(3);
+  driver.userData.job = "Driver";
   driver.material = characterMaterial(animatedMaterial("Resting"));
   driver.position.set(0, 0.71, 0.55);
   driver.rotation.y = 0;

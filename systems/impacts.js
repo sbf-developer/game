@@ -157,7 +157,7 @@ const impacts = (() => {
     else { respond(h, w, dir); force(h, w, dir); if (h.kind === "glass") { const c = liners.find(c => { let q = h.object; while (q) { if (q === c.g) return true; q = q.parent; } }); if (c && !c.air && c.g.position.y < -.4) disasters.holeWindow(c, p, dir); } else disasters.breach(h, w, dir); if (h.owner?.h && h.kind === "wood") { rustle(h.owner, .5); if (!w.sticks) sceneryDent(h.owner); } if (w.sticks && ["wood", "earth", "sand", "snow", "leaf"].includes(h.kind) && b.shaft) { b.m.position.copy(p); if (h.object && !h.chunk && h.object !== scene) { armory.lodge(b.m, dir); h.object.attach(b.m); } else armory.lodge(b.m, dir); keep = true; } }
     if (!keep) remove_(b);
   }
-  const remove_ = b => { scene.remove(b.m); b.m.geometry?.dispose?.(); if (!b.shaft) b.m.material.dispose(); };
+  const remove_ = b => { scene.remove(b.m); b.m.geometry?.dispose?.(); if (!b.shaft) b.m.material?.dispose?.(); };
   function sceneryDent(o) { o.shots = (o.shots || 0) + 1; if (o.shots >= 14 && !o.gone) { o.cuts = 3; fell(o); } }
   function rustle(o, k = 1) { const tint = { "Silver fir": 0x3f6b45, "Amber maple": 0xd98a34, Rosewood: 0xd66a7a }[o.name] || 0x6fa03c; flutter(V(o.x, o.y + (o.h || 4) * .72, o.z), floor(8 + 14 * k), tint, max(1, (o.h || 4) * .22)); o.shakenUntil = t + 1.4 * k; foley.play("leaves", { at: V(o.x, o.y + 3, o.z), gain: .4 * k }); }
   // Which way a wound lands. Damage and death stay with the established rules.

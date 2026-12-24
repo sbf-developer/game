@@ -104,7 +104,7 @@ function flySlice(dt, local) {
     else{driftX*=-.28;driftZ*=-.28;vy=min(0,vy);}
     return;
   }
-  if (alps.catchLift(oy) || catchCanvas(oy) || railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
+  if (catchBasket(oy) || alps.catchLift(oy) || catchCanvas(oy) || railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
   const impact = () => {
     if (wristLine.active) {
       x = ox;

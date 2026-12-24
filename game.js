@@ -122,7 +122,7 @@ let plantID = 0,
 function interact() {
   if (mounted) return dismount();
   if (inside) return leave();
-  if (sailing) return board();
+  if (sailing) return standInSkiff(commanded || vessel);
   if (climb) {
     climb = null;
     vy = 3;
@@ -506,6 +506,7 @@ onkeydown = (e) => {
     if(k==="Space"||k==="KeyG"){releaseCanvas(k==="Space");if(k==="KeyG")launch();return;}
     if(!["Escape","KeyV","KeyJ"].includes(k))return;
   }
+  if (skiffKey(k)) return;
   if (civic.key(k) || lotusCity.key(k) || railway.key(k) || linerKey(k) || rangeKey(k) || basketKey(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
     const host = neighbourhood.flatMap(c=>c.actors).find(o=>o.pub===shelter && o.role==="Innkeeper" && !o.down);
@@ -519,7 +520,7 @@ onkeydown = (e) => {
   if (wyrm.riding && k === "KeyG") return rideDragon();
   if (wyrm.riding && ["KeyO", "KeyF"].includes(k)) return;
   if (k === "KeyE" && deckAction(true)) return;
-  if (k === "KeyE" && nearbySkiff()) return board();
+  if (k === "KeyE" && nearbySkiff()) return standInSkiff(nearbySkiff());
   if (helm.active && k !== "KeyV" && k !== "Escape") return;
   if (k === "KeyO") return beginAscent();
 
@@ -622,6 +623,14 @@ let travelX = 0,
   forwardPace = 0,
   sidePace = 0;
 // Use the full body interval so the open space under an arch stays usable.
+// Weapons, reloading and food work the same on every deck and in every cabin.
+function gearKey(k) {
+  if (k === "Digit0" && owned[9]) { focusView(false); pickEquipped = false; tool = 9; return true; }
+  if (/^Digit[1-9]$/.test(k)) { focusView(false); selectShortcut(+k.slice(-1) - 1); return true; }
+  if (k === "KeyR" && tool >= 6) { refill(); return true; }
+  if (k === "KeyZ") { eat(); return true; }
+  return false;
+}
 function insideMasonry(o,u,v,h,r){
   return groundTravel.masonry(o,u,v,h,r,(mounted?groundTravel.rider:groundTravel.foot).height);
 }
@@ -661,12 +670,13 @@ function move(dt, local) {
   if(wyrm.walking)return dragonWalk(dt,local);
   if (railway.move(dt)) return;
   if (passageDeck) return walkLiner(dt);
-  if (balloonRide) return;
+  if (balloonRide) return walkBasket(dt);
   if (helm.active || sailing || ascend || glide || falling || climb)
     travelX = travelZ = forwardPace = sidePace = 0;
   let f = +!!keys.KeyW - !!keys.KeyS,
     s = +!!keys.KeyD - !!keys.KeyA;
   if (helm.active) return steerBrig(dt);
+  if (skiffRide) return walkSkiff(dt);
   if (sailing) return sail(dt);
   if (ascend) return;
   if (glide || falling) return flyStep(dt, local);
@@ -1110,6 +1120,7 @@ function frame(now) {
   if (!glide) rollAngle = 0;
   rideFrame(dt);
   cameraView(local, dt);
+  bridge.camera(dt);
   alps.pose(dt);
   pickMotion();
   dragonFrame(dt);
@@ -1209,7 +1220,8 @@ function frame(now) {
                 (near.h ? "Climb " : "") +
                 (near.cherry ? "Flowering cherry" : near.name)
               : "";
-    if (sailing) hint.textContent = "W S Sail · A D Turn · B Disembark";
+    if (sailing) hint.textContent = "W S Row · A D Turn · E Stand up · B Swim";
+    else if (skiffRide) hint.textContent = "E Take the oars · Walk and shoot freely · Space Jump";
     else if (!climb && !glide && !dropped && near?.name === "Wayfarer")
       hint.textContent =
         "E Talk · " +
@@ -1219,7 +1231,7 @@ function frame(now) {
         (near.lotus?"Lianzhou":realms[near.loyalty ?? near.region][0]);
     else if (!climb && !glide && !dropped && near?.door)
       hint.textContent = "E Enter " + near.name;
-    else if (swim && nearbySkiff()) hint.textContent = "B · Take helm";
+    else if (swim && nearbySkiff()) hint.textContent = "E · Climb aboard";
     else if (!near && !climb && !glide && !dropped) hint.textContent = "";
     if (near?.down) hint.textContent = "E Gather · " + near.name;
     if (near?.cave) hint.textContent = "Walk into the grotto";
@@ -1307,9 +1319,9 @@ function frame(now) {
   }
   if (balloonRide)
     hint.textContent = balloonRide.manual
-      ? "WASD · Space rise · C descend · E hand back · X exit"
-      : "E Pilot · X Leave · G Glide";
-  else if (basketNear()) hint.textContent = "E · Board sky ferry";
+      ? "WASD Drift · Space Burner · C Vent · E Hand back"
+      : balloonRide.damage ? "Space over the rim to jump out" : "E Take the burner · Walk and shoot freely · Space over the rim to jump · G Glide";
+  else if (basketNear()) hint.textContent = "E · Climb in, or jump over the rim";
   else if (dockMarket()) hint.textContent = "I · Trade at the quay";
   else if (shelter?.hall?.bar)
     hint.textContent =
@@ -1341,7 +1353,8 @@ function frame(now) {
     if(tool&&owned[tool])gear[tool].visible=false;
     if(pickEquipped)rockPick.visible=false;
   }
-  if (active) { airspace.frame(dt); disasters.frame(dt); combat.after(); impacts.frame(dt); timber.frame(dt); ragdoll.frame(dt); combat.frame(dt); }
+  bridge.frame(active ? dt : 0);
+  if (active) { airspace.frame(dt); disasters.frame(dt); combat.after(); impacts.frame(dt); timber.frame(dt); gunnery.frame(dt); ragdoll.frame(dt); combat.frame(dt); }
   craft.frame();
   shipwright.frame(active ? dt : 0);
   figures.frame(active ? dt : 0);
