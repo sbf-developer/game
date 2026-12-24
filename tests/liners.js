@@ -16,7 +16,7 @@
     check(c.manual,"captain handoff");
   }
   const a=zeppelin, s=submarine;
-  x=-1;z=42.4;y=ground(x,z);third=true;
+  x=a.home.x;z=a.home.z+8.4;y=ground(x,z);third=true;
   press("KeyE");
   check(passageDeck?.c===a,"land boarding");
   bridge(a);
