@@ -49,7 +49,7 @@ function miniMap() {
     dial.strokeRect(dx - size, dz - size, size * 2, size * 2);
   };
   if (realm === "home") {
-    for(const a of railway.stops) marker(a,16,"#ffb428",5);
+    for(const a of railway.stations) marker(a.x,a.z,"#ffb428",5);
     for (const c of chunks.values())
       if (hypot(c.a * 32 + 16 - u, c.b * 32 + 16 - v) < 76) {
         for (const o of c.objects)

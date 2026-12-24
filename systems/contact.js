@@ -124,7 +124,7 @@ function crewFall(m,fallen){
   fallen.position.copy(feet);fallen.scale.copy(s);const e=new T.Euler().setFromQuaternion(q,"YXZ");fallen.rotation.set(0,e.y,0,"YXZ");
   fallen.userData.fit=m.userData.fit;fallen.userData.style=m.userData.style;scene.add(fallen);
   const moving=host!==scene&&!host.userData.loose,seat=host?.worldToLocal(feet.clone());
-  const wide=airFleet.some(b=>b.g===host)?[1.05,.8]:host===brig?[3,8]:liners.some(c=>c.g===host)?[1.95,6.8]:[1.5,3],
+  const wide=host?.userData.deckBox?[host.userData.deckBox[1]-.3,1.36]:airFleet.some(b=>b.g===host)?[1.05,.8]:host===brig?[3,8]:liners.some(c=>c.g===host)?[1.95,6.8]:[1.5,3],
     round=flotilla.some(s=>s.g===host),inside_=()=>round?hypot(spot.x,spot.z/2.65)<1.8:abs(spot.x)<wide[0]&&abs(spot.z)<wide[1];
   const spot=new Vec(),deck=moving?p=>{spot.copy(p);host.worldToLocal(spot);
     if(inside_()&&spot.y>seat.y-.5){spot.y=seat.y;return host.localToWorld(spot).y;}

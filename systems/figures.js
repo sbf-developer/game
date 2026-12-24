@@ -325,6 +325,7 @@ const figures = (() => {
   const bodies = new Set(), owners = new WeakMap(), pool = {}, live = new Map();
   const wardrobe = ["captain", "maid", "smith", "lady", "captain"];
   // Crews and heavy trades are men; the look and the voice follow the job.
+  const STOKE = [["armR", [[.71, .81, .28], [-.04, .03, .35], [0, .72, .11]]], ["foreR", [[-.17, .15, -.87], [-.26, .52, .3], [-.22, .57, -.82]]], ["armL", [[-.71, -.2, -.7], [-1.09, -.14, -.69], [-.4, -1.0, 0]]], ["foreL", [[.44, .04, -.23], [.51, .11, -.21], [.18, .42, .1]]]];
   const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Guard: "captain", Helmsman: "smith", Skier: "" };
   function choose(body) { const job = owners.get(body)?.role || body.userData.job, trade = job === "Skier" ? (body.id % 2 ? "captain" : "smith") : trades[job], look = dressed(body); if (!trade || /^(knight|monk|hanM|duneM)$/.test(look)) return look; body.userData.feminine = false; return look === "duneF" ? "duneM" : look === "hanF" ? "hanM" : trade; }
   function dressed(body) {
@@ -455,6 +456,8 @@ const figures = (() => {
       const k = body.userData.carve || 0, u = body.userData.tuck ?? .5, sit = body.userData.seated; for (const q of r.goal) q.identity(); r.hips.set(0, sit ? -.36 : -.06 - .10 * u, 0);
       for (const [n, s] of [["L", 1], ["R", -1]]) { const load = s * k, flex = sit ? 1.45 : .45 + .55 * u - .28 * load; r.turn("thigh" + n, -flex, 0, sit ? 0 : s * -.02); r.turn("shin" + n, sit ? 1.4 : flex * 1.55, 0, 0); r.turn("foot" + n, sit ? 0 : -flex * .52, 0, 0); r.turn("arm" + n, sit ? -.5 : -.85 - .2 * u + .25 * load, 0, s * (.32 + .1 * u)); r.turn("fore" + n, -.75 - .25 * u, 0, 0); r.curl(n, hold, .1); }
       r.turn("spine", sit ? .05 : .34 + .30 * u, 0, -k * .16); r.turn("chest", .10, -k * .28, 0); r.turn("neck", sit ? 0 : -.30 - .22 * u, 0, k * .14); r.globals(); }
+    else if (body.userData.pose === "sit" && !(body.userData.fighting > t)) { for (const q of r.goal) q.identity(); r.hips.set(0, -.40, .04); const f = .06 * sin(clock * .4); for (const [n, s] of [["L", 1], ["R", -1]]) { r.turn("thigh" + n, -1.45, 0, s * .06); r.turn("shin" + n, 1.42 + (n === "L" ? f : -f), 0, 0); r.turn("arm" + n, ...(s > 0 ? [-.64, -.42, -.61] : [-.55, .55, .55])); r.turn("fore" + n, ...(s > 0 ? [.31, .02, -.2] : [.25, -.03, .1])); } r.turn("spine", -.05, 0, 0); r.globals(); }
+    else if (body.userData.pose === "stoke" && !(body.userData.fighting > t)) { const q_ = body.userData.stoke || 0, dig = max(0, 1 - abs(q_ - .30) * 7), fling = max(0, 1 - abs(q_ - .70) * 9); r.turn("spine", .22 + .45 * dig + .10 * fling, 0, 0); r.turn("thighL", -.30 * dig - .25 * fling, 0, 0); r.turn("shinL", .45 * dig + .2 * fling, 0, 0); const w0 = max(0, 1 - dig - fling), P = STOKE; for (const [n, A] of P) { const e = [0, 1, 2].map(i => A[0][i] * w0 + A[1][i] * dig + A[2][i] * fling); r.turn(n, ...e); } for (const n of ["L", "R"]) r.curl(n, fist, .1); }
     if (busy) { r.turn("spine", .28, 0, 0); r.turn("chest", .22, 0, 0); }
     // Attention: turn neck, head and eyes toward whoever is close.
     let lx = 0, ly = 0;

@@ -499,7 +499,7 @@ onkeydown = (e) => {
   }
   if(wyrm.walking)return groundDragonKey(k);
   if(k==="KeyT"&&!shelter&&!railway.aboard&&company.talk())return;
-  if(k==="KeyT"&&railway.aboard&&abs(railway.aboard.u+3)>=2.4&&company.talk())return;
+  if(k==="KeyT"&&railway.aboard&&!railway.atBar()&&company.talk())return;
   if(k==="KeyY"&&shelter?.name==="Crown granary")return kingdoms.supply();
   if(alps.key(k))return;
   if(canopySeat){

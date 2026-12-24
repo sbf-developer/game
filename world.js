@@ -68,14 +68,32 @@ const gridX = new Float64Array(65536).fill(NaN),
   gridY = new Float64Array(65536);
 function railReserve(u,v) {
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
-  return u>=15 && u<=394 && abs(v-16)<=
-    (abs(u-46)<29||abs(u-196)<29||abs(u-362)<29?16:9);
+  const q = railPath.near(u, v, railSpot);
+  if (!q || railPath.inBore(q.s)) return false;
+  return q.d <= (railPath.stops.some((a) => abs(a - q.s) < 29) ? 16 : 13);
 }
-function railGrade(u,v,h) {
-  if(u<6||u>404||v< -8||v>40)return h;
-  const station=Math.min(abs(u-46),abs(u-196),abs(u-362));
-  const edge=min(max(abs(v-16)-6,16-u,u-392),max(abs(v-16)-16,station-26));
-  return mix(10,h,smooth(min(1,max(0,edge/8,(2-v)/6))));
+const railSpot = {}, railShelf = {};
+// Cut, fill or leave the land alone: a tunnel keeps its mountain, a viaduct its valley.
+function railGrade(u, v, h) {
+  const q = railPath.near(u, v, railShelf);
+  if (!q) return h;
+  const stop = min(...railPath.stops.map((a) => abs(a - q.s)));
+  if (q.s < 374 && u < 392) {
+    const edge = min(abs(v - 16) - 6, max(abs(v - 16) - 16, stop - 26));
+    return mix(q.y, h, smooth(min(1, max(0, edge / 8, (2 - v) / 6))));
+  }
+  const bore = railPath.inBore(q.s), span = railPath.onSpan(q.s);
+  if (bore && q.s > bore[0] + 1 && q.s < bore[1] - 1) return h;
+  if (span && q.s > span[0] + 3 && q.s < span[1] - 3) return q.d < 8 ? min(h, q.y - 3) : h;
+  const edge = min(q.d - 5.8, max(q.d - 16, stop - 26)), wide = 3.5 + min(15, abs(h - q.y) * 0.7);
+  return mix(q.y, h, smooth(min(1, max(0, edge / wide))));
+}
+// While someone is inside a tunnel, the floor beneath them is the track bed.
+let boreOpen = false;
+const boreSpot = {};
+function boreFloor(u, v) {
+  const q = railPath.near(u, v, boreSpot);
+  return q && q.d < 5.3 && railPath.inBore(q.s) ? q.y : null;
 }
 // Soil cuts share the two-metre lattice used for walking, rendering and Rapier.
 const soilCuts=new Map();
@@ -139,6 +157,7 @@ function sampleHeight(x, z) {
 }
 // Match the diagonal of each rendered terrain cell.
 function ground(x, z) {
+  if (boreOpen) { const f = boreFloor(x, z); if (f !== null) return f; }
   let a = floor(x / 2) * 2,
     b = floor(z / 2) * 2,
     u = (x - a) / 2,
@@ -208,6 +227,9 @@ function box(x, y, z, w, h, d, c) {
 const chunks = new Map(),
   size = 32;
 function chunk(a, b) {
+  const open = boreOpen; boreOpen = false; const c = buildChunk(a, b); boreOpen = open; return c;
+}
+function buildChunk(a, b) {
   let objects = [],
     seed = (hash(a, b) * 4294967296) >>> 0;
   const rand = () =>

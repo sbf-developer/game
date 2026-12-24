@@ -182,12 +182,14 @@ doorFinish.onBeforeCompile = (s) => {
     );
 };
 const underSun = { value: 1 };
+const railPortals = { value: railPath.bores.flatMap(([a, b]) => [[a, 0], [b, PI]].map(([s, turn]) => { const p = railPath.at(s); return new T.Vector4(p.x, p.z, p.a + turn, p.y); })) };
 const landscape = new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89});
 const brushPoint = {value:new T.Vector4(0,0,0,-10)};
 landscape.onBeforeCompile = (s) => {
   s.uniforms.brushPoint = brushPoint;
   s.uniforms.wetness = dampGround;
   s.uniforms.sunUnder = underSun;
+  s.uniforms.portals = railPortals;
   s.uniforms.grain = { value: grain };
   s.uniforms.sunVector = solar;
   s.uniforms.surfaces = { value: surfaces };
@@ -219,7 +221,7 @@ landscape.onBeforeCompile = (s) => {
   );
   s.fragmentShader =
     field +
-    `uniform float sunUnder;
+    `uniform float sunUnder;uniform vec4 portals[2];
     float seaWeb(vec2 p,float k){vec2 q=p*.62;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.7+k*.9+float(i)*2.1),cos(q.x*1.5-k*.8+float(i)))*.55;a+=1./(1.+abs(sin(q.x+q.y*.4)+cos(q.y-q.x*.3))*9.);}return a*.62;}
     uniform float wetness;uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
@@ -233,6 +235,7 @@ landscape.onBeforeCompile = (s) => {
     s.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
+ for(int i=0;i<2;i++){vec2 d=loc.xz-portals[i].xy;vec2 into=vec2(cos(portals[i].z),sin(portals[i].z));float along=dot(d,into),across=abs(d.x*into.y-d.y*into.x);if(along>-2.6&&along<9.&&across<5.15&&loc.y<portals[i].w+7.3-max(0.,across-3.6)*1.2&&loc.y>portals[i].w+.35)discard;}
  if(distance(loc.xz,trunk)<4. && distance(cameraPosition,loc)<2.7 && distance(loc.xz,trunk)>.38)discard;
  vec2 q=loc.xz+loc.y*vec2(.62,.95);
  float pat=fb(q*2.);

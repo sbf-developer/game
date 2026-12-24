@@ -1,10 +1,10 @@
-// The Crown & Skeld line. World X is chainage. Both trains reverse at their termini.
+// The Crown & Skeld loop. Two tracks, four stations, a viaduct and a mountain
+// tunnel. Each vehicle rides on its own bogies, so the train bends with the line.
 const railway = (() => {
-  const stops=[46,196,362], names=["Crown Central","Skeld Vale","Eastmere"],
+  const { PLANK, TIMBER, SAIL, METAL, PLATE, ROPE, PAINT, SILK, SHINGLE, TILE, GLASS } = craft, V = (...a) => new Vec(...a);
+  const stations=[{x:46,z:16,y:10},{x:196,z:16,y:10},{x:362,z:16,y:10},{x:318,z:118,y:17}],stops=railPath.stops,names=["Crown Central","Skeld Vale","Eastmere","Highvale"],
     iron=0x203337, gold=0xe7b566, stone=0xe2c69a, brick=0x944c39, oak=0x69402c,
-    ivory=0xffebbe, green=0x12504a, wine=0x792333, base=10, deck=11.4, roofY=14.25,
-    stations=[], trains=[], rails=[], sides=[-1,1];
-  const people=[];
+    ivory=0xffebbe, green=0x12504a, wine=0x792333, halls=[], trains=[], sides=[-1,1], deck=1.4, roofY=4.25, people=[];
   let ride=null, recovery=0;
   function flush(parent) { const m=mesh(); parent.add(m);return m; }
   function sign(g,label,u,h,v,side) {
@@ -18,20 +18,21 @@ const railway = (() => {
     const m=new T.Mesh(new T.PlaneGeometry(5.5,.8),new T.MeshBasicMaterial({map}));
     m.position.set(u,h,v);m.rotation.y=side<0?PI:0;g.add(m);
   }
-  const roofs=[],panes=new Map();
+  const roofs=[],panes=new Map(),hands=[];
   const glazing=new T.MeshStandardMaterial({color:0x9fd2de,metalness:.18,roughness:.13,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
   function vault(u,v){
-    const i=stops.findIndex(a=>abs(a-u)<24);
-    if(i<0||abs(v-16)>=10)return -Infinity;
-    const j=min(19,floor(Math.acos((v-16)/10)*20/PI));
+    const i=stations.findIndex(a=>abs(a.x-u)<24&&abs(a.z-v)<10);
+    if(i<0)return -Infinity;
+    const w=v-stations[i].z;
+    const j=min(19,floor(Math.acos(w/10)*20/PI));
     const a=PI*j/20,b=PI*(j+1)/20;
-    const k=j*8+floor((u-stops[i]+24)/6);
+    const k=j*8+floor((u-stations[i].x+24)/6);
     if(roofs[i].userData.broken.has(k))return -Infinity;
-    const f=((v-16)/10-cos(a))/(cos(b)-cos(a));
-    return 17.2+5.6*mix(sin(a),sin(b),f);
+    const f=(w/10-cos(a))/(cos(b)-cos(a));
+    return stations[i].y+7.2+5.6*mix(sin(a),sin(b),f);
   }
   function strikeGlass(ray,range,shot){
-    if(!stops.some(a=>abs(ray.origin.x-a)<24+range&&abs(ray.origin.z-16)<10+range))return false;
+    if(!stations.some(a=>abs(ray.origin.x-a.x)<24+range&&abs(ray.origin.z-a.z)<10+range))return false;
     for(const roof of roofs)roof.updateWorldMatrix(true,false);
     const hit=new T.Raycaster(ray.origin,ray.direction,0,range).intersectObjects(roofs,false)[0];
     if(!hit)return false;
@@ -47,38 +48,36 @@ const railway = (() => {
     return true;
   }
   function station(i) {
-    const g=new T.Group();g.position.set(stops[i],base,16);
+    const g=new T.Group();g.position.set(stations[i].x,stations[i].y,stations[i].z);
+    const k=new craft.Kit(),K=new craft.Kit(),trunk=0x5e3b23,brass=0xb98d3e;
     for(const s of sides) {
-      box(0,-.24,s*8,50,1.56,6,brick);
-      box(0,1.32,s*8,50,.08,6,stone);
-      box(0,1.4,s*5.25,50,.015,.15,ivory);
-      for(let j=-24;j<=24;j+=2){
-        box(j,1.4,s*8,.025,.009,5.98,0xb49b77);
-        box(j,.18,s*5,.26,1.16,.19,stone);
-      }
-      for(let j=0;j<7;j++)box(0,-.2,s*(11.2+j*.4),50,1.4-j*.2,.41,stone);
+      // Brick retaining wall, stone coping and flagged platform with a worn safety line.
+      box(0,-.24,s*8.05,50,1.50,5.9,0x9c6a55);
+      for(let j=0;j<7;j++)box(0,-.2,s*(11.2+j*.4),50,1.4-j*.2,.41,0xb5a793);
+      for(let j=0;j<50;j++){box(j-24.5,1.285,s*5.28,.975,.12,.62,[0xe0d4be,0xd6c9b2,0xe6dbc6][floor(hash(j,s+3)*3)]);k.box(j-24.5,1.408,s*5.50,.985,.004,.09,SILK,0xf2ead2,{bevel:.001});}
+      for(let j=0;j<34;j++)for(let q=0;q<4;q++)box((j+(q%2)*.5)*1.47-24.6,1.285+.006*hash(j,q),s*(6.27+q*1.36),1.45,.112,1.34,[0xc9bda9,0xd3c7b2,0xbfb29d,0xd9cdb9][floor(hash(j*3+q,s+9)*4)]);
       for(let u=-24;u<=24;u+=6) {
-        box(u,1.4,10*s,1,1.1,1,brick);
-        box(u,2.4,s*10,1.18,.19,1.18,stone);
-        ring(u,2.59,s*10,.27,4.5,.22,green,10);
-        for(const h of [2.7,6.6,7])ring(u,h,s*10,.33,.13,.33,gold,10);
-        ring(u,6.2,s*10,.22,1.5,.1,iron,6,1,0,-s*2.7);
-        ring(u,5.9,s*10,.18,1.2,.09,green,6,1,u===24?-2:2);
-        ring(u,5.9,s*10,.18,1.2,.09,green,6,1,-2);
-        box(u,5.1,s*7.3,.04,2.6,.04,iron);
-        ring(u,5.25,s*7.3,.29,.15,.07,green,8);
-        round(u,5.05,s*7.3,.24,.34,.24,ivory);
+        // Fluted cast-iron columns with leafed capitals and curved brackets.
+        box(u,1.38,s*10,.92,.49,.92,0xb5a793);box(u,1.85,s*10,1.04,.10,1.04,0xd6c9b2);
+        k.at(u,1.95,s*10).lathe([[.30,0],[.30,.08],[.24,.14],[.25,.22],[.18,.30],[.155,2.4],[.135,4.4],[.19,4.45],[.20,4.55],[.15,4.60],[.17,4.70],[.30,4.98],[.31,5.06],[0,5.07]],METAL,0x24584c,{n:20});
+        for(let q=0;q<10;q++){const a=q/10*tau;k.tube([[.17*cos(a),.36,.17*sin(a)],[.145*cos(a),4.38,.145*sin(a)]],.017,METAL,0x1d4a40,{n:5});}
+        for(const h of [.30,4.50])k.ringAt(0,h,0,.19,.026,METAL,brass,{seg:24});k.pop();
+        for(const [du,dv] of [[u<24?1:0,0],[u>-24?-1:0,0],[0,-s]])if(du||dv){const P=[];for(let q=0;q<=10;q++){const a=q/10*PI/2,r=du?1.7:2.4;P.push([u+du*r*(1-cos(a)),5.1+1.75*sin(a),s*10+dv*r*(1-cos(a))]);}k.tube(P,.045,METAL,0x24584c,{seg:20,n:8});const r=du?.55:.8;k.ringAt(u+du*r*.55,6.45,s*10+dv*r*.55,.20,.022,METAL,0x24584c,{axis:du?"z":"x",seg:22});}
+        // Hanging gas lamp.
+        k.tube([[u,7.0,s*7.3],[u,5.75,s*7.3]],.014,METAL,0x23262a,{n:6});k.at(u,5.05,s*7.3).lathe([[0,.72],[.05,.70],[.07,.62],[.36,.50],[.37,.47],[.10,.52]],METAL,0x24584c,{n:26});k.glow=1.9;k.ball(0,.36,0,[.15,.18,.15],GLASS,0xffdfa8,{n:18,m:12});k.glow=0;k.pop();
         if(u%12===0) {
-          box(u,1.4,s*9,2.8,.46,.58,oak);
-          box(u,1.86,s*9.24,2.8,.51,.1,oak);
-          box(u+1.86,1.4,s*9,.7,.53,.42,brick);
+          // Slatted bench on cast ends, back to the columns, and somebody's trunks.
+          k.at(u,1.4,s*9.12);for(let q=0;q<5;q++)k.box(0,.46,s*(-.20+q*.095),2.7,.035,.080,PLANK,0x8a5a34,{bevel:.01});for(let q=0;q<4;q++)k.box(0,.60+q*.115,s*(.25+q*.022),2.7,.09,.03,PLANK,0x8a5a34,{bevel:.01});for(const e of [-1.25,0,1.25]){k.tube([[e,0,s*-.22],[e,.25,s*-.17],[e,.44,s*-.21]],.022,METAL,0x23262a,{n:7});k.tube([[e,0,s*.24],[e,.40,s*.16],[e,1.02,s*.30]],.022,METAL,0x23262a,{n:7});k.tube([[e,.70,s*-.16],[e,.68,s*.05],[e,.72,s*.22]],.018,METAL,0x23262a,{n:7});k.tube([[e,.44,s*-.21],[e,.70,s*-.16]],.018,METAL,0x23262a,{n:6});}
+          for(const [dx,h,w,q] of [[1.86,.20,.72,0],[1.80,.54,.56,1]]){k.box(dx,h,s*-.05,w,q?.26:.38,.42,PLANK,q?0x7d3a2c:trunk,{bevel:.03});for(const e of [-.22,.22])k.box(dx+e*w/.62,h,s*-.05,.05,q?.275:.395,.435,METAL,brass,{bevel:.01});}k.pop();
         }
       }
-      box(0,7,s*10,49,.36,.48,green);
-      box(0,7.36,s*10,49,.09,.55,gold);
-      sign(g,names[i].toUpperCase(),0,6.4,s*10.4,s);
-      sign(g,names[i].toUpperCase(),0,4.35,s*9,-s);
+      k.box(0,7.10,s*10,49,.10,.36,METAL,0x24584c);k.box(0,6.78,s*10,49,.10,.36,METAL,0x24584c);for(let q=0;q<98;q++)k.tube([[-24.4+q*.5,6.80,s*10],[-24.4+q*.5+(q%2?-.5:.5),7.08,s*10]],.018,METAL,0x24584c,{n:5});k.box(0,7.20,s*10,49,.08,.52,METAL,brass);
+      // Barrow with sacks and a churn beside the clock end.
+      k.at(-15,1.4,s*7.6,0,.35*s,0).box(0,.55,0,1.7,.07,.86,PLANK,0x7a5230);for(const e of [-.35,.35]){k.tube([[-.8,.55,e],[-1.35,.80,e]],.03,TIMBER,0x7a5230,{n:7});k.box(-.70,.27,e,.06,.52,.06,TIMBER,0x7a5230);k.at(.55,.28,e*1.32,PI/2,0,0).ringAt(0,0,0,.27,.025,METAL,0x2e3236,{seg:26});for(let q=0;q<4;q++){const a=q*PI/4;k.tube([[-.26*cos(a),0,-.26*sin(a)],[.26*cos(a),0,.26*sin(a)]],.012,TIMBER,0x7a5230,{n:5});}k.pop();}for(const [a,b,h] of [[-.45,-.1,.80],[.15,.12,.80],[.62,-.12,.78],[-.1,0,1.10]])k.ball(a,h,b,[.34,.20,.28],SAIL,0xbda67c,{n:16,m:10});k.at(1.35,0,.3).lathe([[.20,0],[.21,.05],[.20,.52],[.12,.66],[.12,.74],[.16,.76],[.15,.82],[0,.83]],METAL,0x9aa0a5,{n:22}).pop();k.pop();
+      sign(g,names[i].toUpperCase(),0,6.35,s*10.32,s);
+      sign(g,names[i].toUpperCase(),0,4.35,s*9,-s);k.box(0,4.35,s*9.03,5.64,.94,.05,PLANK,trunk);for(const e of [-2.5,2.5])k.tube([[e,4.8,s*9.03],[e,6.8,s*9.8]],.018,METAL,0x23262a,{n:6});
     }
+    { const m=mesh(finish.architecture);m.castShadow=m.receiveShadow=true;g.add(m);const q=k.mesh();g.add(q); }
     // Radial ribs and separate panes leave a glazed barrel vault above both lines.
     const arc=(u,a,r)=>[u,7.2+r*sin(a)*.56,r*cos(a)];
     for(let j=0;j<20;j++){
@@ -94,12 +93,13 @@ const railway = (() => {
     for(const u of [-24,24]){
       box(u,7,0,.4,.35,20,green);
       box(u,7.34,0,.46,.11,20,gold);
-      round(u,9.25,0,.29,1.64,1.64,gold,20);
-      round(u,9.25,0,.34,1.47,1.47,ivory,20);
-      for(let j=0;j<12;j++)box(u,9.19+1.25*sin(j*PI/6),1.25*cos(j*PI/6),.68,.14,.12,iron);
-      box(u,9.25,0,.8,1.04,.09,iron);box(u,9.25,.36,.81,.1,.8,iron);
+      // Station clock with a turned brass case, enamel faces and hands that keep the game's time.
+      const e=Math.sign(u);K.at(u,9.25,0,0,0,PI/2).lathe([[1.42,-.24],[1.60,-.24],[1.66,-.16],[1.66,.16],[1.60,.24],[1.42,.24],[1.42,.17],[0,.17]],METAL,brass,{n:56}).lathe([[1.42,.175],[0,.18]],SILK,0xf6efdc,{n:56}).lathe([[0,-.18],[1.42,-.175]],SILK,0xf6efdc,{n:56}).pop();
+      for(const f of sides){for(let j=0;j<60;j++){const a=j/60*tau,b=j%5?.05:.17;K.at(u+f*.195,9.25+1.28*sin(a),1.28*cos(a),-a+PI/2,0,0).box(0,0,0,.012,b,j%5?.015:.05,SILK,0x1c2022,{bevel:.001}).pop();}}
+      K.tube([[u,10.9,0],[u,12.7,0]],.04,METAL,0x23262a);for(const q of sides)K.tube([[u,7.4,q*1.1],[u,7.95,q*1.0]],.035,METAL,0x24584c);
+      for(const [len,w,h] of [[.78,.09,1],[1.12,.055,0]]){const q=new craft.Kit();for(const f of sides)q.box(f*(.205+.012*(1-h)),len/2-.12,0,.012,len,w,SILK,0x16191b,{bevel:.002});q.at(0,0,0,0,0,PI/2).lathe([[.07,-.22],[.07,.22]],METAL,brass,{n:16}).pop();const m=q.mesh();m.position.set(u,9.25,0);g.add(m);hands.push({m,h});}
     }
-    flush(g);
+    g.add(K.mesh());flush(g);
     for(let j=0;j<20;j++){
       const a=j*PI/20,b=(j+1)*PI/20;
       for(let u=-24;u<24;u+=6){
@@ -108,377 +108,223 @@ const railway = (() => {
       }
     }
     const glass=mesh(glazing);glass.userData.broken=new Set();g.add(glass);roofs.push(glass);
-    scene.add(g);stations.push(g);
+    scene.add(g);halls.push(g);
   }
-  for(let u=16;u<392;u+=24){
-    const len=min(24,392-u);
-    for(const s of sides) {
-      const v=16+s*3;
-      box(u+len/2,9.95,v,len,.1,3.8,0x645d56);
-      for(let i=0;i<len;i++)box(u+i+.5,10.05,v, .28,.1,3.2,oak);
-      for(const d of sides) box(u+len/2,10.15,v+d*1.16,len,.12,.1,0x818485);
-    }
-    rails.push(flush(scene));
+  stations.forEach((_, i) => station(i));
+  // ---- Permanent way ----
+  const sections = [], pt = {}, bedAt = (s, side, up = 0) => { const p = railPath.at(s, side, pt); return [p.x, p.y + up, p.z]; };
+  const sleeper = (() => { const k = new craft.Kit(); k.box(0, .06, 0, .24, .15, 2.5, TIMBER, 0x54402f, { along: 2 }); for (const d of [-1, 1]) { k.box(0, .145, d * .72, .20, .03, .30, METAL, 0x4b4440); for (const e of [-1, 1]) k.box(.05 * e, .165, d * .72 + e * .10, .04, .04, .04, METAL, 0x3a3532); } return k.geometry(); })();
+  const gravel = (() => { const n = 512, cv = document.createElement("canvas"), bv = document.createElement("canvas"); cv.width = cv.height = bv.width = bv.height = n; const g = cv.getContext("2d"), b = bv.getContext("2d"); g.fillStyle = "#3a352f"; g.fillRect(0, 0, n, n); b.fillStyle = "#000"; b.fillRect(0, 0, n, n); const rnd = (i, j) => hash(i * 7 + 3, j * 13 + 5);
+    for (let i = 0; i < 2600; i++) { const px = rnd(i, 1) * n, py = rnd(i, 2) * n, r = 6 + 9 * rnd(i, 3), m = 5 + floor(rnd(i, 4) * 4), a0 = rnd(i, 5) * 6, lift = .35 + .65 * i / 2600, tint = rnd(i, 6), v = (78 + 92 * rnd(i, 7)) * (.55 + .45 * lift); for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) { if (px + dx < -20 || px + dx > n + 20 || py + dy < -20 || py + dy > n + 20) continue; for (const [q, k, fill] of [[g, 1, `rgb(${v * (1.03 + .06 * tint)},${v},${v * (.95 - .08 * tint)})`], [g, .62, `rgba(255,250,240,${.05 + .12 * rnd(i, 8)})`], [b, 1, `rgb(${120 * lift},${120 * lift},${120 * lift})`], [b, .72, `rgb(${190 * lift},${190 * lift},${190 * lift})`], [b, .4, `rgb(${240 * lift},${240 * lift},${240 * lift})`]]) { q.beginPath(); for (let j = 0; j < m; j++) { const a = a0 + j / m * tau, R = r * k * (.74 + .26 * rnd(i * 9 + j, 9)); q.lineTo(px + dx + R * cos(a) - (k < 1 ? 1.2 : 0), py + dy + R * sin(a) - (k < 1 ? 1.2 : 0)); } q.closePath(); q.fillStyle = fill; q.fill(); } } }
+    const map = new T.CanvasTexture(cv), bump = new T.CanvasTexture(bv); map.colorSpace = T.SRGBColorSpace; for (const q of [map, bump]) { q.wrapS = q.wrapT = T.RepeatWrapping; q.anisotropy = 8; } return new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.2, roughness: .96 }); })();
+  function stoneBlock(m4, w, h, d, col) { const P = []; for (const a of sides) for (const b of sides) for (const c of sides) P.push(V(a * w / 2, b * h / 2, c * d / 2).applyMatrix4(m4).toArray()); for (const [a, b, c, e] of [[0, 1, 2, 3], [4, 6, 5, 7], [0, 4, 1, 5], [2, 3, 6, 7], [0, 2, 4, 6], [1, 5, 3, 7]]) { tri(P[a], P[b], P[c], col); tri(P[b], P[e], P[c], col); } }
+  const at4 = (p, a, up, roll = 0) => new T.Matrix4().compose(V(p.x, p.y + up, p.z), new T.Quaternion().setFromEuler(new T.Euler(0, -a, 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(roll, 0, 0))), V(1, 1, 1));
+  function wayside() {
+    const L = railPath.length, part = 34, count = Math.ceil(L / part), obj = new T.Object3D();
+    for (let i = 0; i < count; i++) { const s0 = i * L / count, s1 = (i + 1) * L / count, n = Math.ceil((s1 - s0) / 1.7), k = new craft.Kit(), mid = railPath.at((s0 + s1) / 2), S = v => mix(s0, s1, v), g = new T.Group();
+      // Broken-stone ballast with a shoulder on each side.
+      { const vp = [], vu = [], vi = [], W = [-5.5, -4.9, -4.2, -2, 0, 2, 4.2, 4.9, 5.5], H = [-.10, .04, .11, .11, .10, .11, .11, .04, -.10]; for (let j = 0; j <= n; j++) W.forEach((w, q) => { const s = S(j / n); vp.push(...bedAt(s, w * (railPath.onSpan(s) ? .95 : railPath.inBore(s) ? .90 : 1), H[q])); vu.push(w / 1.7, s / 1.7); }); for (let j = 0; j < n; j++) for (let q = 0; q < 8; q++) { const o = j * 9 + q; vi.push(o, o + 9, o + 1, o + 1, o + 9, o + 10); } const bg = new T.BufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute(vp, 3)); bg.setAttribute("uv", new T.Float32BufferAttribute(vu, 2)); bg.setIndex(vi); bg.computeVertexNormals(); if (bg.attributes.normal.getY(4) < 0) { for (let j = 0; j < vi.length; j += 3) [vi[j], vi[j + 1]] = [vi[j + 1], vi[j]]; bg.setIndex(vi); bg.computeVertexNormals(); } const bm = new T.Mesh(bg, gravel); bm.receiveShadow = true; g.add(bm); }
+      for (const t_ of [-3, 3]) for (const d of [-.72, .72]) { const P = [[-.034, .27], [.034, .27], [.038, .235], [.010, .215], [.010, .175], [.062, .160], [-.062, .160], [-.010, .175], [-.010, .215], [-.038, .235], [-.034, .27]]; k.grid((u, v) => { const q = P[Math.round(u * 10)]; return bedAt(S(v), t_ + d + q[0], q[1]); }, 10, n, METAL, (u) => u < .11 ? 0xc9ccd0 : 0x5a4a40, { flip: true }); }
+      const m = k.mesh(); m.castShadow = false; g.add(m); const num = Math.round((s1 - s0) / .66), I = new T.InstancedMesh(sleeper, craft.mat, num * 2); let j = 0; for (let q = 0; q < num; q++) for (const t_ of [-3, 3]) { const p = railPath.at(s0 + (q + .5) * (s1 - s0) / num, t_, pt); obj.position.set(p.x, p.y, p.z); obj.rotation.set(0, -p.a, 0); obj.updateMatrix(); I.setMatrixAt(j++, obj.matrix); } I.receiveShadow = true; I.computeBoundingSphere(); I.raycast = () => {}; g.add(I); scene.add(g); sections.push({ g, x: mid.x, z: mid.z }); }
+    // Stone viaduct: round arches on tapered piers, with a walkway parapet.
+    for (const [a, b] of railPath.spans) { const bays = Math.round((b - a) / 13), W = 5.35; for (let i = 0; i < bays; i++) { const s0 = mix(a, b, i / bays), s1 = mix(a, b, (i + 1) / bays), w = s1 - s0, half = w / 2 - 1.05, st = 0xb0a290, dk = 0x988b7a, low = s => { const p = railPath.at(s, 0, pt); return min(ground(p.x, p.z), ground(p.x + 3, p.z), ground(p.x - 3, p.z), ground(p.x, p.z + 3), ground(p.x, p.z - 3)); }, P = (s, side, y_) => { const p = railPath.at(s, side, pt); return [p.x, y_, p.z]; }, top = s => railPath.at(s, 0, pt).y;
+        const spring = top((s0 + s1) / 2) - 1.15 - half; for (let j = 0; j < 14; j++) { const q0 = j / 14, q1 = (j + 1) / 14, h = q => { const x_ = (q - .5) * w; return abs(x_) >= half ? null : spring + Math.sqrt(half * half - x_ * x_); }, c0 = s0 + q0 * w, c1 = s0 + q1 * w, e0 = h(q0) ?? spring, e1 = h(q1) ?? spring; for (const e of sides) { tri(P(c0, e * W, e0), P(c0, e * W, top(c0) - .02), P(c1, e * W, e1), st); tri(P(c1, e * W, e1), P(c0, e * W, top(c0) - .02), P(c1, e * W, top(c1) - .02), st); } tri(P(c0, -W, e0), P(c1, -W, e1), P(c0, W, e0), dk); tri(P(c0, W, e0), P(c1, -W, e1), P(c1, W, e1), dk); }
+        for (const [c, d] of [[s0, 1.05]]) { const g0 = low(c) - 1.5; for (const [y0, y1, t0, t1] of [[g0, spring, 1.45, 1.06]]) { const q = (e, f, y_, t_) => P(c + e * t_ * 1, f * (W + (t_ - 1.06) * 1.2), y_); for (const e of sides) { tri(q(e, -1, y0, t0), q(e, 1, y0, t0), q(e, -1, y1, t1), dk); tri(q(e, 1, y0, t0), q(e, 1, y1, t1), q(e, -1, y1, t1), dk); tri(q(-1, e, y0, t0), q(1, e, y0, t0), q(-1, e, y1, t1), st); tri(q(1, e, y0, t0), q(1, e, y1, t1), q(-1, e, y1, t1), st); } } for (const e of sides) for (const f of sides) { const y_ = spring; tri(P(c - 1.25, e * (W + .2), y_), P(c + 1.25, e * (W + .2), y_), P(c - 1.25, e * (W + .2), y_ + .35), 0xc6b9a4); tri(P(c + 1.25, e * (W + .2), y_), P(c + 1.25, e * (W + .2), y_ + .35), P(c - 1.25, e * (W + .2), y_ + .35), 0xc6b9a4); tri(P(c - 1.25, e * (W + .2), y_ + .35), P(c + 1.25, e * (W + .2), y_ + .35), P(c - 1.25, e * (W - .1), y_ + .35), 0xc6b9a4); tri(P(c + 1.25, e * (W + .2), y_ + .35), P(c + 1.25, e * (W - .1), y_ + .35), P(c - 1.25, e * (W - .1), y_ + .35), 0xc6b9a4); } }
+        for (let j = 0; j < 6; j++) { const c0 = s0 + j / 6 * w, c1 = s0 + (j + 1) / 6 * w; for (const e of sides) for (const [r0, r1, h0, h1, col] of [[W + .22, W + .22, -.35, 1.0, st], [W - .12, W - .12, 0, 1.0, st], [W + .30, W - .20, 1.0, 1.0, 0xc6b9a4], [W + .30, W + .30, .86, 1.0, 0xc6b9a4], [W - .20, W - .20, .86, 1.0, 0xc6b9a4]]) { const f = (s, r, h) => P(s, e * r, top(s) + h); tri(f(c0, r0, h0), f(c1, r0, h0), f(c0, r1, h1), col); tri(f(c1, r0, h0), f(c1, r1, h1), f(c0, r1, h1), col); } }
+        const m = mesh(finish.architecture); m.castShadow = m.receiveShadow = true; const p = railPath.at((s0 + s1) / 2); scene.add(m); sections.push({ g: m, x: p.x, z: p.z }); } }
+    // Tunnel: horseshoe lining, refuge niches, lamps and a rusticated portal.
+    const shape = [[-5.05, -.2]]; for (let i = 0; i <= 16; i++) { const a = PI - i * PI / 16; shape.push([5.05 * cos(a), 2.6 + 4.55 * sin(a)]); } shape.push([5.05, -.2]);
+    for (const [a, b] of railPath.bores) { const n = Math.ceil((b - a) / 28); for (let i = 0; i < n; i++) { const s0 = mix(a, b, i / n), s1 = mix(a, b, (i + 1) / n), q = Math.ceil((s1 - s0) / 3.5), lampK = new craft.Kit(); for (let j = 0; j < q; j++) for (let k = 1; k < shape.length; k++) { const c0 = mix(s0, s1, j / q), c1 = mix(s0, s1, (j + 1) / q), F = (s, [u, h]) => { const p = railPath.at(s, u, pt); return [p.x, p.y + h, p.z]; }, col = (j + i * q) % 4 === 0 ? 0x8a7c6b : 0x6e6257; tri(F(c0, shape[k - 1]), F(c1, shape[k - 1]), F(c0, shape[k]), col); tri(F(c1, shape[k - 1]), F(c1, shape[k]), F(c0, shape[k]), col); }
+        const m = mesh(finish.architecture); scene.add(m); const p = railPath.at((s0 + s1) / 2); for (const e of sides) for (const f of [.25, .75]) { const r = railPath.at(mix(s0, s1, f), e * 4.78, pt); lampK.at(r.x, r.y + 3.1, r.z, 0, -r.a, 0); lampK.box(0, .12, 0, .30, .05, .30, METAL, 0x33363b); lampK.glow = 3.2; lampK.box(0, -.02, 0, .17, .24, .17, GLASS, 0xffc46a); lampK.glow = 0; lampK.box(0, -.17, 0, .24, .04, .24, METAL, 0x33363b).pop(); } const l = lampK.mesh(); l.castShadow = false; scene.add(l); sections.push({ g: m, x: p.x, z: p.z, bore: true }, { g: l, x: p.x, z: p.z, bore: true }); }
+      for (const [s, dir] of [[a, -1], [b, 1]]) { const k = new craft.Kit(), F = (u, h, d) => { const p = railPath.at(s + dir * d, u, pt); return [p.x, p.y + h, p.z]; }, top = 10.6, w = 9.4, outline = []; for (let i = 0; i < shape.length; i++) { const [u, h] = shape[i]; let U, H; if (i === 0 || i === shape.length - 1) { U = Math.sign(u) * w; H = -.8; } else { const a_ = PI - (i - 1) * PI / 16; const t_ = min(w / max(.001, abs(cos(a_))), (top - 2.6) / max(.001, sin(a_))); U = t_ * cos(a_); H = 2.6 + t_ * sin(a_); } outline.push([U, H]); } const st = 0xa99b88; for (const d of [1.1, .1]) for (let i = 1; i < shape.length; i++) { const A = F(...shape[i - 1], d), B = F(...shape[i], d), C = F(...outline[i - 1], d), D = F(...outline[i], d); tri(A, B, C, st); tri(C, B, D, st); if (d > 1) { const A2 = F(...shape[i - 1], -.6), B2 = F(...shape[i], -.6); tri(A, A2, B, 0x857a6b); tri(B, A2, B2, 0x857a6b); } } for (const e of sides) { tri(F(e * w, -.8, 1.1), F(e * w, top, 1.1), F(e * w, -.8, -2.5), st); tri(F(e * w, top, 1.1), F(e * w, top, -2.5), F(e * w, -.8, -2.5), st); } tri(F(-w, top, 1.1), F(w, top, 1.1), F(-w, top, -2.5), 0xc6b9a4); tri(F(w, top, 1.1), F(w, top, -2.5), F(-w, top, -2.5), 0xc6b9a4); 
+        for (let i = 1; i < 18; i++) { const a_ = PI * (i - .5) / 17, p = railPath.at(s + dir * 1.2, 5.45 * cos(a_), pt), key = i === 9; stoneBlock(at4(p, p.a, 2.6 + 4.95 * sin(a_), PI / 2 - a_), .34, key ? 1.25 : .86, .90, key ? 0xe2d6bf : i % 2 ? 0xc9bda8 : 0xb8ab95); }
+        for (let i = 0; i < 9; i++) { const p = railPath.at(s + dir * .5, (i - 4) * 2.2, pt); stoneBlock(at4(p, p.a, top + .45), 1.5, .9, 1.25, 0xb5a893); stoneBlock(at4(p, p.a, top + .96), 1.66, .14, 1.4, 0xd6cab4); }
+        for (const e of sides) { const p = railPath.at(s + dir * 1.35, e * 7.6, pt); for (let j = 0; j < 11; j++) stoneBlock(at4(p, p.a, .1 + j * .92), .5 + (j % 2) * .08, .88, 1.3 + (j % 2) * .12, j % 2 ? 0xb8ab95 : 0xa89b86); }
+        const m = mesh(finish.architecture); m.castShadow = m.receiveShadow = true; scene.add(m); const p = railPath.at(s); sections.push({ g: m, x: p.x, z: p.z }); } }
   }
-  stops.forEach((_,i)=>station(i));
-
-  function person(g,u,v,role,dress=false,luggage=false) {
-    const m=villager(dress?3:1);people.push(m);m.userData.job=role;
-    m.rotation.set(0,v>0?0:PI,0,"YXZ");m.position.set(u,1.4,v);
-    m.material=restingCloth(1);
-    const coat=dress?wine:role==="Steward"?ivory:iron;
-    ring(0,.71,0,.255,.61,.225,coat,10,.81);
-    ring(0,.71,0,.26,.04,.26,gold,10,.81);
-    if(dress) {
-      ring(0,.08,0,.44,.74,.205,wine,14);
-      ring(0,.12,0,.44,.038,.43,gold,14);
-    }
-    const tall=role==="Traveller"&&!dress;
-    ring(0,1.69,0,.24,.035,.24,coat,14);
-    ring(0,1.72,0,.16,tall?.27:.1,.17,coat,14);
-    ring(0,1.74,0,.17,.035,.17,gold,14);
-    ring(0,tall?1.99:1.82,0,.17,.01,0,coat,14);
-    if(luggage){
-      flush(m);
-      box(.39,.34,0,.21,.39,.59,oak);
-      for(const d of sides)box(.39,.33,.2*d,.23,.41,.035,gold);
-      box(.39,.73,0,.035,.1,.16,iron);
-    }
-    flush(m);g.add(m);return m;
+  // ---- Rolling stock. Local +x runs toward the engine, floor at 1.4, rail head at .27 ----
+  function wheel(r, spokes, tyre = 0x8f9398, body = 0x7a2430) { const k = new craft.Kit(), R = r; k.at(0, 0, 0, PI / 2, 0, 0).lathe([[R * .84, -.055], [R, -.055], [R, .035], [R * 1.055, .045], [R * 1.055, .075], [R * .84, .075], [R * .84, -.055]], METAL, tyre, { n: 40 }).lathe([[R * .74, -.04], [R * .85, -.04], [R * .85, .05], [R * .74, .05], [R * .74, -.04]], PAINT, body, { n: 40 }).lathe([[0, -.10], [R * .17, -.10], [R * .19, -.08], [R * .19, .07], [0, .07]], PAINT, body, { n: 20 }).lathe([[0, -.135], [.035, -.135], [.04, -.10]], METAL, 0xc79a45, { n: 12 }).pop(); for (let i = 0; i < spokes; i++) { const a = i / spokes * tau; k.tube([[R * .16 * cos(a), R * .16 * sin(a), 0], [R * .77 * cos(a), R * .77 * sin(a), 0]], .034, PAINT, body, { n: 7 }); } return k; }
+  const wheelGeo = {}; function wheelMesh(r, n) { const key = r + "," + n; return new T.Mesh(wheelGeo[key] ??= wheel(r, n).geometry(), craft.mat); }
+  const kits = {}; const lampOf = (k, x_, y_, z_, s = 1) => { k.at(x_, y_, z_, 0, 0, 0, s).lathe([[0, .16], [.05, .15], [.075, .10], [.08, .08]], METAL, 0xb98d3e, { n: 14 }); k.glow = 1.7; k.ball(0, .03, 0, [.062, .072, .062], GLASS, 0xffd08a, { n: 14, m: 9 }); k.glow = 0; k.pop(); };
+  function coachKit(kind, paint) {
+    const key = kind + paint; if (kits[key]) return kits[key]; const k = new craft.Kit(), H = 4.1, out = 1.45, cream = 0xe9dcbc, trim = 0xc79a45, dark = 0x3a2618, wood = 0x7a4a28;
+    // Frame, buffers, trusses, steps and end platforms.
+    k.box(0, 1.24, 0, 10.4, .22, 2.86, PLANK, 0x4a3524); for (const s of sides) { k.box(0, 1.10, s * 1.22, 10.5, .26, .12, METAL, 0x2e3236); k.tube([[-3.0, 1.0, s * .8], [-1.4, .62, s * .8], [1.4, .62, s * .8], [3.0, 1.0, s * .8]], .022, METAL, 0x3a3e42, { seg: 24 }); for (const e of [-1.4, 1.4]) k.box(e, .82, s * .8, .07, .40, .07, METAL, 0x3a3e42); for (const e of sides) { k.box(e * 5.22, 1.12, s * .85, .14, .24, .30, TIMBER, dark); k.at(e * 5.36, 1.12, s * .85, 0, 0, -e * PI / 2).lathe([[0, 0], [.055, 0], [.055, .14], [.17, .15], [.17, .18], [0, .185]], METAL, 0x5b6064, { n: 20 }).pop(); for (const [h, z_] of [[.92, 1.50], [.56, 1.66]]) k.box(e * 4.66, h, s * z_, .80, .05, .26, PLANK, 0x8a5a34); k.box(e * 5.06, .80, s * 1.55, .04, .62, .05, METAL, 0x2e3236); k.box(e * 4.26, .80, s * 1.55, .04, .62, .05, METAL, 0x2e3236); } }
+    for (let i = 0; i < 18; i++) k.box(-5.0 + i * .59, 1.375, 0, .58, .05, 2.86, PLANK, i % 2 ? 0x8f6136 : 0x9c6b3e, { along: 2, bevel: .006 });
+    // Body side: matchboard below, windows between pillars, lined panels above.
+    const win = [-3.35, -2.15, -.95, .25, 1.45, 2.65].map(v => v + .35); for (const s of sides) { for (let i = 0; i < 34; i++) k.box(-H + .12 + i * .2415, 1.93, s * out, .238, 1.0, .055, PLANK, paint, { along: 1, bevel: .010 }); k.box(0, 2.46, s * (out + .02), 2 * H, .08, .12, TIMBER, trim === 0 ? wood : 0x8a5a34); k.box(0, 1.46, s * (out + .025), 2 * H, .07, .07, METAL, trim); k.box(0, 3.50, s * out, 2 * H, .30, .09, SILK, cream); k.box(0, 3.36, s * (out + .02), 2 * H, .035, .11, METAL, trim); k.box(0, 3.66, s * (out + .02), 2 * H, .06, .13, TIMBER, 0x8a5a34); for (const w of [-H + .05, ...win.map(v => v + .60).slice(0, 5), win[0] - .60, win[5] + .60, H - .05]) k.box(w, 2.94, s * out, .13, .92, .10, TIMBER, wood, { along: 1 }); for (const w of win) { k.box(w, 3.30, s * out, 1.10, .07, .07, TIMBER, wood); k.box(w, 2.52, s * out, 1.10, .05, .09, TIMBER, wood); k.box(w, 2.88, s * out, .03, .72, .04, TIMBER, wood); // half-drawn curtains and a brass lift strap
+          for (const e of sides) k.grid((u, v) => [w + e * (.52 - .15 * u - .05 * sin(v * 3)), 3.27 - .74 * v, s * (out - .10) + .018 * sin(u * 16)], 10, 6, SILK, kind === "dining" ? 0x7a2230 : kind === "saloon" ? 0x274a63 : 0x35573f); } }
+    // Bulkheads with a doorway, and the clerestory roof that covers the platforms.
+    for (const e of sides) { for (const s of sides) { k.box(e * H, 2.6, s * .93, .10, 2.4, 1.02, PLANK, paint, { along: 1 }); k.box(e * H, 2.7, s * .44, .14, 2.6, .07, TIMBER, wood, { along: 1 }); k.box(e * (H + .06), 3.02, s * .93, .04, .60, .62, GLASS, 0xe8d6a0); } k.box(e * H, 3.72, 0, .12, .22, .96, SILK, cream); for (const s of sides) { k.box(e * 5.12, 3.0, s * 1.34, .07, 1.62, .07, METAL, 0x2e3236, { along: 1 }); k.box(e * 5.12, 2.33, s * .92, .045, .05, .86, METAL, trim); k.box(e * 5.12, 1.52, s * .92, .04, .04, .86, METAL, 0x2e3236); for (let i = 0; i < 6; i++) k.tube([[e * 5.12, 1.52, s * (.56 + i * .145)], [e * 5.12, 2.33, s * (.56 + i * .145)]], .011, METAL, 0x2e3236, { n: 6 }); } k.tube([[e * 4.98, 1.4, 1.02], [e * 4.98, 2.42, 1.02]], .022, METAL, 0x3a3e42); k.at(e * 4.98, 2.44, 1.02).ringAt(0, 0, 0, .17, .016, METAL, 0x7a2a24, { seg: 24 }); for (let i = 0; i < 4; i++) k.tube([[0, 0, 0], [.17 * cos(i * PI / 2), 0, .17 * sin(i * PI / 2)]], .010, METAL, 0x7a2a24, { n: 6 }); k.pop();
+      k.at(e * (H + .22), 0, -1.12); for (const s of sides) k.tube([[0, 1.45, s * .17], [0, 4.30, s * .17]], .017, METAL, 0x2e3236, { n: 8 }); for (let i = 0; i < 9; i++) k.tube([[0, 1.72 + i * .31, -.17], [0, 1.72 + i * .31, .17]], .013, METAL, 0x5b6064, { n: 6 }); k.pop(); }
+    // Curved roof, notched beside the ladders so a climber comes up through the gap.
+    const arc = z_ => 1 - (z_ / 1.58) ** 2; for (const [x0, x1, z0, z1] of [[-4.2, 4.2, -1.58, 1.58], [-5.35, -4.2, -.72, 1.58], [4.2, 5.35, -.72, 1.58]]) { k.grid((u, v) => { const z_ = mix(z0, z1, u); return [mix(x0, x1, v), 3.80 + .33 * arc(z_), z_]; }, 20, 8, SAIL, 0x6d6f6c); k.grid((u, v) => { const z_ = mix(z0, z1, u); return [mix(x0, x1, v), 3.735 + .33 * arc(z_), z_]; }, 20, 8, SILK, 0xe9dcc0, { flip: true }); } k.tube([[-5.35, 3.78, 1.58], [5.35, 3.78, 1.58]], .035, METAL, trim, { n: 8 }); k.tube([[-4.2, 3.78, -1.58], [4.2, 3.78, -1.58]], .035, METAL, trim, { n: 8 }); for (const e of sides) { k.tube([[e * 5.35, 4.03, -.72], [e * 4.2, 4.03, -.72]], .03, METAL, trim, { n: 8 }); k.box(e * 5.42, 1.385, 0, .46, .035, .92, PLATE, 0x5b6064); k.box(e * 5.33, 3.93, .43, .06, .16, 2.2, METAL, paint); k.box(e * 4.66, 1.375, -1.60, .82, .04, .34, PLATE, 0x5b6064); k.at(e * 4.24, 4.08, -1.0).tube([[0, 0, 0], [0, .42, 0], [-e * .5, .42, 0], [-e * .5, 0, 0]], .016, METAL, trim, { seg: 18, n: 7 }).pop(); }
+    k.box(0, 4.13, 0, 8.4, .22, 1.20, METAL, paint); for (const s of sides) for (let i = 0; i < 9; i++) k.box(-3.6 + i * .9, 4.14, s * .61, .62, .13, .02, GLASS, 0xe9b866); k.grid((u, v) => { const a = (u - .5) * 2; return [(v - .5) * 8.7, 4.25 + .07 * (1 - a * a), a * .72]; }, 10, 4, SAIL, 0x5e605e); for (let i = 0; i < 3; i++) k.box(0, 4.335, (i - 1) * .17, 8.6, .03, .15, PLANK, 0x8a7a62); for (const v of [-2.6, 0, 2.6]) k.at(v, 4.30, .48).lathe([[.05, 0], [.05, .10], [.11, .12], [.11, .16], [.04, .22], [0, .22]], METAL, 0x5b6064, { n: 14 }).pop();
+    // Interior.
+    for (const s of sides) { k.box(0, 1.92, s * (out - .06), 2 * H - .1, .98, .03, PLANK, 0x9a6236, { along: 1 }); k.box(0, 3.42, s * (out - .22), 2 * H - .3, .03, .34, METAL, trim); for (let i = 0; i < 24; i++) k.tube([[-3.9 + i * .34, 3.43, s * (out - .08)], [-3.9 + i * .34, 3.45, s * (out - .40)]], .006, METAL, trim, { n: 5 }); } for (let i = 0; i < 11; i++) k.box(-3.75 + i * .75, 1.412, 0, .74, .012, .66, SAIL, i % 2 ? 0x7a2230 : 0x8a2c3a, { bevel: .003 }); for (const v of [-2.8, 0, 2.8]) lampOf(k, v, 3.60, 0, 1.25);
+    const seat = (x_, s, face) => { k.at(x_, 1.4, s * .95, 0, face > 0 ? 0 : PI, 0); k.box(0, .22, 0, .48, .36, .84, PLANK, wood, { along: 2 }); k.box(.02, .44, 0, .50, .13, .82, SILK, 0x7c2734, { bevel: .05 }); k.at(-.25, .80, 0, 0, 0, .12).box(0, 0, 0, .12, .72, .82, SILK, 0x7c2734, { bevel: .05 }).box(-.05, .02, 0, .05, .84, .88, PLANK, wood, { along: 1 }).pop(); for (const q of sides) { k.box(.02, .62, q * .42, .44, .05, .06, TIMBER, wood); k.box(.22, .44, q * .42, .05, .34, .05, TIMBER, wood); } k.pop(); };
+    if (kind === "saloon") for (const s of sides) for (const v of [-3.2, -1.05, 1.05, 3.2]) for (const e of sides) seat(v + e * .52, s, -e); if (kind === "sleeper") for (const s of sides) for (const v of [-2.6, 0, 2.6]) { k.box(v, 1.62, s * 1.0, 1.9, .20, .78, PLANK, wood); k.box(v, 1.78, s * 1.0, 1.82, .14, .72, SAIL, 0xe9dfc8, { bevel: .04 }); k.box(v + .1, 1.86, s * 1.0, 1.4, .06, .74, SILK, 0x35573f, { bevel: .02 }); k.ball(v - .72, 1.90, s * 1.0, [.18, .07, .28], SAIL, 0xf4ecda, { n: 14, m: 8 }); k.box(v, 2.95, s * 1.12, 1.9, .07, .56, PLANK, wood); k.box(v, 3.03, s * 1.12, 1.82, .10, .52, SAIL, 0xe9dfc8, { bevel: .03 }); }
+    if (kind === "dining") { for (const v of [-3.1, -1.3]) for (const s of sides) { k.box(v, 2.12, s * 1.02, .70, .05, .66, PLANK, 0x9a6236); k.grid((u, w) => [v + (u - .5) * .74, 2.15 - (abs(w - .5) > .42 ? .10 : 0), s * 1.02 + (w - .5) * .78], 6, 8, SAIL, 0xf3ecdc); k.at(v, 1.4, s * 1.02).lathe([[.20, 0], [.06, .05], [.04, .3], [.06, .70]], METAL, 0x3a3e42, { n: 14 }).pop(); lampOf(k, v, 2.28, s * 1.22, .8); for (const e of sides) { seat(v + e * .68, s, -e); k.at(v + e * .20, 2.155, s * .98).lathe([[0, 0], [.09, 0], [.115, .012], [.11, .016], [0, .006]], PAINT, 0xf7f3e8, { n: 22 }).pop(); } } // mahogany bar with bottles and samovar
+      k.box(1.95, 1.92, .72, 3.2, 1.02, .40, PLANK, 0x6b3a20, { along: 1 }); for (let i = 0; i < 6; i++) k.box(.62 + i * .53, 1.92, .505, .42, .72, .03, PLANK, 0x8a4f2b); k.box(1.95, 2.46, .68, 3.36, .06, .56, PLANK, 0xa0683a); k.tube([[.4, 1.60, .40], [3.5, 1.60, .40]], .024, METAL, trim); for (let i = 0; i < 11; i++) dressing.Kitparts.bottle(k, .6 + i * .27, 2.62, 1.30, i, [0x2f5a34, 0x6a3a1c, 0x8a2430, 0x2d5f7a, 0xc48a2c][i % 5]); k.box(1.95, 2.60, 1.30, 3.2, .04, .20, PLANK, wood); for (const v of [.9, 1.2, 2.9]) dressing.Kitparts.tankard(k, v, 2.49, .62); k.at(2.2, 2.49, .72).lathe([[.10, 0], [.12, .03], [.07, .07], [.15, .16], [.16, .34], [.12, .42], [.05, .46], [.05, .52], [0, .54]], METAL, trim, { n: 24 }).pop(); for (const v of [.9, 1.7, 2.5, 3.2]) k.at(v, 1.4, -.05).lathe([[.16, 0], [.03, .04], [.03, .62], [.17, .66], [.17, .72], [0, .73]], METAL, 0x5b3a26, { n: 18 }).pop(); }
+    const w = new craft.Kit(); for (const s of sides) for (const v of win) w.face([[v - .5, 2.54, s * out], [v + .5, 2.54, s * out], [v + .5, 3.27, s * out], [v - .5, 3.27, s * out]], GLASS, 0xffffff); const b = new craft.Kit(); // four-wheel bogie
+    b.box(0, .78, 0, 1.0, .18, 2.1, METAL, 0x2e3236); for (const s of sides) { b.box(0, .66, s * .98, 2.3, .16, .10, METAL, 0x34383c); for (const e of sides) { b.box(e * .78, .56, s * .98, .24, .30, .18, METAL, 0x2a2d30); } for (let i = 0; i < 5; i++) b.box(0, .56 + i * .035, s * 1.02, .9 - i * .13, .03, .08, METAL, 0x5b6064); }
+    return kits[key] = { body: k.geometry(), glass: w.geometry(), bogie: b.geometry() };
   }
-  function train(s) {
-    const g=new T.Group(), start=s===-1?0:2, paint=s===-1?green:wine;
-    g.position.set(stops[start],base,16+s*3);scene.add(g);
-    const c={g,s,speed:0,stop:start,next:1,wait:22,manual:false,wheels:[],steam:[],guests:[],beat:0};
-    trains.push(c);
-    // Continuous corridor over coupled gangways.
-    box(0,1.19,0,40,.2,1.69,iron);
-    for(const u of [-15,-5,5,15]){
-      box(u,1.06,0,9.76,.34,3.54,paint);
-      box(u,1.4,0,9.73,.014,3.44,oak);
-      const cab=u===15, mid=cab?12:u, len=cab?4:9.83;
-      box(mid,3.99,0,len,.26,3.81,iron);
-      box(mid,3.94,0,len,.05,3.69,ivory);
-      box(mid,1.417,0,len,.012,1.29,wine);
-      for(const d of sides){
-        const v=d*1.72;
-        box(mid,3.78,v,len,.19,.16,paint);
-        box(mid,3.76,v,len,.04,.18,gold);
-        box(mid,1.25,v,len,.07,.17,gold);
-        for(const e of sides){
-          const a=mid+e*(len/4+.43), w=len/2-.86;
-          box(a,1.4,v,w,.94,.13,paint);
-          box(a,2.3,v,w,.06,.17,gold);
-          box(a,1.53,v,w-.15,.09,.16,gold);
-          for(let j=0;j<=(cab?1:3);j++)
-            box(mid+e*(.86+j*w/(cab?1:3)),2.34,v,.115,1.44,.14,oak);
-          box(mid+e*.86,1.4,v,.14,2.41,.17,oak);
-          if(!cab){
-            box(mid+e*4.85,1.4,d*1.28,.13,2.55,.93,oak);
-            if(u===-5&&d===1){
-              box(a,1.4,.85,w,.88,.29,oak);
-              box(a,2.28,.85,w,.07,.43,gold);
-              for(let j=-1;j<=1;j++)ring(a+j,2.35,.86,.085,.14,.095,ivory,9);
-            }else for(const offset of [1.4,4.27]){
-              box(mid+e*offset,1.42,d*1.24,.65,.44,.78,wine);
-              box(mid+e*(offset+(offset<2?-.3:.3)),1.86,d*1.24,.12,.62,.78,paint);
-            }
-          }
-        }
-      }
-      round(mid,3.88,0,.24,.16,.24,0xffcf77);
-    }
-    box(-19.89,1.4,0,.17,2.58,3.4,paint);
-    box(13.94,1.4,0,.18,2.56,3.44,iron);
-    box(13.77,1.56,-.88,.17,.56,.67,0xff7025);
-    // Boiler and brass hoops along the locomotive axis.
-    for(let i=0;i<30;i++){
-      const a=i*tau/30,b=(i+1)*tau/30;
-      const pt=(u,r,h)=>[u,2.51+r*cos(h),r*sin(h)];
-      for(const [u,w,r,col] of [[14,5.75,1.08,paint],[14.5,.16,1.1,gold],[16.4,.16,1.1,gold],[18.3,.16,1.1,gold],[19.3,.49,1.1,iron]]){
-        tri(pt(u,r,a),pt(u,r,b),pt(u+w,r,a),col);tri(pt(u+w,r,a),pt(u,r,b),pt(u+w,r,b),col);
-      }
-    }
-    round(19.77,2.51,0,.15,1.1,1.1,iron,20);
-    round(19.9,2.51,0,.15,.37,.37,gold);
-    round(20,2.51,0,.11,.27,.27,ivory);
-    ring(18.86,3.33,0,.32,1.16,.41,iron,16);
-    ring(18.86,4.49,0,.41,.21,.53,gold,16);
-    round(15.56,3.5,0,.55,.63,.55,gold);
-    for(const d of sides)box(16.92,1.45,d*1.24,5.8,.29,.26,iron);
-    flush(g);
-    for(const u of [-18,-12,-8,-2,2,8,11,13,15,17,19]){
-      const r=u>10?.71:.43;
-      for(const d of sides){
-        round(0,0,d*1.16,r,r,.14,iron,12);
-        round(0,0,d*1.26,r*.8,r*.8,.08,wine,12);
-        for(let i=0;i<10;i++){
-          const a=tau*i/10;
-          ring(0,0,d*1.34,.033,r*.82*sin(a),.033,gold,5,1,r*.82*cos(a));
-        }
-      }
-      const m=flush(g);m.position.set(u,.27+r,0);c.wheels.push({m,r});
-    }
-    for(const d of sides)box(15,-.065,d*1.43,8.2,.13,.1,gold);
-    c.rod=flush(g);
-    round(0,0,0,.57,.53,.59,0xccc6bd);
-    const puff=mesh();
-    // Sliding vestibule doors. Only the platform side opens.
-    for(const mid of [-15,-5,5,12]){
-        const v=1.84*s;
-        box(mid,1.4,v,1.68,.97,.08,paint);
-        box(mid,2.37,v,1.68,.05,.09,gold);
-        for(const e of sides)box(mid+.79*e,2.42,v,.1,1.37,.08,oak);
-        box(mid,3.69,v,1.68,.1,.08,oak);
-        box(mid-.55,2.1,v,.26,.055,.16,gold);
-    }
-    c.doors=flush(g);
-    const fixed=c.doors.clone();fixed.scale.z=-1;g.add(fixed);
-    for(let i=0;i<9;i++){const m=puff.clone();g.add(m);c.steam.push(m);}
-    c.driver=person(g,13.2,1.03,"Driver");c.driver.rotation.y=-PI/2;
-    c.stoker=person(g,12.58,-.97,"Fireman");c.stoker.rotation.y=-PI/2;
-    box(0,-.04,-.5,.06,.08,1.2,oak);box(0,-.06,-1.13,.34,.06,.35,iron);
-    c.shovel=flush(c.stoker);c.shovel.position.set(.22,.94,0);
-    c.bar=person(g,-3,1.37,"Bartender");
-    c.server=person(g,5,.72,"Steward");
-    for(const u of [-17.8,-12.1,-7.85,2.2,7.9])person(g,u,u<-13||u>5?1.18:-1.18,"Traveller",u<0);
-    for(const u of [-15,-5,5]){
-      const m=person(g,u,s*.48,"Traveller",u===5,true);
-      c.guests.push({m,u,walk:characterMaterial(animatedMaterial("Wayfarer"))});
-    }
+  function engineKit(paint) {
+    if (kits["e" + paint]) return kits["e" + paint]; const k = new craft.Kit(), brass = 0xc79a45, black = 0x23262a, red = 0x8a2a24, copper = 0xb5653a;
+    const tubeX = (P, layer, col, o) => k.at(0, 2.62, 0, 0, 0, -PI / 2).lathe(P.map(([x_, r]) => [r, x_]), layer, col, { n: 40, ...o }).pop();
+    k.box(-.2, 1.30, 0, 9.0, .10, 2.7, PLATE, black); for (const s of sides) { k.box(.2, 1.02, s * .58, 8.6, .46, .06, METAL, 0x7a2430); k.box(-.2, 1.27, s * 1.36, 9.0, .16, .05, METAL, red); k.tube([[-1.8, 3.05, s * 1.02], [3.7, 3.05, s * .98]], .022, METAL, brass); for (const v of [-1.2, .6, 2.4]) k.tube([[v, 3.05, s * 1.02], [v, 2.92, s * .90]], .012, METAL, brass, { n: 6 }); }
+    tubeX([[-2.0, 0], [-2.0, 1.02], [-1.9, 1.06], [1.9, .96], [1.9, .96]], METAL, paint, { metal: .15 }); for (const v of [-1.85, -.6, .65, 1.86]) tubeX([[v - .05, 1.0 - (v + 1.9) * .025], [v - .05, 1.075 - (v + 1.9) * .025], [v + .05, 1.075 - (v + 1.9) * .025], [v + .05, 1.0 - (v + 1.9) * .025]], METAL, brass); tubeX([[1.9, .90], [1.9, .99], [3.55, .99], [3.60, .96], [3.62, .92], [3.70, .60], [3.74, .30], [3.75, 0]], METAL, black);
+    k.at(3.75, 2.62, 0, 0, 0, -PI / 2).lathe([[.16, 0], [.05, .02], [.05, .10], [0, .11]], METAL, brass, { n: 16 }).pop(); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .3; k.tube([[3.86, 2.62, 0], [3.86, 2.62 + .24 * sin(a), .24 * cos(a)]], .015, METAL, brass, { n: 6 }); } k.ringAt(3.86, 2.62, 0, .24, .016, METAL, brass, { axis: "x", seg: 26 }); for (const h of [-.3, .3]) k.box(3.70, 2.62 + h, -.1, .06, .07, 1.1, METAL, 0x55595e); for (let i = 0; i < 22; i++) { const a = i / 22 * tau; k.ball(3.615, 2.62 + .93 * sin(a), .93 * cos(a), .022, METAL, 0x55595e, { n: 6, m: 4 }); }
+    k.at(2.95, 3.52, 0).lathe([[.36, 0], [.27, .10], [.235, .25], [.22, .80], [.25, .86], [.25, .90]], METAL, black, { n: 28 }).lathe([[.25, .88], [.35, .97], [.36, 1.06], [.29, 1.10], [.21, 1.08], [.20, .8]], METAL, copper, { n: 28 }).pop(); k.at(.95, 3.52, 0).lathe([[.42, 0], [.33, .08], [.31, .32], [.27, .46], [.15, .57], [0, .60]], METAL, brass, { n: 30 }).pop(); k.at(-1.25, 3.62, 0).lathe([[.30, 0], [.22, .05], [.20, .22], [.24, .25], [.24, .30], [0, .31]], METAL, brass, { n: 24 }); for (const s of sides) k.at(0, .30, s * .09).lathe([[.05, 0], [.045, .16], [.06, .17], [.06, .20], [0, .21]], METAL, brass, { n: 12 }).pop(); k.pop(); k.at(2.0, 3.56, .0).lathe([[.20, 0], [.16, .06], [.15, .26], [.06, .34], [0, .35]], METAL, paint, { n: 20 }).pop();
+    k.at(-.9, 3.78, .52).lathe([[.02, 0], [.02, .14], [.05, .15], [.05, .32], [.035, .35], [0, .36]], METAL, brass, { n: 12 }).pop(); k.at(-.35, 3.62, 0).tube([[0, 0, -.14], [0, .30, -.12], [0, .30, .12], [0, 0, .14]], .018, METAL, 0x55595e, { seg: 16 }).lathe([[.12, .02], [.10, .10], [.06, .18], [.02, .20], [0, .20]], METAL, brass, { n: 18 }).pop();
+    // Cab with roomy side windows, spectacle plate, backhead and controls.
+    for (const s of sides) { k.box(-3.15, 1.92, s * 1.36, 2.3, 1.10, .06, METAL, paint); k.box(-3.15, 3.72, s * 1.36, 2.3, .34, .06, METAL, paint); for (const v of [-4.22, -2.08]) k.box(v, 3.0, s * 1.36, .16, 1.2, .07, METAL, paint, { along: 1 }); k.box(-3.15, 2.50, s * 1.38, 2.0, .06, .16, TIMBER, 0x8a5a34); k.box(-3.15, 1.92, s * 1.395, 1.9, .82, .01, METAL, brass); k.box(-3.15, 1.92, s * 1.40, 1.84, .76, .012, METAL, paint); k.box(-2.02, 2.05, s * 1.05, .07, 1.4, .60, METAL, paint); k.box(-2.02, 3.55, s * 1.05, .07, .5, .60, METAL, paint); k.ringAt(-1.98, 3.02, s * 1.03, .22, .025, METAL, brass, { axis: "x", seg: 26 }); for (const v of [-4.4]) k.tube([[v, 1.35, s * 1.38], [v, 3.5, s * 1.38]], .02, METAL, brass); for (const [h, z_] of [[.98, 1.42], [.62, 1.5]]) k.box(-4.0, h, s * z_, .55, .04, .24, PLATE, black); }
+    const riv = (x0, y0, x1, y1, z_, n) => { for (let i = 0; i <= n; i++) k.ball(mix(x0, x1, i / n), mix(y0, y1, i / n), z_, .014, METAL, paint, { n: 5, m: 3 }); }; for (const s of sides) { riv(-4.24, 1.45, -4.24, 3.85, s * 1.40, 26); riv(-2.06, 1.45, -2.06, 3.85, s * 1.40, 26); riv(-4.2, 3.85, -2.1, 3.85, s * 1.395, 22); }
+    k.grid((u, v) => { const a = (u - .5) * 2; return [mix(-4.75, -1.85, v), 3.90 + .36 * (1 - a * a), a * 1.52]; }, 18, 4, PLATE, black); k.grid((u, v) => { const a = (u - .5) * 2; return [mix(-4.73, -1.87, v), 3.87 + .35 * (1 - a * a), a * 1.48]; }, 18, 4, SILK, 0xd9cdb0, { flip: true }); for (let i = 0; i < 12; i++) k.box(-3.5, 1.375, -1.21 + i * .22, 2.8, .05, .215, PLANK, i % 2 ? 0x7d5230 : 0x8a5a34, { bevel: .006 });
+    k.box(-2.35, 2.25, 0, .55, 1.75, 1.35, PLATE, black); k.box(-2.64, 1.86, 0, .03, .46, .58, METAL, 0x4b4f54); k.glow = 2.6; k.box(-2.66, 1.86, 0, .02, .30, .40, SILK, 0xff7a24); k.glow = 0; for (const [h, z_, r] of [[2.92, 0, .13], [2.86, -.36, .09], [2.86, .36, .09], [2.62, -.50, .07]]) { k.at(-2.64, h, z_, 0, 0, PI / 2).lathe([[0, .03], [r * .86, .03], [r, .02], [r, 0]], METAL, brass, { n: 20 }).lathe([[0, .034], [r * .84, .034]], PAINT, 0xf4efe0, { n: 20 }).pop(); k.box(-2.68, h + r * .3, z_, .004, r * .7, .012, PAINT, 0x201a18); } k.tube([[-2.66, 2.55, -.45], [-2.80, 2.60, 0], [-2.86, 2.40, .40]], .022, METAL, 0xb03a2a, { seg: 14 }); for (const s of sides) k.at(-2.70, 2.35, s * .52).tube([[0, -.18, 0], [0, .16, 0]], .012, METAL, 0x9fd0d8, { n: 8 }).pop(); k.tube([[-2.6, 1.4, 1.05], [-2.75, 2.55, 1.05]], .024, METAL, 0x5b6064); k.ball(-2.76, 2.58, 1.05, .045, METAL, brass, { n: 10, m: 7 }); for (const s of sides) { k.box(-3.75, 1.80, s * 1.08, .42, .07, .40, PLANK, 0x7a4a28); k.box(-3.75, 1.60, s * 1.08, .06, .40, .30, TIMBER, 0x5a3822); }
+    // Front end: buffer beam, buffers, coupling, lamps, cylinders and steps.
+    k.box(4.36, 1.12, 0, .14, .46, 2.55, PLATE, red); for (const s of sides) { k.at(4.43, 1.12, s * .86, 0, 0, -PI / 2).lathe([[.10, 0], [.10, .10], [.065, .12], [.065, .32], [.21, .34], [.21, .38], [0, .40]], METAL, 0x5b6064, { n: 24 }).pop(); k.at(3.05, .92, s * 1.18, 0, 0, -PI / 2).lathe([[0, -.55], [.24, -.55], [.27, -.52], [.27, .52], [.24, .55], [.08, .56], [.08, .64], [0, .64]], METAL, paint, { n: 28 }).pop(); k.at(3.05, 1.36, s * 1.12, 0, 0, -PI / 2).lathe([[0, -.45], [.15, -.45], [.15, .45], [0, .45]], METAL, black, { n: 22 }).pop(); k.tube([[3.2, 2.0, s * .95], [3.3, 1.7, s * 1.12], [3.1, 1.45, s * 1.12]], .07, METAL, black, { seg: 14 }); k.at(4.30, 1.62, s * .82, 0, 0, -PI / 2); k.lathe([[0, -.13], [.14, -.13], [.15, -.10], [.15, .08], [.17, .10], [.13, .12]], METAL, black, { n: 24 }); k.glow = 2.2; k.lathe([[0, .10], [.125, .095]], GLASS, 0xffedc0, { n: 20 }); k.glow = 0; k.pop(); k.grid((u, v) => { const a = mix(.12 * PI, .88 * PI, u); return [-.35 + 1.02 * cos(a), 1.02 + 1.02 * sin(a), s * mix(1.08, 1.40, v)]; }, 24, 3, METAL, paint, { flip: s > 0 }); } k.ringAt(4.62, 1.05, 0, .10, .028, METAL, 0x4b4f54, { axis: "x", seg: 18 }); k.ringAt(4.62, .88, 0, .10, .028, METAL, 0x4b4f54, { axis: "z", seg: 18 }); k.at(3.9, 1.7, 0); for (let i = 0; i < 9; i++) k.tube([[0, -.35, (i - 4) * .20], [.72, -1.22, (i - 4) * .27]], .028, METAL, red, { n: 7 }); k.pop();
+    const rod = new craft.Kit(); rod.box(.35, 0, 0, 3.45, .13, .055, METAL, 0xb9bdc2, { bevel: .02 }); for (const v of [-1.35, .35, 2.05]) rod.at(v, 0, 0, PI / 2, 0, 0).lathe([[0, -.05], [.12, -.05], [.12, .05], [0, .05]], METAL, 0xc9ccd0, { n: 20 }).pop(); const main = new craft.Kit(); main.box(1.15, 0, 0, 2.3, .11, .05, METAL, 0xc4c8cc, { bevel: .02 }); main.at(0, 0, 0, PI / 2, 0, 0).lathe([[0, -.05], [.13, -.05], [.13, .05], [0, .05]], METAL, brass, { n: 20 }).pop(); const piston = new craft.Kit(); piston.box(0, 0, 0, .28, .24, .12, METAL, 0x9aa0a5); piston.tube([[.1, 0, 0], [1.05, 0, 0]], .032, METAL, 0xd0d4d8);
+    return kits["e" + paint] = { body: k.geometry(), rod: rod.geometry(), main: main.geometry(), piston: piston.geometry() };
   }
-  sides.forEach(train);
-
-  const walkMat=characterMaterial(animatedMaterial("Wayfarer"));
-  const waits=[];
-  stations.forEach((g,i)=>{
-    for(const c of trains)for(const {u} of c.guests){
-      const m=person(g,u-1.6,c.s*7.4,"Traveller",i===1,true);
-      waits.push({i,c,u,m});
-    }
-  });
-  const pony=horse(0x9c5e37), courier=person(scene,0,0,"Courier");
-  scene.add(pony);
-  function delivery(){
-    const a=t%44, leg=min(1,max(0,(a-3)/12),max(0,(41-a)/12));
-    const seat=max(0,min(1,17-a)+min(1,a-27));
-    const riding=(a>3&&a<15)||(a>29&&a<41);
-    pony.position.set(26+38*leg,10,31);
-    pony.rotation.y=a<22?PI/2:-PI/2;
-    canter(pony,t*6,riding?.73:0);
-    const walk=max(0,min(1,(a-17)/4,(27-a)/4));
-    courier.position.set(pony.position.x-5*walk,10+seat*(1.15+.04*sin(t*6)),31-(1-seat)*1.3);
-    courier.rotation.y=seat?pony.rotation.y+PI:a<22?PI/2:-PI/2;
-    courier.material=seat?skyRiderMaterial:walk>0&&walk<1?walkMat:restingCloth(1);
-    courier.visible=pony.visible=hypot(x-46,z-31)<100;
+  function tenderKit(paint) {
+    if (kits["t" + paint]) return kits["t" + paint]; const k = new craft.Kit(), black = 0x23262a, brass = 0xc79a45; k.box(0, 1.26, 0, 5.1, .20, 2.7, PLATE, black); for (const s of sides) { k.box(0, .92, s * .95, 4.8, .40, .07, METAL, 0x7a2430); k.box(0, 1.20, s * 1.36, 5.1, .16, .05, METAL, 0x8a2a24); }
+    k.box(.05, 2.06, .38, 4.7, 1.36, 1.90, METAL, paint); k.box(.05, 2.06, 1.342, 4.2, .98, .01, METAL, brass); k.box(.05, 2.06, 1.347, 4.13, .91, .012, METAL, paint); k.box(.05, 2.78, .38, 4.8, .08, 2.0, METAL, brass); for (const e of sides) k.box(.05 + e * 2.32, 2.98, .38, .05, .38, 1.9, METAL, paint); k.box(.05, 2.98, 1.32, 4.7, .38, .05, METAL, paint); k.box(.05, 2.98, -.56, 4.7, .38, .05, METAL, paint);
+    for (let i = 0; i <= 44; i++) for (const h of [1.44, 2.70, 3.12]) k.ball(-2.25 + i * .105, h, 1.352, .013, METAL, paint, { n: 5, m: 3 });
+    for (let i = 0; i < 190; i++) { const u = (hash(i, 1) - .5) * 4.4, w = .38 + (hash(i, 2) - .5) * 1.7, r = .10 + .11 * hash(i, 3), h = 2.86 + .42 * (1 - (abs(u) / 2.3) ** 2) * (1 - ((w - .38) / .95) ** 2) * (.7 + .5 * hash(i, 4)); k.at(u, h, w, hash(i, 5) * 6, hash(i, 6) * 6, hash(i, 7) * 6).box(0, 0, 0, r * 1.6, r, r * 1.2, METAL, i % 4 ? 0x17181a : 0x2a2c30, { metal: .25, bevel: r * .25 }).pop(); }
+    for (let i = 0; i < 4; i++) k.box(0, 1.375, -1.26 + i * .20, 5.1, .05, .195, PLANK, 0x8a6a48, { bevel: .006 }); for (const v of [-2.4, -1.2, 0, 1.2, 2.4]) k.tube([[v, 1.4, -1.34], [v, 2.36, -1.34]], .02, METAL, 0x2e3236); k.tube([[-2.45, 2.36, -1.34], [2.45, 2.36, -1.34]], .024, METAL, brass); k.tube([[-2.45, 1.9, -1.34], [2.45, 1.9, -1.34]], .014, METAL, 0x2e3236); return kits["t" + paint] = { body: k.geometry() };
   }
-  function passengers(c,dt) {
-    // At a scheduled halt the arriving group clears the doors first.
-    for(const guest of c.guests) {
-      const w=waits.find(q=>q.i===c.stop&&q.c===c&&q.u===guest.u);
-      const step=(m,u,v)=>{
-        const dx=u-m.position.x,dz=v-m.position.z,l=hypot(dx,dz);
-        const k=min(1,dt*1.65/max(.001,l));
-        m.position.x+=dx*k;m.position.z+=dz*k;
-        m.material=l>.06?guest.walk:restingCloth(1);
-        m.rotation.y=l>.06?Math.atan2(-dx,-dz):c.s>0?0:PI;
-        m.position.y=1.43+(l>.06?.038*abs(sin(t*6)):0);
-      };
-      if(c.wait>0 && !guest.changed){
-        const m=guest.m;
-        step(m,guest.u,c.s*(abs(m.position.x-guest.u)>.1?.47:4.7));
-        if(abs(m.position.z)>4.55){
-          stations[c.stop].add(m);m.position.z+=c.s*3;
-          c.g.add(w.m);w.m.position.z-=c.s*3;
-          guest.m=w.m;w.m=m;guest.changed=true;
-        }
-      } else {
-        const m=guest.m;
-        step(m,guest.u+(abs(m.position.z)<1?1.98:0),abs(m.position.x-guest.u)>.15&&abs(m.position.z)>3?c.s*3.35:c.s*.57);
-        if(c.wait)step(w.m,guest.u-1.6,c.s*7.5);
-      }
-    }
+  const plan = [{ type: "engine", off: 17.55, half: 4.9, bogie: 2.3 }, { type: "tender", off: 10.25, half: 2.6, bogie: 1.45 }, { type: "dining", off: 2.25, half: 5.4, bogie: 3.4 }, { type: "saloon", off: -8.55, half: 5.4, bogie: 3.4 }, { type: "sleeper", off: -19.35, half: 5.4, bogie: 3.4 }];
+  const glassSkin = new T.MeshPhysicalMaterial({ color: 0xcfe6ea, transparent: true, opacity: .16, roughness: .05, metalness: 0, side: T.DoubleSide, depthWrite: false });
+  function person(g, u, v, role, o = {}) { const m = villager(o.dress ? 3 : 1); people.push(m); m.userData.job = role; m.position.set(u, o.y ?? 1.42, v); m.rotation.set(0, o.r ?? 0, 0, "YXZ"); m.material = restingCloth(1); if (o.sit) { m.userData.pose = "sit"; } g.add(m); return m; }
+  function train(i) {
+    const dir = i ? -1 : 1, side = i ? 3 : -3, paint = i ? wine : green, c = { dir, side, s: i ? 1 : -1, at: stops[i ? 2 : 0], speed: 0, stop: i ? 2 : 0, next: i ? 1 : 1, wait: 22, manual: false, cars: [], wheels: [], doors: [], guests: [], gate: 1, beat: 0, whistle: 0, g: new T.Object3D() }; scene.add(c.g); trains.push(c);
+    plan.forEach((p, j) => { const g = new T.Group(); g.rotation.order = "YZX"; g.userData.deckBox = [1.36, p.half]; g.userData.fits = (u, v) => { const l = solids(c, u + p.off, v); return !l.some(([a, b]) => a < 2.2 && b > 1.9) && l.some(([a, b]) => abs(b - 1.4) < .1); }; scene.add(g); const car = { g, ...p, j, spin: [] }; c.cars.push(car); const put = (geo, mat_ = craft.mat) => { const m = new T.Mesh(geo, mat_); m.castShadow = mat_ === craft.mat; m.receiveShadow = true; g.add(m); return m; };
+      const axle = (u, r, n, host = g, y_ = 0) => { for (const s of sides) { const m = wheelMesh(r, n); m.position.set(u, .27 + r + y_, s * .80); if (s > 0) m.rotation.x = PI; m.rotation.order = "YXZ"; host.add(m); car.spin.push({ m, r, s }); } };
+      if (p.type === "engine") { const K = engineKit(paint); put(K.body); for (const u of [-1.7, 0, 1.7]) axle(u - .35, .80, 14); for (const u of [2.75, 3.85]) axle(u, .42, 9); car.rods = sides.map(s => { const a = put(K.rod), b = put(K.main), d = put(K.piston); return { s, a, b, d }; }); }
+      else if (p.type === "tender") { put(tenderKit(paint).body); for (const u of [-1.7, 0, 1.7]) axle(u, .50, 10); }
+      else { const K = coachKit(p.type, paint); put(K.body); const w = put(K.glass, glassSkin); w.renderOrder = 3; w.userData.window = true; car.bogies = sides.map(e => { const b = put(K.bogie); b.position.x = e * p.bogie; for (const u of [-.78, .78]) axle(u, .42, 8, b); return b; }); car.doors = sides.map(e => { const k = new craft.Kit(); k.box(.42, 1.06, 0, .82, 2.12, .055, PLANK, 0x8a5a34, { along: 1 }); k.box(.42, 1.52, 0, .58, .80, .07, GLASS, 0xe8d6a0); k.ball(.74, 1.0, .06, .035, METAL, 0xc79a45, { n: 10, m: 7 }); k.ball(.74, 1.0, -.06, .035, METAL, 0xc79a45, { n: 10, m: 7 }); const m = put(k.geometry()); m.position.set(e * 4.1, 1.41, -.42); m.rotation.y = -PI / 2; return { m, e, open: 0 }; }); car.gates = sides.flatMap(e => sides.map(s => { const k = new craft.Kit(); k.tube([[0, .9, 0], [.88, .9, 0]], .02, METAL, 0xc79a45); k.tube([[0, .12, 0], [.88, .12, 0]], .016, METAL, 0x2e3236); for (let q = 0; q < 7; q++) k.tube([[.06 + q * .127, .12, 0], [.06 + q * .127, .9, 0]], .010, METAL, 0x2e3236, { n: 6 }); const m = put(k.geometry()); m.position.set(e * 4.22, 1.40, s * 1.36); m.scale.x = e; return { m, e, s }; })); } });
+    const [E, D, B, S, Z_] = c.cars; c.driver = person(E.g, -3.55, .92, "Driver", { r: -PI / 2 }); c.stoker = person(E.g, -3.75, -.62, "Fireman", { r: -PI / 2 }); const sk = new craft.Kit(); sk.tube([[0, 0, 0], [0, 0, -1.05]], .017, TIMBER, 0x9a6a3c, { n: 8 }); sk.tube([[-.07, 0, .02], [.07, 0, .02]], .016, TIMBER, 0x9a6a3c, { n: 8 }); sk.grid((u, v) => [(u - .5) * .27, .05 * abs(u - .5) * 2 - .01, -1.02 - .32 * v], 6, 4, METAL, 0x8d9196); c.stoker.userData.pose = "stoke"; c.shovel = sk.mesh(); c.stoker.add(c.shovel); c.shovel.userData.costume = false; c.shovel.position.set(-.05, .95, -.30);
+    c.bar = person(B.g, 1.7, 1.08, "Bartender", { r: 0 }); c.server = person(B.g, -2.2, 0, "Steward", { r: PI / 2, dress: true }); for (const [car, u, v, r, dress] of [[B, -3.78, .95, 1, 0], [B, -.62, -.95, -1, 1], [S, -3.72, -.95, 1, 1], [S, -2.68, -.95, -1, 0], [S, .53, .95, 1, 0], [S, 3.72, .95, -1, 1]]) person(car.g, u, v, "Traveller", { r: r > 0 ? -PI / 2 : PI / 2, dress: !!dress, sit: true });
+    for (const [car, u] of [[B, -4.6], [S, 4.6], [S, -4.6]]) { const m = person(car.g, u - Math.sign(u) * 1.1, 0, "Traveller", { r: 0, dress: u > 0 }); c.guests.push({ m, car, u, walk: characterMaterial(animatedMaterial("Wayfarer")), changed: false }); } pose(c, 0);
   }
-  function update(c,dt){
-    const p=c.g.position;
-    let dist=stops[c.next]-p.x;
-    const auto=Math.sign(dist)*min(15,Math.sqrt(4*abs(dist)));
-    if(c.wait>0){
-      if(c.manual&&c.guests.every(q=>q.changed&&abs(q.m.position.z)<1)) c.wait=min(c.wait,1);
-      c.wait=max(0,c.wait-dt);
-      if(!c.wait&&hypot(x-p.x,z-p.z)<64)soundscape?.event(490,570,.043,.66);
-    }
-    c.doors.position.x=1.72*min(1,c.wait);
-    const target=c.wait?0:c.manual?16*(+!!keys.KeyW-!!keys.KeyS):auto;
-    const limit=dt*(keys.Space&&c.manual?6:abs(target)<abs(c.speed)?2.7:1.55);
-    c.speed+=max(-limit,min(limit,(c.manual&&keys.Space?0:target)-c.speed));
-    const old=p.x;
-    p.x=max(stops[0],min(stops[2],p.x+c.speed*dt));
-    if(!c.wait){
-      if(c.manual&&abs(p.x-stops[c.stop])>1)c.stop=-1;
-      const reached=stops.findIndex((u,i)=>i!==c.stop && ((old-u)*(p.x-u)<=0||abs(p.x-u)<.035));
-      if(reached>=0&&old!==p.x&&(!c.manual||reached!==1||abs(c.speed)<2)){
-        c.next=reached===1?(old<p.x?2:0):1;
-        p.x=stops[reached];c.stop=reached;c.speed=0;c.wait=15;
-        for(const a of c.guests)a.changed=false;
-      } else if(p.x===46||p.x===362)c.speed=0;
-    }
-    passengers(c,dt);
-    const distance=hypot(x-p.x,z-p.z);
-    c.g.visible=distance<137;
-    if(!c.g.visible)return;
-    const phi=-p.x/.71;
-    for(const {m,r} of c.wheels)m.rotation.z=-p.x/r;
-    c.rod.position.set(.35*cos(phi),.98+.35*sin(phi),0);
-    c.steam.forEach((m,i)=>{
-      const q=(t*.57+i/9)%1;
-      m.position.set(18.86-q*c.speed*1.48+q*sin(t),4.7+4.4*q,q*cos(i));
-      m.scale.setScalar((.38+q*1.48)*(1-q**6));
-    });
-    const load=(1+sin(t*3.1))*.5;
-    c.stoker.rotation.x=.06+load*.36;
-    c.stoker.rotation.y=-PI/2+.63*(1-load);
-    c.shovel.rotation.x=.44-.73*load;
-    c.server.position.x=5+2.42*sin(t*.58);
-    c.server.rotation.y=-PI/2*Math.sign(cos(t*.58));c.server.material=walkMat;
-    c.beat+=abs(c.speed)*dt;
-    if(c.beat>3.5){
-      c.beat-=3.5;
-      if(distance<56)soundscape?.event(125,52,.065*(1-distance/56),.15,0,0,true);
-    }
-    if(!ride&&!inside&&!ascend&&!mounted&&!passageDeck&&!balloonRide&&!glide&&!falling&&
-      y<roofY-.1&&abs(z-p.z)<1.98&&abs(x-p.x)<20.28&&t>recovery){
-      if(abs(c.speed)>7){
-        energy=0;recovery=t+1.6;safeAfter=t+5;
-        say("Struck by the express · Respawning beside the line");
-      }else if(c.speed) say("Mind the locomotive");
-      z=p.z+c.s*3.1;touchdown(surface(x,z));travelX=travelZ=0;
-    }
+  // Boxes a body can stand on or bump into, at one spot along and across the train.
+  const box_ = []; function solids(c, tu, v) {
+    box_.length = 0; const w = abs(v), car = c.cars.find(q => abs(tu - q.off) <= q.half); if (!car) { if (w < .45 && tu < 21 && tu > -24) box_.push([1.2, 1.4]); return box_; } const u = tu - car.off;
+    if (car.type === "engine") { if (w < 1.4) box_.push([.9, 1.4]); if (u < -1.95) { if (w < 1.5 && u > -4.75) box_.push([3.95, 4.2]); if (w > 1.28 && w < 1.45 && u > -4.35) box_.push([1.4, 2.52], [3.55, 4.0]); if (u > -2.65 && w < .72) box_.push([1.4, 3.15]); if (u > -2.12) box_.push([1.4, 4.0]); } else { const r = u > 3.7 ? 0 : 1.02; if (w < r) box_.push([1.4, 2.62 + Math.sqrt(r * r - w * w)]); if (hypot(u - 2.95, v) < .3) box_.push([3.4, 4.65]); if (hypot(u - .95, v) < .34) box_.push([3.4, 4.1]); } return box_; }
+    if (car.type === "tender") { if (w < 1.38) box_.push([1.0, 1.4]); if (v > -.58 && v < 1.36 && abs(u) < 2.4) box_.push([1.4, v > -.5 && v < 1.28 && abs(u) < 2.28 ? 3.05 : 3.18]); if (v < -1.28 && w < 1.42) box_.push([1.4, 2.36]); return box_; }
+    if (w < 1.46) box_.push([1.0, 1.4]); else if (w > 1.9) return box_; const a = abs(u); if (w < 1.58 && (a < 4.2 || v > -.72)) box_.push([3.70 + .30 * (1 - (v / 1.58) ** 2), 3.80 + .33 * (1 - (v / 1.58) ** 2)]); if (w < .74 && a < 4.35) box_.push([4.0, 4.34]); if (a > 4.24 && a < 5.08) { if (w < 1.78) box_.push(v < 0 ? [1.35, 1.4] : [.9, .945]); if (w >= 1.37 && w < 1.64) box_.push([.8, .945]); if (w >= 1.5 && w < 1.80) box_.push([.5, .585]); }
+    if (a < 4.1) { if (w > 1.33 && w < 1.5) box_.push([1.4, 3.75]); if (car.type === "saloon" && w > .52) box_.push([1.4, 1.9]); if (car.type === "sleeper" && w > .60 && [-2.6, 0, 2.6].some(q => abs(u - q) < .97)) box_.push([1.4, 1.9]); if (car.type === "dining") { if (u > .3 && u < 3.6 && v > .48 && v < .95) box_.push([1.4, 2.49]); if (u < -.3 && w > .52) box_.push([1.4, [-3.1, -1.3].some(q => abs(u - q) < .36) ? 2.16 : 1.9]); } }
+    if (abs(a - 4.1) < .09 && (w > .40 || car.doors[u > 0 ? 1 : 0].open < .45)) box_.push([1.4, 3.75]); if (a > 5.05 && a < 5.2 && w > .5) box_.push([1.4, 2.34]); if (a > 4.18 && a < 5.2 && w > 1.30 && w < 1.46 && !car.gates.some(g => g.open > .5 && g.e === Math.sign(u) && g.s === Math.sign(v))) box_.push([1.4, 2.34]); return box_;
   }
+  function local(c, X_, Y_, Z_) { let best = null, d = 1e9; for (const q of c.cars) { const p = q.g.position, e = hypot(p.x - X_, p.z - Z_); if (e < d) { d = e; best = q; } } if (d > 9) return null; const p = best.g.worldToLocal(V(X_, Y_, Z_)); return { car: best, u: p.x + best.off, h: p.y, v: p.z }; }
+  const pa = {}, pb = {}; function pose(c, dt) {
+    for (const q of c.cars) { const s = c.at + c.dir * q.off; railPath.at(s + c.dir * q.bogie, c.side, pa); railPath.at(s - c.dir * q.bogie, c.side, pb); const dx = pa.x - pb.x, dy = pa.y - pb.y, dz = pa.z - pb.z, l = hypot(dx, dz), sway = min(1, abs(c.speed) / 14); q.g.position.set((pa.x + pb.x) / 2, (pa.y + pb.y) / 2 + sway * .010 * sin(c.at * 1.9 + q.j), (pa.z + pb.z) / 2); const y0 = -Math.atan2(dz, dx); q.turned = Math.atan2(sin(y0 - (q.yaw ?? y0)), cos(y0 - (q.yaw ?? y0))); q.yaw = y0; const bend = Math.atan2(sin(pa.a - pb.a), cos(pa.a - pb.a)) / (2 * q.bogie); q.g.rotation.set(max(-.05, min(.05, -bend * c.speed * abs(c.speed) * .012 * c.dir)) + sway * .009 * sin(c.at * .83 + q.j * 2), y0, Math.atan2(dy, l)); if (q.bogies) q.bogies.forEach((b, i) => { const p = railPath.at(s + c.dir * (i ? 1 : -1) * q.bogie, c.side, i ? pa : pb), a = -(p.a + (c.dir < 0 ? PI : 0)); b.rotation.y = Math.atan2(sin(a - y0), cos(a - y0)); }); for (const w of q.spin) w.m.rotation.z = -w.s * c.dir * c.at / w.r * (w.s > 0 ? -1 : 1) * -1; q.g.updateMatrixWorld(true); }
+    const E = c.cars[0], f = -c.dir * c.at / .80; for (const { s, a, b, d } of E.rods) { const q = f + (s > 0 ? PI / 2 : 0), cx = .34 * cos(q), cy = .34 * sin(q); a.position.set(cx - .70 + .0, 1.07 + cy, s * .96); const crank = [-.35 + cx, 1.07 + cy], cross = crank[0] + Math.sqrt(max(.1, 2.3 ** 2 - (crank[1] - .92) ** 2)); b.position.set(crank[0], crank[1], s * 1.05); b.rotation.z = Math.atan2(.92 - crank[1], cross - crank[0]); d.position.set(cross, .92, s * 1.12); }
+    c.g.position.copy(E.g.position); }
+  // ---- Smoke and steam ----
+  const cloud = (() => { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d"); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 34 * Math.sqrt(i / 26), R = 18 + 14 * hash(i, 4), q = g.createRadialGradient(64 + r * cos(a), 64 + r * sin(a), 0, 64 + r * cos(a), 64 + r * sin(a), R); q.addColorStop(0, "rgba(255,255,255,.30)"); q.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } const map = new T.CanvasTexture(cv), list = Array.from({ length: 220 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.visible = false; s.raycast = () => {}; scene.add(s); return { s, life: 0, v: V() }; }); let n = 0; return { add(p, v, size, tint, life, grow = 3) { const q = list[n++ % list.length]; q.life = q.max = life; q.size = size; q.grow = grow; q.v.copy(v); q.s.position.copy(p); q.s.material.color.set(tint).multiplyScalar(.35 + .65 * sunLevel.value); q.s.material.rotation = Math.random() * 6; q.s.visible = true; }, frame(dt) { for (const q of list) if (q.life > 0) { q.life -= dt; const u = 1 - max(0, q.life) / q.max; q.v.multiplyScalar(Math.exp(-dt * .9)); q.v.x += windPower.value * .5 * dt; const p = q.s.position; p.addScaledVector(q.v, dt); if (boreOpen) p.y = min(p.y, railCrown(p)); q.s.scale.setScalar(q.size * (1 + q.grow * u)); q.s.material.opacity = .85 * min(1, u * 45) * (1 - u) ** 1.15; q.s.material.rotation += dt * .15; if (q.life <= 0) q.s.visible = false; } } }; })();
+  const spotC = {}; const railCrown = p => { const q = railPath.near(p.x, p.z, spotC); return q && railPath.inBore(q.s) && q.d < 5 ? q.y + 6.3 : 1e9; };
+  wayside(); [0, 1].forEach(train);
+  // ---- Travellers waiting, stepping down and climbing aboard ----
+  const strides = characterMaterial(animatedMaterial("Wayfarer")), waits = [];
+  halls.forEach((g, i) => trains.forEach(c => c.guests.forEach((q, n) => { const m = person(g, 0, 0, "Traveller", { dress: (i + n) % 2 === 1 }), off = c.dir * (plan[q.car.j].off + q.u + (n % 2 ? 1.1 : -.9)); m.position.set(i === 3 ? -off : off, 1.42, (i === 3 ? -1 : 1) * Math.sign(c.side) * (6.6 + n * .5)); m.rotation.y = Math.sign(m.position.z) > 0 ? 0 : PI; waits.push({ i, c, n, m }); })));
+  const pony = horse(0x9c5e37), courier = person(scene, 0, 0, "Courier"); scene.add(pony);
+  function delivery() { const a = t % 44, leg = min(1, max(0, (a - 3) / 12), max(0, (41 - a) / 12)), seat = max(0, min(1, 17 - a) + min(1, a - 27)), riding = (a > 3 && a < 15) || (a > 29 && a < 41); pony.position.set(26 + 38 * leg, 10, 31); pony.rotation.y = a < 22 ? PI / 2 : -PI / 2; canter(pony, t * 6, riding ? .73 : 0); const walk = max(0, min(1, (a - 17) / 4, (27 - a) / 4)); courier.position.set(pony.position.x - 5 * walk, 10 + seat * (1.15 + .04 * sin(t * 6)), 31 - (1 - seat) * 1.3); courier.rotation.y = seat ? pony.rotation.y + PI : a < 22 ? PI / 2 : -PI / 2; courier.material = seat ? skyRiderMaterial : walk > 0 && walk < 1 ? strides : restingCloth(1); courier.visible = pony.visible = hypot(x - 46, z - 31) < 100; }
+  const FWD = V(0, 0, -1), route = q => { const e = Math.sign(q.u); return [[e * 2.9 + (q.lane ?? 0), 0], [e * 4.68, 0], [e * 4.68, -1.3], [e * 4.68, -4.3 - .45 * (q.n || 0)]]; }, tmp = V();
+  function stroll(m, car, u, v, dt) { if (m.userData.fighting > t || m.userData.defeated) return true; tmp.copy(m.position); if (m.parent !== car.g) { m.parent.localToWorld(tmp); car.g.worldToLocal(tmp); } const dx = u - tmp.x, dz = v - tmp.z, l = hypot(dx, dz), k = min(1, dt * 1.5 / max(.001, l)); tmp.x += dx * k; tmp.z += dz * k; tmp.y = 1.41; const out = abs(tmp.z) > 1.9 && halls[car.c.stop], host = out || car.g; const a = l > .04 ? Math.atan2(-dx, -dz) : m.userData.look ?? 0; m.userData.look = a; if (m.parent !== host) host.add(m); if (out) { car.g.localToWorld(tmp); host.worldToLocal(tmp); m.position.set(tmp.x, 1.42, tmp.z); m.rotation.y = a + car.g.rotation.y; } else { m.position.copy(tmp); m.rotation.y = a; } m.material = l > .04 ? strides : restingCloth(1); return l < .04; }
+  function passengers(c, dt) { c.guests.forEach((q, n) => { q.n = n; q.car.c = c; const w = waits.find(w => w.i === c.stop && w.c === c && w.n === n), R = route(q); q.phase ??= 0; q.leg ??= 0;
+    if (c.wait > 0 && w && !q.changed) { if (q.phase === 0) { if (stroll(q.m, q.car, ...R[q.leg], dt)) { q.leg++; if (q.leg > 3) { q.phase = 1; q.leg = 2; const m = q.m; q.m = w.m; w.m = m; } } } else if (stroll(q.m, q.car, ...R[max(0, q.leg)], dt)) { q.leg--; if (q.leg < 0) { q.changed = true; q.phase = q.leg = 0; } } }
+    else if (q.m.parent !== q.car.g) { q.car.g.add(q.m); q.m.position.set(...[R[1][0], 1.41, 0]); q.changed = true; q.phase = q.leg = 0; }
+    else stroll(q.m, q.car, ...R[0], dt); }); }
+  // ---- Running ----
+  const E = 12.65, chimney = V(), drift = V(); function curve(s) { const a = railPath.at(s - 6, 0, pa).a, b = railPath.at(s + 6, 0, pb).a; return abs(Math.atan2(sin(b - a), cos(b - a))) / 12; }
+  const ahead = (c, i) => { const L = railPath.length; return ((c.dir * (stops[i] - c.at)) % L + L) % L; };
+  const upcoming = c => stops.map((_, i) => i).filter(i => i !== c.stop || c.wait).reduce((a, b) => { const p = ahead(c, a), q = ahead(c, b); return (q < .05 ? 1e9 : q) < (p < .05 ? 1e9 : p) ? b : a; });
+  function limit(c) { let v = 16; for (const d of [-20, 0, 14, 30]) { const k = curve(c.at + c.dir * d); if (k > .004) v = min(v, Math.sqrt(3.1 / k) + (d > 20 ? 1.6 : 0)); } return v; }
+  function update(c, dt) {
+    const p = c.cars[0].g.position, away = hypot(x - p.x, z - p.z), close = min(...c.cars.map(q => hypot(x - q.g.position.x, z - q.g.position.z)));
+    let target = 0, d = 0; if (c.wait > 0) { if (c.manual && c.guests.every(q => q.changed)) c.wait = min(c.wait, 1); c.wait = max(0, c.wait - dt); if (!c.wait) { c.next = c.stop < 0 ? c.next : (c.stop + c.dir + stops.length) % stops.length; whistle(c, away); } } else { d = ahead(c, c.next); target = c.manual ? 17 * (+!!keys.KeyW - .45 * !!keys.KeyS) : min(limit(c), Math.sqrt(1.5 * max(0, d - .02)) + .12); }
+    const brake = c.manual && keys.Space, rate = brake ? 5 : abs(target) < abs(c.speed) || target * c.speed < 0 ? 1.9 : 1.05 / (1 + abs(c.speed) * .05), old = c.speed; if (brake) target = 0; if (c.manual && !keys.KeyW && !keys.KeyS && !brake && !c.wait) target = Math.sign(c.speed) * max(0, abs(c.speed) - .25); if (c.derailed) target = 0;
+    c.speed += max(-rate * dt, min(rate * dt, target - c.speed)); c.push = (c.speed - old) / max(dt, 1e-4); const step = c.speed * dt; c.at = railPath.wrap(c.at + c.dir * step);
+    if (!c.wait) { if (c.stop >= 0 && min(ahead(c, c.stop), railPath.length - ahead(c, c.stop)) > 2) c.stop = -1; const hit = stops.findIndex((_, i) => { if (i === c.stop) return false; const q = ahead(c, i); return step >= 0 ? q < .03 || q > railPath.length - max(.03, step) : q < -step; }); if (hit >= 0 && (!c.manual || abs(c.speed) < 2.2)) { c.at = stops[hit]; c.stop = hit; c.next = (hit + c.dir + 4) % 4; c.speed = 0; c.wait = 18; for (const q of c.guests) { q.changed = false; q.phase = q.leg = 0; } if (away < 70) foley.play("hiss", { at: { x: p.x, y: p.y + 1, z: p.z }, gain: .8 }); } else if (hit >= 0) c.next = (hit + (step >= 0 ? c.dir : 0) + 4) % 4; }
+    passengers(c, dt); pose(c, dt); for (const q of c.cars) q.g.visible = hypot(x - q.g.position.x, z - q.g.position.z) < 215;
+    if (away > 235 && close > 215) return;
+    // Doors swing for whoever walks at them; gates open at a platform or under a hand.
+    const stood = c.wait > 0; c.gate = mix(c.gate, stood ? 1 : 0, 1 - Math.exp(-dt * 4)); if (c.gate > .99) c.gate = 1; const me = ride?.c === c ? ride : null;
+    for (const q of c.cars) if (q.doors) { for (const dd of q.doors) { const u = q.off + dd.e * 4.1, near_ = me && abs(me.u - u) < 1.25 && abs(me.v) < 1.0 && abs(me.h - 1.4) < .8 || c.guests.some(g => !g.changed && g.car === q && g.m.parent === q.g && Math.sign(g.u) === dd.e && abs(g.m.position.x - dd.e * 4.1) < 1.1), was = dd.want; dd.want = near_ ? 1 : 0; if (was !== undefined && was !== dd.want && close < 14) foley.play(dd.want ? "latch" : "doorShut", { at: q.g.position, gain: .5 }); dd.open = mix(dd.open, dd.want, 1 - Math.exp(-dt * 7)); dd.m.rotation.y = -PI / 2 + dd.e * dd.open * 1.52; } for (const gg of q.gates) { gg.open = mix(gg.open || 0, stood && gg.s < 0 || gg.hand > t ? 1 : 0, 1 - Math.exp(-dt * 6)); gg.m.rotation.y = gg.e * gg.s * gg.open * 1.45 * -1; } }
+    // Firing: turn to the coal, drive the shovel in, swing round, throw.
+    const cyc = (t * .32 + (c.dir > 0 ? 0 : .5)) % 1, S = c.stoker; if (!S.userData.defeated && !(S.userData.fighting > t)) { const turn = cyc < .35 ? smooth(min(1, cyc / .16)) : 1 - smooth(min(1, (cyc - .35) / .2)); S.rotation.y = mix(-PI / 2, PI / 2 - 6.283 * 0, turn); S.userData.stoke = cyc; const blaze = max(0, 1 - abs(cyc - .70) * 9); fire.intensity = away < 40 ? (inBore ? 9 : 5) + 16 * blaze + 2 * sin(t * 17) : 0; const rig_ = figures.live.get(S); if (rig_) { const A_ = S.worldToLocal(rig_.root.localToWorld(rig_.at(figures.ix.handR, tmp).clone())), B_ = S.worldToLocal(rig_.root.localToWorld(rig_.at(figures.ix.handL, tmp).clone())); c.shovel.position.copy(A_); c.shovel.quaternion.setFromUnitVectors(FWD, B_.sub(A_).normalize()); } if (away < 26 && cyc > .69 && !c.threw) { foley.play("shovel", { at: p, gain: .5 }); c.threw = true; } if (cyc < .5) c.threw = false; }
+    c.server.position.x = -2.1 + 1.7 * sin(t * .42); c.server.rotation.y = cos(t * .42) > 0 ? -PI / 2 : PI / 2; c.server.material = strides;
+    // Four exhaust beats to the wheel turn; steam from the open cylinder cocks on starting.
+    c.beat += abs(step); if (c.beat > 1.26) { c.beat %= 1.26; const load = max(.12, min(1, .35 + c.push * .7)); chimney.set(2.95, 4.65, 0); c.cars[0].g.localToWorld(chimney); drift.set(cos(p.a_ || 0), 0, 0).set(0, 0, 0); const f = V(1, 0, 0).applyQuaternion(c.cars[0].g.quaternion); if (away < 230) cloud.add(chimney, V(f.x * c.speed * .42, 2.6 + 2.4 * load, f.z * c.speed * .42), .95 + .55 * load, load > .5 ? 0x7f7b76 : 0xc4c1bc, 3.4 + 1.4 * load, 4); c.odd = !c.odd; if (away < 90 && t - (c.last || 0) > .085) { c.last = t; foley.play("chuff", { at: p, gain: .30 + .7 * load, rate: .9 + abs(c.speed) * .018 }); } if (c.speed > .2 && c.speed < 3 && away < 90) for (const e of sides) { const q = c.cars[0].g.localToWorld(V(3.4, .8, e * 1.4)); cloud.add(q, V(f.z * -e * 2 + f.x, .4, f.x * e * 2 + f.z), .35, 0xf4f4f2, 1.5, 4); } }
+    if (stood && away < 80 && Math.random() < dt * 3) cloud.add(c.cars[0].g.localToWorld(V(2.95, 4.65, 0)), V(0, 1.2, 0), .4, 0xdcdad6, 2.4); c.joint = (c.joint || 0) + abs(step); if (c.joint > 11) { c.joint %= 11; if (me && t - (c.clack || 0) > .1) { c.clack = t; foley.play("railJoint", { gain: .5 }); } else if (close < 30) foley.play("railJoint", { at: p, gain: .3 }); }
+    const bore = railPath.bores[0], gate_ = c.dir > 0 ? bore[0] : bore[1], g_ = ((c.dir * (gate_ - c.at)) % railPath.length + railPath.length) % railPath.length; if (g_ < 60 && g_ > 50 && !(c.warned > t)) { c.warned = t + 20; whistle(c, away); }
+    struck(c, close);
+  }
+  function whistle(c, away) { const p = c.cars[0].g.position; if (away < 260) foley.play("steamWhistle", away < 25 ? { gain: .55 } : { at: { x: p.x, y: p.y + 4, z: p.z }, gain: 1 }); for (let i = 0; i < 5; i++) cloud.add(c.cars[0].g.localToWorld(V(-.9, 4.2 + i * .06, .52)), V(0, 2 + i * .5, 0), .22, 0xffffff, 1.2, 4); }
+  function struck(c, close) { if (close > 9 || ride || inside || ascend || mounted || passageDeck || balloonRide || glide || t < recovery) return; const p = local(c, x, y, z); if (!p || p.h < -.4 || p.h > 3.6) return; if (!bump(c, p.u, p.v, p.h, .12)) return; const v = abs(c.speed);
+    const side = Math.sign(p.v) || 1, o = p.car.g.localToWorld(V(p.u - p.car.off, 0, side * 2.0)); if (v > 7 && abs(p.v) < 1.3 && t > safeAfter) { energy = 0; recovery = t + 1.6; safeAfter = t + 5; impacts.puff?.(V(x, y + 1, z), V(0, 1, 0), 4, 0x7a2a22, .5, 1); say("Struck by the express · Respawning beside the line"); x = p.car.g.localToWorld(V(p.u - p.car.off, 0, side * 3.1)).x; z = p.car.g.localToWorld(V(p.u - p.car.off, 0, side * 3.1)).z; touchdown(surface(x, z)); }
+    else { if (v > .5 && !(c.warn > t)) { c.warn = t + 3; say("Mind the train"); } x = o.x; z = o.z; } travelX = travelZ = 0; }
+  // ---- Light and weather inside the mountain ----
+  const fire = new T.PointLight(0xff8a3c, 0, 7, 1.6), lamp = new T.PointLight(0xffc987, 0, 26, 1.1); scene.add(fire, lamp); let inBore = 0; const boreCam = {};
+  function mountain(dt) { const q = railPath.near(x, z, boreCam), near_ = q && y < q.y + 5.6 && y > q.y - 1 && railPath.bores.some(([a, b]) => q.s > a - 14 && q.s < b + 14) && q.d < 14; boreOpen = !!near_; let deep = 0; if (near_) { const b = railPath.inBore(q.s); if (b) deep = smooth(min(1, min(q.s - b[0], b[1] - q.s) / 16)); } inBore = mix(inBore, deep, 1 - Math.exp(-dt * 5)); if (inBore > .005) { sun.intensity *= 1 - .97 * inBore; ambient.intensity *= 1 - .72 * inBore; scene.fog.color.lerp(nightFog.clone().multiplyScalar(.3), inBore); lamp.intensity = 7 * inBore; const s = railPath.at(Math.round(q.s / 10.6) * 10.6, 0, pb); lamp.position.set(mix(s.x, x, .5), q.y + 4.6, mix(s.z, z, .5)); } else lamp.intensity = 0; if (inCar()) { const l = [-2.8, 0, 2.8].reduce((a, b) => abs(ride.u - ride.car.off - a) < abs(ride.u - ride.car.off - b) ? a : b); ride.car.g.localToWorld(tmp.set(l, 3.45, 0)); lamp.position.lerp(tmp, lamp.lit ? 1 - Math.exp(-dt * 6) : 1); lamp.lit = true; lamp.intensity = 7 * max(inBore, 1 - sunLevel.value); } else lamp.lit = false; let host = trains.reduce((a, b) => a.cars[0].g.position.distanceTo(cam.position) < b.cars[0].g.position.distanceTo(cam.position) ? a : b); host.cars[0].g.localToWorld(fire.position.set(-3.0, 1.95, 0)); }
   function frame(dt) {
-    if(recovery&&t>=recovery){energy=100;recovery=0;}
-    delivery();
-    for(const g of stations)g.visible=hypot(x-g.position.x,z-16)<145;
-    rails.forEach((m,i)=>m.visible=hypot(x-28-i*24,z-16)<132);
-    trains.forEach(c=>update(c,dt));
+    if (recovery && t >= recovery) { energy = 100; recovery = 0; }
+    delivery(); trains.forEach(c => update(c, dt)); if (ride) { if (ride.car) yaw += ride.car.turned || 0; place(); }
+    const n = Math.max(1, Math.ceil(dt * 30)); for (let i = 0; i < n; i++) cloud.frame(dt / n);
+    for (const { m, h } of hands) m.rotation.x = (h ? hours / 12 : hours % 1) * tau;
+    halls.forEach(g => g.visible = hypot(x - g.position.x, z - g.position.z) < 165); for (const q of sections) { const d = hypot(x - q.x, z - q.z); q.g.visible = d < 235; } mountain(dt);
   }
-
-  function surface(u,v){
-    const cap=vault(u,v);if(y>=cap-.28&&Number.isFinite(cap))return cap;
-    const d=abs(v-16);
-    if(stops.some(a=>abs(a-u)<25)&&d>=5&&d<13.8)
-      return deck-.2*max(0,1+floor((d-11)/.4));
-    return u>=16&&u<=392&&d<5?10.16:ground(u,v);
-  }
-  function wall(u,v,h=y){
-    if(h<roofY&&trains.some(c=>abs(c.g.position.x-u)<20.25&&abs(c.g.position.z-v)<2))return true;
-    const d=abs(v-16);
-    for(const a of stops){
-      const l=abs(u-a);
-      if(l>25)continue;
-      if(h<11.08&&d>=5&&d<11.4)return true;
-      if(h<17&&abs(d-10)<.68&&abs(l-6*Math.round(l/6))<.68)return true;
-      if(h<12.36&&abs(d-9)<.6&&abs(l-12*Math.round(l/12))<1.6)return true;
-    }
-    return false;
-  }
-  function camera(u,h,v) {
-    if(!ride||ride.top)return wall(u,v,h);
-    return h>13.83||abs(v-ride.c.g.position.z)>1.52||u-ride.c.g.position.x>13.67||u-ride.c.g.position.x< -19.65;
-  }
-  function near(){
-    if(mounted||sailing||helm.active||balloonRide||passageDeck||climb||wyrm.riding||heldProp||carried||glide||falling)return;
-    return trains.find(c=>abs(x-c.g.position.x)<20&&abs(z-c.g.position.z)<4.4&&abs(y-deck)<2.1&&(c.wait>1||c.manual&&abs(c.speed)<.15));
-  }
-  const doors=[-15,-5,5,12];
-  function place(){
-    const {c,u,v,top,jump}=ride;
-    x=c.g.position.x+u;z=c.g.position.z+v;y=(top?roofY:deck+.04)+jump;
-  }
-  function board(c,top){
-    const l=x-c.g.position.x;
-    ride={c,u:top?l:doors.reduce((a,b)=>abs(a-l)<abs(b-l)?a:b),v:top?z-c.g.position.z:0,top,jump:0};
-    travelX=travelZ=0;swim=false;touchdown(top?roofY:deck);
-    place();
-  }
-  function land(oy){
-    const cap=vault(x,z);if(y<=cap&&oy>=cap-.15&&oy>=y){touchdown(cap);return true;}
-    if(ride||mounted||wyrm.riding||oy<roofY-.03||y>roofY)return false;
-    const c=trains.find(q=>abs(x-q.g.position.x)<20&&x-q.g.position.x<14&&abs(z-q.g.position.z)<1.9);
-    if(c){board(c,true);return true;}
-    return false;
-  }
-  function leave(){
-    const {c,top}=ride;
-    c.manual=false;ride=null;vy=0;
-    if(top){freeDrop(0,vy);driftX=c.speed+sidePace*cos(yaw)-forwardPace*sin(yaw);driftZ=-forwardPace*cos(yaw)-sidePace*sin(yaw);return;}
-    z=c.g.position.z+c.s*2.85;touchdown(surface(x,z));
-  }
-  function key(k){
-    if(recovery)return false;
-    if(!ride){
-      if(k!=="KeyE"&&k!=="Space")return false;
-      const c=near();if(!c)return false;
-      if(k==="Space"){
-        if(y<deck-.05||vy||abs(z-c.g.position.z)>3.15||x-c.g.position.x>13.6)return false;
-        vy=10.9;return true;
-      }
-      board(c,false);return true;
-    }
-    const {c,u,top}=ride;
-    if(k==="KeyV")cycleView();
-    if(k==="Escape")pause();
-    if(k==="KeyJ")toggleJournal();
-    if(k==="KeyX"&&!top){
-      if(abs(c.speed)>.15)say("Brake before stepping off");
-      else {ride.u=doors.reduce((a,b)=>abs(a-u)<abs(b-u)?a:b);place();leave();}
-    }else if(k==="KeyR"&&!c.manual){
-      ride.top=!top;ride.v=0;ride.jump=vy=0;place();
-    }else if(k==="Space"&&!c.manual&&!ride.jump)vy=top?6:3.1;
-    else if(!top&&k==="KeyE"&&u>10){
-      c.manual=!c.manual;
-      if(c.manual)yaw=-PI/2;
-      if(!c.manual){
-        const ahead=stops.filter(a=>(a-c.g.position.x)*Math.sign(c.speed||1)>.05);
-        if(!c.wait){c.next=stops.indexOf((c.speed<0?ahead.at(-1):ahead[0])??196);c.stop=-1;}
-      }
-      say(c.manual?"Driver · You have the regulator":"Driver · I’ll take it from here");
-    }else if(!top&&abs(u+3)<2.4&&(k==="KeyT"||k==="KeyC")){
-      const ok=crowns>=2;
-      if(ok){crowns-=2;energy=min(100,energy+20);}
-      dialogue.speak({body:c.bar,role:"Bartender",label:"Dining car",region:1,x,z},
-        ok?(k==="KeyT"?"Your tea, freshly steeped.":"One fresh coffee. Enjoy the journey."):"Two crowns for a cup, please.");
-    }
+  // ---- Ground, walls and the way aboard ----
+  const sf = {}, wf = {};
+  function surface(u, v) { const cap = vault(u, v); if (y >= cap - .28 && Number.isFinite(cap)) return cap; for (const a of stations) { const d = abs(v - a.z); if (abs(a.x - u) < 25 && d >= 5 && d < 13.8) return a.y + 1.4 - .2 * max(0, 1 + floor((d - 11) / .4)); } const q = railPath.near(u, v, sf); if (q && q.d < 5.35) { if (railPath.onSpan(q.s)) return y > q.y - .9 ? q.y + (q.d > 5.05 ? 1 : .1) : ground(u, v); if (!railPath.inBore(q.s) || boreOpen) return max(ground(u, v), q.y + .1); } return ground(u, v); }
+  function wall(u, v, h = y) {
+    for (const c of trains) if (hypot(c.cars[2].g.position.x - u, c.cars[2].g.position.z - v) < 32) { const p = local(c, u, h, v); if (p && bump(c, p.u, p.v, p.h, 0)) return true; }
+    for (const a of stations) { const d = abs(v - a.z), l = abs(u - a.x), H = h - a.y; if (l > 25 || d > 14 || H < -2) continue; if (H < 1.08 && d >= 5 && d < 11.4) return true; if (H < 7 && abs(d - 10) < .68 && abs(l - 6 * Math.round(l / 6)) < .68) return true; if (H < 2.36 && abs(d - 9) < .6 && abs(l - 12 * Math.round(l / 12)) < 1.6) return true; }
+    const q = railPath.near(u, v, wf); if (!q || q.d > 9.6) return false; const H = h - q.y; if (railPath.onSpan(q.s)) { if (H > -.9 && H < .62 && q.d > 4.95 && q.d < 5.5) return true; if (H < -1.2 && q.d < 5.7) { const [a, b] = railPath.spans[0], w = (b - a) / Math.round((b - a) / 13), k = (q.s - a) / w; if (abs(k - Math.round(k)) * w < 1.3) return true; } return false; }
+    if (boreOpen && railPath.inBore(q.s) && H < 9) return q.d > 4.55; return false; }
+  // A body needs headroom above a step's height, at its centre and a boot's width around.
+  function bump(c, u, v, h, r = .2) { for (const [a, b] of r ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]]) for (const [lo, hi] of solids(c, u + a, v + b)) if (lo < h + 1.68 && hi > h + .47) return true; return false; }
+  function floorAt(c, u, v, h) { let f = -Infinity; for (const [, hi] of solids(c, u, v)) if (hi <= h + .47 && hi > f) f = hi; return f; }
+  const inCar = () => ride && ride.h < 3.4 && ride.h > 1.2 && ride.car.doors && abs(ride.u - ride.car.off) < 4.1 && abs(ride.v) < 1.45;
+  function camera(u, h, v) { if (h > -40) { const q = railPath.near(u, v, wf); if (q && boreOpen && railPath.inBore(q.s) && (q.d > 4.5 || h > q.y + 6.4 - max(0, q.d - 3) * 1.4)) return true; } for (const c of trains) { const p = local(c, u, h, v); if (p) for (const [lo, hi] of solids(c, p.u, p.v)) if (p.h > lo - .1 && p.h < hi + .1) return true; } return ride ? false : wall(u, v, h); }
+  function place() { const r = ride; r.car = r.c.cars.reduce((a, b) => abs(r.u - a.off) - a.half < abs(r.u - b.off) - b.half ? a : b); const p = r.car.g.localToWorld(V(r.u - r.car.off, r.h, r.v)); x = p.x; y = p.y; z = p.z; }
+  function board(c, u, v, h) { ride = { c, u, v, h, car: null, wu: 0, wv: 0, lean: 0 }; c.manual = false; travelX = travelZ = 0; swim = false; const s = vy; if (falling || glide) touchdown(y); vy = min(0, s > 0 ? s : 0); place(); }
+  function leave() { const r = ride, f = V(1, 0, 0).applyQuaternion(r.car.g.quaternion), s = V(0, 0, 1).applyQuaternion(r.car.g.quaternion), k = r.c.speed + r.wu, up = vy; r.c.manual = false; ride = null; quit = t + .3; const mx = f.x * k + s.x * r.wv, mz = f.z * k + s.z * r.wv, high = y - surface(x, z) > 1.5 || abs(r.c.speed) > 5; if (high) { freeDrop(0, up); driftX = mx; driftZ = mz; tumble = abs(r.c.speed); } else { vy = up; travelX = mx; travelZ = mz; } }
+  let quit = 0, tumble = 0;
+  // Step, climb or fall onto whatever part of a train is underfoot.
+  function land(oy) { if (ride || mounted || wyrm.riding) return false; const cap = vault(x, z); if (y <= cap && oy >= cap - .15 && oy >= y) { touchdown(cap); return true; } if (t < quit) return false; for (const c of trains) { const p = local(c, x, y, z); if (!p) continue; const before = p.h + (oy - y); for (const [, hi] of solids(c, p.u, p.v)) if (p.h <= hi && before >= hi - .05) { const s = abs(vy || vertical); board(c, p.u, p.v, hi); vy = 0; landingDip = min(.3, s * .019); if (figures.loaded && s > 5) { foley.play("bodyFall", { at: { x, y, z }, gain: .5 }); combat.landed(s); } return true; } } return false; }
+  function mountUp() { if (t < quit || mounted || sailing || helm.active || balloonRide || passageDeck || climb || wyrm.riding || heldProp || carried || glide || falling || inside || swim || skiffRide) return false; const f = +!!keys.KeyW - !!keys.KeyS, s = +!!keys.KeyD - !!keys.KeyA; if (!f && !s) return false; const mx = s * cos(yaw) - f * sin(yaw), mz = -f * cos(yaw) - s * sin(yaw);
+    for (const c of trains) { if (abs(c.speed) > 6.5) continue; const p = local(c, x, y, z); if (!p) continue; const q = local(c, x + mx * .42, y, z + mz * .42); if (!q) continue; const gap = c.wait > 0 && abs(p.h - 1.4) < .3; for (const w of gap ? [q.v, Math.sign(q.v) * 1.28] : [q.v]) { if (gap && abs(q.v) > 2.0 && w !== q.v) continue; const h = floorAt(c, q.u, w, p.h); if (h > p.h - .25 && h > .4 && !bump(c, q.u, w, h, .14)) { board(c, q.u, w, h); return true; } } } return false; }
+  function near() { if (ride) return; return trains.find(c => { const p = local(c, x, y, z); return p && abs(p.v) < 4 && abs(p.h - 1.4) < 1.5; }); }
+  const inCab = () => ride && ride.u > E && ride.u < E + 2.95 && ride.h < 2, atBar = () => !!ride && ride.h < 2 && abs(ride.u - 4.2) < 2.1 && ride.v < .6;
+  function key(k) {
+    if (recovery) return false; if (!ride) return false; const { c } = ride;
+    if (k === "KeyV") cycleView(); else if (k === "Escape") pause(); else if (k === "KeyJ") toggleJournal();
+    else if (k === "KeyE" && inCab()) { c.manual = !c.manual; if (c.manual) { yaw = -PI / 2 + ride.car.g.rotation.y; pitch = 0; ride.v = -.95; ride.u = E + 1.7; focusView(false); } else if (!c.wait) c.next = upcoming(c); say(c.manual ? "Driver · You have the regulator" : "Driver · I’ll take it from here"); }
+    else if (atBar() && (k === "KeyT" || k === "KeyC")) { const ok = crowns >= 2; if (ok) { crowns -= 2; energy = min(100, energy + 20); } dialogue.speak({ body: c.bar, role: "Bartender", label: "Dining car", region: 1, x, z }, ok ? (k === "KeyT" ? "Your tea, freshly steeped." : "One fresh coffee. Enjoy the journey.") : "Two crowns for a cup, please."); }
+    else if (k === "KeyT") company.talk(); else if (k === "KeyF" && c.manual) whistle(c, 0);
+    else if (k === "Space" && !c.manual) { if (ride.ladder) { ride.ladder = false; ride.wv = -2; vy = 2; } else if (ride.grounded) vy = 6.2; }
+    else if (k === "KeyG" && !c.manual && ride.h > 3) { leave(); launch(); }
+    else if (!c.manual) gearKey(k);
     return true;
   }
-  function move(dt){
-    if(recovery)return true;
-    if(!ride)return false;
-    const {c,top}=ride;
-    const f=c.manual?0:+!!keys.KeyW-!!keys.KeyS,s=c.manual?0:+!!keys.KeyD-!!keys.KeyA;
-    const pace=(keys.ShiftLeft?5:3.3)/max(1,hypot(f,s));
-    forwardPace=f*pace;sidePace=s*pace;
-    ride.u+=(s*cos(yaw)-f*sin(yaw))*pace*dt;
-    ride.v-=(f*cos(yaw)+s*sin(yaw))*pace*dt;
-    vy-=18*dt;ride.jump=max(0,ride.jump+vy*dt);
-    if(!ride.jump)vy=0;
-    if(!top){
-      ride.u=max(-19.56,min(13.45,ride.u));
-      const width=doors.some(a=>abs(ride.u-a)<.58)?.86:.47;
-      ride.v=max(-width,min(width,ride.v));
-    }
-    place();
-    if(top&&(ride.u< -20||ride.u>14||abs(ride.v)>1.91))leave();
-    return true;
+  function move(dt) {
+    if (recovery) return true; if (tumble && !falling) { if (tumble > 7) { combat.hurt?.((tumble - 7) * 2.2, null, "fall"); landingDip = .32; foley.play("bodyFall", { at: { x, y, z }, gain: .9 }); } tumble = 0; }
+    if (!ride && !mountUp()) return false; const r = ride, { c } = r; let f = c.manual ? 0 : +!!keys.KeyW - !!keys.KeyS, s = c.manual ? 0 : +!!keys.KeyD - !!keys.KeyA;
+    const l = max(1, hypot(f, s)), pace = (keys.ShiftLeft ? 5.4 : 3.1) * (aiming ? .55 : 1); f *= pace / l; s *= pace / l; const a = yaw - r.car.g.rotation.y, tu = s * cos(a) - f * sin(a), tv = -(f * cos(a) + s * sin(a)), k = 1 - Math.exp(-dt * (r.grounded ? 12 : 2.5)); r.wu = mix(r.wu, tu, k); r.wv = mix(r.wv, tv, k); forwardPace = f; sidePace = s; const q = r.car, lu = r.u - q.off;
+    // Roof ladder beside each end door.
+    const rung = q.doors && [-1, 1].find(e => abs(lu - e * 4.5) < .42 && abs(r.v + 1.12) < .42), up = rung && r.h > 1.2 && r.h < 4.1 && abs(tu) > .5 ? -rung * Math.sign(tu) : 0;
+    if (rung && (r.ladder || up > 0)) { r.ladder = true; vy = 0; const w = up * 1.9; r.h = max(1.4, r.h + w * dt); r.u = q.off + rung * 4.5; r.v = mix(r.v, -1.12, min(1, dt * 9)); r.grounded = false; if (w && t > (r.step || 0)) { r.step = t + .30; foley.play("stepWood", { gain: .35 }); } if (r.h > 4.02 && up > 0) { r.ladder = false; r.u = q.off + rung * 4.02; r.h = 4.06; r.grounded = true; } else if (r.h <= 1.4 && up < 0) r.ladder = false; if (abs(tv) > 2.4 && r.h < 1.9) r.ladder = false; place(); return true; } r.ladder = false;
+    // Gates give way to a hand held against them for a moment.
+    if (q.gates && abs(lu) > 4.18 && abs(lu) < 5.2 && abs(r.v) > .9 && r.h < 2 && abs(tv) > 1.5 && Math.sign(tv) === Math.sign(r.v)) { r.lean += dt; if (r.lean > .22) for (const g of q.gates) if (g.e === Math.sign(lu) && g.s === Math.sign(r.v)) { if (!(g.hand > t)) foley.play("latch", { gain: .5 }); g.hand = t + 1.6; } } else r.lean = 0;
+    let u = r.u + r.wu * dt, v = r.v + r.wv * dt; const stuck = bump(c, r.u, r.v, r.h, .17); if (!stuck) { if (bump(c, u, r.v, r.h, .17)) { u = r.u; r.wu = 0; } if (bump(c, u, v, r.h, .17)) { v = r.v; r.wv = 0; } } r.u = u; r.v = v;
+    vy -= 18 * dt; let h = r.h + vy * dt; const base = floorAt(c, r.u, r.v, r.h); if (vy > 0 && bump(c, r.u, r.v, h, 0) && !stuck) { h = r.h; vy = 0; } if (h <= base + (vy <= 0 && r.grounded ? .12 : 0)) { if (!r.grounded && vy < -3) { landingDip = min(.2, -vy * .017); foley.play("stepWood", { gain: .6 }); } h = base > r.h + .02 ? min(base, r.h + dt * 5) : base; vy = 0; r.grounded = true; } else r.grounded = false; r.h = h;
+    if (r.grounded && hypot(f, s) && t > (r.step || 0)) { r.step = t + (keys.ShiftLeft ? .30 : .46); foley.play("stepWood", { gain: .3 }); }
+    place(); if (!r.grounded && base === -Infinity) { const w = surface(x, z); if (abs(r.v) > 1.5 || y < w + .5 || r.u > 22.6 || r.u < -24.9) leave(); } return true;
   }
-  function hud(){
-    if(ride){
-      const {c,u,top}=ride;
-      const status=Math.round(abs(c.speed)*3.6)+" km/h · "+(c.wait?names[c.stop]+" · "+Math.ceil(c.wait)+"s":names[c.next]);
-      hint.textContent=status+" · "+(c.manual?"W/S Drive or reverse · Space Brake · E Release":
-        top?"R Enter car · Space Jump":u>10?"E Drive · X Exit":abs(u+3)<2.4?"T Tea · C Coffee · 2 crowns":"Cab east → · R Roof · X Exit");
-    }else if(near())hint.textContent="E Board · Space + forward to vault from platform edge";
-    else if(hypot(x+12,z-10)<5&&t<24)hint.textContent="Crown Central · 58 m east · Gold squares on radar";
-  }
-  return {vault,strikeGlass,people,release(){if(ride)ride.c.manual=false;ride=null;},frame,move,key,hud,wall,camera,surface,land,stops,trains,get aboard(){return ride;}};
+  function hud() { if (ride) { const { c } = ride, speed = Math.round(abs(c.speed) * 3.6) + " km/h", where = c.wait ? names[c.stop] + " · leaves in " + Math.ceil(c.wait) + " s" : "Next stop " + names[c.next]; north.textContent = "Crown & Skeld Railway · " + speed; hint.textContent = where + " · " + (c.manual ? "W/S Drive, reverse · Space Brake · F Whistle · E Release" : ride.ladder ? "W Climb" : ride.h > 2.6 ? "Roof · G Glide" : inCab() ? "E Drive" : atBar() ? "T Tea · C Coffee · 2 crowns" : inCar() ? "Walk through the end doors" : abs(ride.v) < 1.6 && ride.car.doors ? "W Climb the ladder · Push a gate to step or jump off" : "Follow the gangway past the coal"); } else if (near()?.wait) hint.textContent = "Walk aboard by the end platforms · leaves in " + Math.ceil(near().wait) + " s"; else if (hypot(x + 12, z - 10) < 5 && t < 24) hint.textContent = "Crown Central · 58 m east · Gold squares on radar"; }
+  return { vault, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
 })();

@@ -156,7 +156,7 @@ const company=(()=>{
       if(o.next-t>1.3)o.body.rotation.x=-.29;
     }
     const o=nearest();
-    if(o&&!glide&&!shelter&&!sittingDown()&&!(railway.aboard&&abs(railway.aboard.u+3)<2.4))hint.textContent+=" · T "+(angry.has(o)?"Hostile ":"Talk to ")+o.role;
+    if(o&&!glide&&!shelter&&!sittingDown()&&!(railway.atBar()))hint.textContent+=" · T "+(angry.has(o)?"Hostile ":"Talk to ")+o.role;
   }
   function sittingDown(){return civic.sitting||shelter?.cafe;}
   return {alarm,frame,provoke,talk,strike,extra:()=>cast.filter(o=>o.staff||["Marine","Guard"].includes(o.role)||o.body.userData.job)};
