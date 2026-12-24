@@ -24,69 +24,26 @@ function sampleMesh(i) {
     }
     const m=mesh(finish.architecture);m.userData={i,r,hits:0,crate:true};return m;
   }
-  if (i === 0 || i === 4) {
-    round(0, 0, 0, r, r, r, i ? 0xc43924 : 0x468644, 12);
-    if (!i)
-      for (let k = 0; k < 10; k++) {
-        const a = (k * tau) / 10;
-        for (let j = -4; j < 4; j++) {
-          const p = j * 0.31,
-            q = p + 0.31;
-          ring(
-            0.307 * cos(p) * cos(a),
-            0.307 * sin(p),
-            0.307 * cos(p) * sin(a),
-            0.017,
-            0.307 * (sin(q) - sin(p)),
-            0.016,
-            0xa5bc53,
-            4,
-            1,
-            0.307 * (cos(q) - cos(p)) * cos(a),
-            0.307 * (cos(q) - cos(p)) * sin(a),
-          );
-        }
-      }
-    ring(0, r - 0.02, 0, 0.022, 0.087, 0.013, oakHull, 5, 1, 0.038);
-  } else if (i === 1) {
-    ring(0, -r, 0, 0.137, 0.4, 0.137, 0xb5432f, 16);
-    for (const h of [-0.2, -0.08, 0.04, 0.16])
-      ring(
-        0,
-        h,
-        0,
-        0.145,
-        0.04,
-        0.145,
-        h === -0.08 || h === 0.04 ? 0xffdda1 : 0xb1c8cc,
-        16,
-      );
-    round(0, 0.19, 0, 0.141, 0.02, 0.141, 0xc3ced3);
+  const k = new craft.Kit(), { PAINT, METAL, SILK, TIMBER, GLASS, PLANK, ROPE } = craft, wob = (u, v, f) => hash(floor(u * f) % f, floor(v * f * .6));
+  if (i === 0) { // ripe melon: soft ribs, broken dark stripes, a pale resting patch and a dry stalk
+    k.grid((u, v) => { const a = u * tau, q = v * PI, R = r * (1 + .012 * cos(a * 10)) * (1 + .03 * cos(q * 2)); return [R * sin(q) * cos(a), R * .96 * cos(q), R * sin(q) * sin(a)]; }, 80, 40, SILK, (u, v) => { const st = cos(u * tau * 10 + .9 * sin(v * 23) + .6 * sin(v * 51 + u * 40)); return v > .84 ? 0xd9cf86 : st > .25 ? 0x1f4a22 : st > -.05 ? 0x3b7030 : 0x8fb35a; }, { wrap: true, flip: true, uv: (u, v) => [u, v] }).tube([[0, r * .92, 0], [.01, r + .03, .01], [.045, r + .06, .02]], .012, TIMBER, 0x6d6136, { seg: 8 });
+  } else if (i === 4) {
+    k.grid((u, v) => { const a = u * tau, q = v * PI, R = r * sin(q) * (1 + .10 * cos(q)) * (1 + .025 * cos(a * 5) * sin(q)), y_ = r * .92 * cos(q) - r * .30 * Math.exp(-(sin(q) ** 2) * 16) * Math.sign(cos(q)); return [R * cos(a), y_, R * sin(a)]; }, 40, 28, SILK, (u, v) => v < .10 ? 0xb9a24a : new T.Color(0xa81a18).lerp(new T.Color(0xd8803a), .55 * max(0, sin(u * 12.6 + v * 2)) * (.5 + .5 * sin(v * 5))).getHex(), { wrap: true, flip: true, uv: (u, v) => [u, v] }).tube([[0, r * .55, 0], [.006, r * .95, 0], [.022, r * 1.15, .004]], .006, TIMBER, 0x4b3018, { seg: 8 }).grid((u, v) => { const L = .085 * v; return [.012 + L, r * .98 + .03 * sin(v * 2.6), (u - .5) * .05 * sin(PI * min(1, .08 + v * .92))]; }, 4, 10, SILK, 0x4d7a34);
+  } else if (i === 1) { // soup tin: rolled rims, beaded sides, printed paper label
+    const R = .137; k.lathe([[0, -r], [R * .9, -r + .004], [R * .93, -r + .012], [R * 1.035, -r + .006], [R * 1.04, -r + .018], [R, -r + .024], [R, .176], [R * 1.04, .182], [R * 1.035, .194], [R * .94, .190], [R * .92, .180], [R * .7, .182], [R * .68, .178], [0, .178]], METAL, 0xc4c9cc, { n: 40 }).lathe([[R * 1.012, -.165], [R * 1.012, .150]], PAINT, (u, y_) => { const top = y_ > 0, d = abs(((u * 2) % 1) - .5); return 0xffffff; }, { n: 40 });
+    k.grid((u, v) => { const a = -u * tau, y_ = mix(-.165, .150, v); return [R * 1.016 * cos(a), y_, R * 1.016 * sin(a)]; }, 72, 26, PAINT, (u, v) => { const q = (u * 2) % 1 - .5, d = hypot(q * 3.0, (v - .52) * 1.35); return v < .06 || v > .94 ? 0xd9a73c : d < .20 ? 0xb8281e : d < .30 ? 0xf4e6c2 : d < .34 ? 0xd9a73c : v > .56 ? 0xa52820 : 0xefe2c0; }, { wrap: true });
   } else if (i === 2) {
-    ring(0, -r, 0, 0.128, 0.31, 0.128, 0x228575, 14);
-    ring(0, 0.02, 0, 0.128, 0.1, 0.049, 0x287a61, 14);
-    ring(0, 0.12, 0, 0.049, 0.17, 0.049, 0x288368, 12);
-    ring(0, -0.19, 0, 0.131, 0.13, 0.131, 0xffd392, 14);
-    ring(0, 0.26, 0, 0.059, 0.042, 0.059, 0xb87e43);
+    k.lathe([[0, -r + .03], [.06, -r + .02], [.11, -r], [.125, -r + .012], [.128, -r + .04], [.128, .0], [.122, .035], [.095, .08], [.058, .115], [.047, .14], [.046, .235], [.056, .24], [.058, .262], [.054, .272], [.040, .274]], METAL, 0x1f6b4a, { n: 40, metal: .15 }).lathe([[.040, .24], [.040, .30], [.036, .305], [0, .305]], TIMBER, 0xb08a5a, { n: 18 });
+    k.grid((u, v) => { const a = -.9 + u * 1.8; return [.1305 * sin(a), mix(-.20, -.045, v), .1305 * cos(a)]; }, 24, 14, PAINT, (u, v) => abs(u - .5) > .47 || abs(v - .5) > .45 ? 0xb58a3c : hypot((u - .5) * 1.8, (v - .62) * 1.0) < .16 ? 0x7a1e24 : v < .3 && abs(u - .5) < .32 && (v * 20 | 0) % 2 ? 0x4a3a28 : 0xf0e3c4);
   } else if (i === 3) {
-    ring(0, -r, 0, 0.13, 0.23, 0.23, 0xba5b33, 12);
-    ring(0, 0.02, 0, 0.23, 0.15, 0.12, 0xe29d55, 12);
-    ring(0, 0.17, 0, 0.15, 0.04, 0.15, 0x913820, 12);
+    k.lathe([[0, -r], [.115, -r], [.13, -r + .012], [.19, -.10], [.222, -.02], [.215, .05], [.165, .115], [.128, .15], [.132, .175], [.158, .192], [.160, .206], [.146, .210], [.118, .175], [.112, .15], [.14, .10], [0, .05]], PAINT, (u, y_) => { const g = y_ > -.03 && y_ < .045; return g ? (abs(((u * 10) % 1) - .5) * .07 > abs(y_ - .008) - .004 ? 0xf0dcae : 0x2e5a6e) : y_ > .16 ? 0x8a3c22 : y_ < -.14 ? 0xa85a34 : 0xc06a3c; }, { n: 60 });
+    for (const q of [-1, 1]) k.tube([[q * .13, .16, 0], [q * .215, .155, 0], [q * .235, .10, 0], [q * .20, .055, 0]], .018, PAINT, 0xb8623a, { seg: 16 });
   } else {
-    box(0, -0.29, 0, 0.47, 0.58, 0.11, 0xac6c39);
-    for (let k = 0; k < 3; k++)
-      round(
-        0,
-        0,
-        0.062 + 0.007 * k,
-        0.208 - k * 0.067,
-        0.208 - k * 0.067,
-        0.012,
-        k === 1 ? 0xffebba : 0xa52b26,
-        12,
-      );
+    for (let j = 0; j < 5; j++) k.box((j - 2) * .096, 0, 0, .092, .58, .055, PLANK, [0x9c6a3c, 0x8c5c34, 0xa87444, 0x90623a, 0x9a6638][j], { along: 1 }); for (const h of [-.2, .2]) k.box(0, h, -.045, .47, .06, .035, TIMBER, 0x5a3822);
+    k.grid((u, v) => { const a = u * tau, q = .218 * v; return [q * sin(a), q * cos(a), .031]; }, 60, 20, PAINT, (u, v) => v < .16 ? 0xc02a20 : v < .20 ? 0x2a1c16 : floor(v * 5) % 2 ? 0xf0e4c6 : v > .8 ? 0x2c4a78 : 0xb42a22);
+    for (const [q, h] of [[.10, .24], [-.17, -.22], [.19, .02]]) k.ball(q, h, .029, [.007, .007, .004], METAL, 0x5b5f63, { n: 8, m: 4 });
   }
-  const m = mesh();
+  const m = k.mesh();
   m.userData = { i, r, hits: 0 };
   return m;
 }
@@ -347,8 +304,12 @@ function sampleImpact(m, dir, slot) {
     (i === 5 && ++d.hits < 2 && slot !== 3)
   ) {
     if (i === 1) {
+      // Sheet metal folds in where it was struck and stays that way.
       d.dents = min(5, (d.dents || 0) + 1);
-      m.scale.set(1 + 0.012 * d.dents, 1 - 0.045 * d.dents, 1);
+      if (!d.own) { d.own = true; m.geometry = m.geometry.clone(); }
+      const q = m.geometry.attributes.position, n = new Vec(), into = dir.clone().normalize().applyQuaternion(m.quaternion.clone().invert()), hit = into.clone().multiplyScalar(-0.137).setY((Math.random() - 0.5) * 0.24);
+      for (let v = 0; v < q.count; v++) { n.fromBufferAttribute(q, v); const near = Math.exp(-n.distanceToSquared(hit) / 0.0052); if (near > 0.02) { n.addScaledVector(into, near * (0.034 + 0.012 * sin(n.y * 90 + n.x * 60))); q.setXYZ(v, n.x, n.y, n.z); } }
+      q.needsUpdate = true; m.geometry.computeVertexNormals();
     }
     d.speed = dir.clone().normalize().multiplyScalar(force);
     d.speed.y = max(1.7, d.speed.y + 2);
@@ -357,7 +318,14 @@ function sampleImpact(m, dir, slot) {
   }
   const col = [0xf84747, 0xdddddd, 0x6fd4ae, 0xc96830, 0xffde82, 0xdb9951][i];
   strokeEffects.burst(p.x, p.y, p.z, col, 19);
-  if (i === 0) strokeEffects.burst(p.x, p.y, p.z, 0x679332, 9);
+  if (typeof impacts !== "undefined") {
+    const go = dir.clone().normalize().multiplyScalar(.6).add(new Vec(0, .8, 0));
+    if (i === 0) { impacts.chip(p, go, 22, 0xd63a3e, { size: .055, speed: 3.4, spread: 2.2, life: 9, bounce: .12 }); impacts.chip(p, go, 14, 0x3d7a34, { size: .075, long: 1.6, speed: 3, spread: 2, life: 9, bounce: .1 }); impacts.chip(p, go, 16, 0x1a1210, { size: .010, speed: 3.6, spread: 2.4 }); impacts.puff(p, go, 5, 0xf0777a, .3); }
+    if (i === 2) { impacts.chip(p, go, 26, 0x2f8a62, { size: .030, long: 1.8, speed: 3.2, spread: 2, life: 9, bounce: .25 }); foley.play("glass", { at: p, gain: 1 }); }
+    if (i === 3) { impacts.chip(p, go, 24, 0xb8623a, { size: .05, long: 1.5, speed: 2.8, spread: 1.8, life: 10, bounce: .2 }); foley.play("stone", { at: p, gain: .8, rate: 1.4 }); }
+    if (i === 4) impacts.chip(p, go, 16, 0xf4e6b4, { size: .028, speed: 3, spread: 2, life: 7, bounce: .15 });
+    if (i === 5) impacts.chip(p, go, 16, 0xa87444, { size: .05, long: 3, speed: 3, spread: 1.6, life: 9 });
+  } else if (i === 0) strokeEffects.burst(p.x, p.y, p.z, 0x679332, 9);
   yard.props.splice(idx, 1);
   remove(m);
 }

@@ -115,7 +115,7 @@ function marine(name) {
     }
   }
 }
-const oceanLife = ["Sea turtle", "Manta ray", "Sunfin shoal"];
+const oceanLife = ["Sea turtle", "Manta ray", "Sunfin shoal", "Moon jelly"];
 function reef(u, w, v, i) {
   for (let j = 0; j < 5; j++) {
     let a = j * 2.4,

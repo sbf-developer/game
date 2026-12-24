@@ -28,7 +28,7 @@ let resolutionFactor = 1,
 // Adjust slowly and leave High at the selected resolution.
 let settleUntil = 0;
 function adapt(seconds) {
-  if (!active || !atlas.hidden || qualityIndex === 2 || inside || seconds > 0.2)
+  if (!prefs.auto || !active || !atlas.hidden || qualityIndex === 2 || inside || seconds > 0.2)
     return;
   elapsed += seconds;
   samples++;
@@ -44,13 +44,13 @@ function adapt(seconds) {
 function resize() {
   redraw = true;
   let scale =
-    min(1, [850, 1200, 1800][qualityIndex] / innerWidth) * resolutionFactor;
+    min(prefs.scale > 100 ? 2 : 1, ([850, 1200, 1800][qualityIndex] / innerWidth) * prefs.scale / 100) * resolutionFactor;
   renderer.setSize(innerWidth * scale, innerHeight * scale, false);
   canvas.style.width = "100%";
   canvas.style.height = "100%";
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
-  renderer.shadowMap.enabled = qualityIndex > 0;
+  renderer.shadowMap.enabled = qualityIndex > 0 && prefs.shadows;
   renderer.shadowMap.needsUpdate = true;
   scene.fog.density = [0.009, 0.0068, 0.0052][qualityIndex];
   quality.textContent = "Q　 •　 " + levels[qualityIndex];
@@ -61,7 +61,7 @@ quality.onclick = () => {
   resolutionFactor = 1;
   elapsed = 0;
   samples = 0;
-  qualityIndex = (qualityIndex + 1) % 3;
+  prefs.quality = qualityIndex = (qualityIndex + 1) % 3;
   resize();
   say(levels[qualityIndex]);
 };
@@ -297,7 +297,7 @@ onmouseup = (e) => {
   if (e.button === 2) {
     combat.guard(false);
     inspecting = false;
-    focusView(false);
+    if (prefs.holdAim) focusView(false);
   }
 };
 canvas.onmousedown = (e) => {
@@ -320,7 +320,7 @@ canvas.onmousedown = (e) => {
     !glide &&
     !swim && !climb && !heldProp && !carried && satchel.hidden
   )
-    return focusView(true);
+    return focusView(prefs.holdAim || !aiming);
   if (e.button === 2 && active && realm === "home" && (tool === 3 || tool === 4) && readyPose() && satchel.hidden)
     return combat.guard(true);
   if (e.button === 2 && third && realm === "home" && !ascend && !inside) {
@@ -355,12 +355,12 @@ onmousemove = (e) => {
     const flying = ascend || (glide && realm === "home");
     if (flying)
       mouseBank = max(-0.72, min(0.72, mouseBank - e.movementX * 0.009));
-    const precision=aiming && tool===9 ? .32 : aiming ? .68 : 1;
+    const precision=(aiming ? (tool===9 ? .32 : .68)*prefs.aim/100 : 1)*prefs.look/100, tiltWay=prefs.invert?-1:1;
     yaw -= e.movementX * precision * (flying ? 0.0041 : 0.0023);
     pitch =
       glide && realm === "home" && !ascend
-        ? pitch - e.movementY * 0.0037
-        : max(-1.565, min(1.565, pitch - e.movementY * precision * 0.0023));
+        ? pitch - e.movementY * 0.0037 * tiltWay * prefs.look / 100
+        : max(-1.565, min(1.565, pitch - e.movementY * precision * tiltWay * 0.0023));
   }
 };
 canvas.onwheel = (e) => {
@@ -876,7 +876,7 @@ function wildlife(c, dt) {
       o.escape = Math.atan2(o.x - x, o.z - z);
     }
     if (pelagic.includes(o.name)) {
-      deepFrame(o);
+      sealife.has(o.name) ? sealife.frame(o, dt) : deepFrame(o);
       continue;
     }
     if (
@@ -910,6 +910,10 @@ function wildlife(c, dt) {
     if (o.lotus) {lotusCity.routine(o,dt);continue;}
     if (o.name === "Pack camel" || o.name === "Frost seal") {
       coastalFauna(o, dt);
+      continue;
+    }
+    if (sealife.has(o.name)) {
+      sealife.frame(o, dt);
       continue;
     }
     if (o.name === "Reef fish" || oceanLife.includes(o.name)) {
@@ -995,6 +999,8 @@ function wildlife(c, dt) {
   }
 }
 function frame(now) {
+  if (prefs.fps && now - last < 1000 / prefs.fps - 2.5) return requestAnimationFrame(frame);
+  if (typeof settings !== "undefined") settings.tick(now);
   adapt((now - last) / 1000);
   let dt = min(0.05, (now - last) / 1000);
   last = now;
@@ -1002,7 +1008,12 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  if (typeof settings !== "undefined" && settings.opened && !redraw) {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (civic.reading || !guide.hidden || !satchel.hidden || !book.hidden) {
+    showcase.frame(dt);
     requestAnimationFrame(frame);
     return;
   }
@@ -1334,6 +1345,7 @@ function frame(now) {
   craft.frame();
   shipwright.frame(active ? dt : 0);
   figures.frame(active ? dt : 0);
+  sealife.view(active ? dt : 0);
   grounding.frame();
   filmPass.render();
   arms.render(dt);

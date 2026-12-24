@@ -540,16 +540,6 @@ function chunk(a, b) {
     )
       continue;
     if (railReserve(x,z)) continue;
-    if (y < -2 && i % 19 === 0) reef(x, y, z, i);
-    if (y < -1.7 && i % 5 === 0) {
-      for (let j = 0; j < 4; j++)
-        tri(
-          [x - 0.085, y - 0.08, z],
-          [x + j * 0.19 - 0.25, y + 0.46 + hash(i, j) * 0.91, z + 0.2],
-          [x + 0.085, y - 0.08, z + 0.04],
-          j % 2 ? 0x43836b : 0x5ca373,
-        );
-    }
     if (((k === 3 || k === 2) && i % 12 !== 0) || y < 0.92 || y > 19) continue;
     let h = 0.17 + rand() * 0.32;
     meadow.push(x, y, z);
@@ -739,11 +729,13 @@ function chunk(a, b) {
   if (offshore < -16 && sighting < 0.67) {
     spawn(pelagic[floor((3 * sighting) / 0.67)], X + 16, Z + 16);
   }
+  if (offshore < -5 && sighting > 0.72 && sighting < 0.9)
+    for (let i = 0; i < 3; i++) spawn("Dolphin", X + 12 + i * 2.6, Z + 14 + (i % 2) * 3);
   if (ground(X + 16, Z + 16) < -2) spawn("Reef fish", X + 16, Z + 16);
   for (let i = 0; i < 7; i++) {
     let u = X + hash(a * 13 + i, b) * 32,
       v = Z + hash(b * 23 + i, a) * 32;
-    if (ground(u, v) < -2.2) spawn(oceanLife[i % 3], u, v);
+    if (ground(u, v) < -2.2) spawn(oceanLife[i % 4], u, v);
   }
   if (!planned && du === 7 && dv === 16) {
     spawn("Manta ray", 6 + X, Z + 6);
@@ -784,10 +776,12 @@ function chunk(a, b) {
     spawn("Pack camel", X + 20, Z + 19);
   if (k === 2 && offshore < -1.5 && offshore > -15 && sighting < 0.48)
     spawn("Frost seal", X + 16, Z + 16);
+  for (const o of objects) if (o.hall) dressing.dress(o, land);
   chunks.set(a + "," + b, { a, b, land, objects, actors, meadow, detailStart });
 }
 const models = {};
 function creature(name) {
+  if (typeof sealife !== "undefined" && sealife.has(name)) return sealife.specimen(name);
   if (!models[name]) {
     if (name === "Wayfarer") outfit(2);
     else if (name === "Pack camel") packCamel(0, 0, 0);

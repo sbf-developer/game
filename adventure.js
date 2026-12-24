@@ -211,7 +211,7 @@ function cameraView(local, dt = 0.016) {
         : tool === 10
           ? 49
           : 41
-    : 69 +
+    : prefs.fov +
       (glide
         ? min(11, airspeed * 0.32)
         : mounted
@@ -330,7 +330,7 @@ function cameraView(local, dt = 0.016) {
   else treeFade.value.set(1e8, 1e8);
   const eyeHeight=civic.sitting?1.32:wyrm.walking?2.36:1.66;
   let below = y + eyeHeight < 0;
-  const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock);
+  const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock) * prefs.bob / 100;
   cam.position.set(
     x,
     y + eyeHeight + lift + bob + (mounted ? horseSeat * 0.48 : 0),
@@ -405,7 +405,7 @@ function cameraView(local, dt = 0.016) {
   sky.visible = !below;
   scene.background = below ? deep : null;
   scene.fog.color.set(below ? 0x064253 : 0xb5d6e8);
-  scene.fog.density = below ? 0.068 : [0.0076, 0.0057, 0.0045][qualityIndex];
+  scene.fog.density = below ? 0.068 : ([0.0076, 0.0057, 0.0045][qualityIndex] * 100) / prefs.view;
 }
 const deep = new T.Color(0x064253);
 function launch() {

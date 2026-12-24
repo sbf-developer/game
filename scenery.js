@@ -181,11 +181,13 @@ doorFinish.onBeforeCompile = (s) => {
  `,
     );
 };
+const underSun = { value: 1 };
 const landscape = new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89});
 const brushPoint = {value:new T.Vector4(0,0,0,-10)};
 landscape.onBeforeCompile = (s) => {
   s.uniforms.brushPoint = brushPoint;
   s.uniforms.wetness = dampGround;
+  s.uniforms.sunUnder = underSun;
   s.uniforms.grain = { value: grain };
   s.uniforms.sunVector = solar;
   s.uniforms.surfaces = { value: surfaces };
@@ -217,7 +219,9 @@ landscape.onBeforeCompile = (s) => {
   );
   s.fragmentShader =
     field +
-    `uniform float wetness;uniform vec3 sunVector; uniform sampler2D surfaces;
+    `uniform float sunUnder;
+    float seaWeb(vec2 p,float k){vec2 q=p*.62;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.7+k*.9+float(i)*2.1),cos(q.x*1.5-k*.8+float(i)))*.55;a+=1./(1.+abs(sin(q.x+q.y*.4)+cos(q.y-q.x*.3))*9.);}return a*.62;}
+    uniform float wetness;uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
     float reliefMap(vec2 uv,vec2 cell){
       vec2 p=abs(fract(.5*uv)*2.-1.);
@@ -248,6 +252,7 @@ landscape.onBeforeCompile = (s) => {
  float leaf=n(q*6.2)+.55*n(q*13.);
  if(kind.x>.36&&leaf<.43)discard;
  diffuseColor.rgb*=mix(vec3(.48,.62,.75),vec3(1.55,1.35,.96),smoothstep(.36,1.16,leaf+.19*kind.x));
+ if(diffuseColor.g>diffuseColor.r||diffuseColor.r>.3)diffuseColor.rgb*=mix(vec3(.30,.27,.18),vec3(1.),smoothstep(20.,42.,length(cameraPosition-loc)));
  }else if(kind.y<.5 && loc.y>.38){
  float crag=smoothstep(.15,.56,1.-slope.y+.31*(pat-.4));
  bool meadow=diffuseColor.g>diffuseColor.b*1.5 && diffuseColor.g>.8*diffuseColor.r;
@@ -299,8 +304,18 @@ landscape.onBeforeCompile = (s) => {
    totalEmissiveRadiance+=vec3(.49,.19,.035);
  }
  if(loc.y<0.) {
- float light=sin(loc.x*4.+pat*7.+clock)+sin(loc.z*5.+pat*8.-clock*.7);
- diffuseColor.rgb*=vec3(.46,.93,1.)*(1.+.62*smoothstep(1.1,1.98,light));
+ // Pale rippled sand on the flats, bare rock on the drop-offs, and moving sunlight over both.
+ float near_=1.-smoothstep(16.,44.,length(cameraPosition-loc));
+ if(kind.x<.08&&kind.y<.5){
+   float sandy=smoothstep(.70,.93,slope.y+.10*(pat-.5));
+   float comb=.5+.5*sin(loc.z*5.2+loc.x*1.7+5.*fb(loc.xz*.5));
+   vec3 bed=mix(vec3(.17,.185,.17)*(.45+1.1*pat),vec3(.47,.41,.30)*(.80+near_*(.17*comb+.10*(n(q*31.)-.5))),sandy);
+   bed=mix(bed,vec3(.13,.21,.12),(1.-sandy)*.45*smoothstep(.45,.75,fb(loc.xz*.8)));
+   diffuseColor.rgb=mix(diffuseColor.rgb,bed,smoothstep(.0,-.8,loc.y));
+ }
+ float net=seaWeb(loc.xz,clock)*near_*clamp(slope.y*1.3-.2,0.,1.);
+ totalEmissiveRadiance+=diffuseColor.rgb*sunUnder*exp(loc.y*.075)*smoothstep(.0,-.4,loc.y)*(vec3(.30,.58,.56)*.42+vec3(.95,1.,.84)*net*1.35);
+ diffuseColor.rgb*=vec3(.62,.93,1.);
  }`,
     );
   s.fragmentShader = s.fragmentShader
@@ -406,49 +421,20 @@ function pine(x, y, z, h, c) {
     let r =
       h *
       spread *
-      (0.228 - j * 0.023) *
+      (0.2 - j * 0.0205) *
       (0.89 + 0.21 * hash(j + floor(x * 4), floor(z)));
     for (let i = 0; i < 10; i++) {
       let a = (i * tau) / 10 + j * 2.4 + spread * 6,
         b = a + tau / 10,
         w = y + h * (0.2 + j * 0.106);
       let tip = [
-          x + cos((a + b) / 2) * r * 1.16,
+          x + cos((a + b) / 2) * r * 1.1,
           w - h * 0.052,
-          z + sin((a + b) / 2) * r * 1.16,
+          z + sin((a + b) / 2) * r * 1.1,
         ],
         peak = [x, w + h * 0.237, z];
       let color = c + j * 0x050804 + (i % 3) * 0x040502;
-      // Drooping branch sprays stagger the outline of each tier.
-      if (j < 6) {
-        const mid = (a + b) * 0.5;
-        const reach = 1.19 + 0.28 * hash(i + floor(x), j + floor(z));
-        const bough = (angle, dist, level) => [
-          x + cos(angle) * r * dist,
-          w + h * level,
-          z + sin(angle) * r * dist,
-        ];
-        for (let side of [-1, 1]) {
-          tri(
-            bough(mid, 0.54, 0.092),
-            bough(mid + side * 0.31, 0.91, 0.023),
-            bough(mid + side * 0.12, reach, -0.043 - 0.035 * hash(i, j + side)),
-            color + 0x071108,
-          );
-        }
-      }
       tri([x + r * cos(a), w, z + r * sin(a)], peak, tip, color);
-      if (j < 5 && i % 2 === 0)
-        tri(
-          tip,
-          [
-            tip[0] + r * 0.24 * cos(a),
-            w - h * (0.052 + 0.05 * hash(i, j)),
-            tip[2] + r * 0.24 * sin(a),
-          ],
-          [x + r * cos(a), w, z + r * sin(a)],
-          color,
-        );
       tri(tip, peak, [x + r * cos(b), w, z + r * sin(b)], color);
     }
   }
@@ -475,22 +461,6 @@ function maple(x, y, z, h, c) {
       c + i * 0x020401,
       6,
     );
-    for (let j = 0; j < 5; j++) {
-      const angle = a + j * 1.26,
-        dx = sin(angle),
-        dz = cos(angle);
-      const leaf = (radius, height, side) => [
-        x + u * 1.14 + h * (dx * radius + dz * side),
-        y + w + h * height,
-        z + v * 1.14 + h * (dz * radius - dx * side),
-      ];
-      tri(
-        leaf(0.094, 0.014, -0.051),
-        leaf(0.094, 0.009, 0.051),
-        leaf(0.181, -0.092 + hash(i, j) * 0.114, 0),
-        c + i * 0x020401 + 0x101607,
-      );
-    }
   }
 }
 function makeAnimal(name) {

@@ -99,7 +99,7 @@ const finish=(()=>{
     amount.value=loaded?[0,.81,1][qualityIndex]:0;
     light.value=(.035+.49*sunLevel.value)*(1-.45*weather.rain);
     architecture.envMapIntensity=landscape.envMapIntensity=light.value;
-    renderer.toneMappingExposure=1.03+.13*(1-sunLevel.value);
+    renderer.toneMappingExposure=(1.03+.13*(1-sunLevel.value))*prefs.bright/100;
   }
   return {architecture,ready,update,get loaded(){return loaded;}};
 })();

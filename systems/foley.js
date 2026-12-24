@@ -46,6 +46,8 @@ const foley = (() => {
     crackTimber: () => sound(1.7, (a, r) => { for (let i = 0; i < 26; i++) { const o = 1.2 * (i / 26) ** .55 + .03 * rnd(); strike_(a, r, max(0, o), 210 + 420 * abs(rnd()), .25 + .5 * (i / 26), .016, [1, 2.3, 4.1], 1); } noise(a, r, .3, 1.2, .3, 200, 2400, .5, .4); press(a, 1.4); }),
     timberFall: () => sound(1.6, (a, r) => { tone(a, r, 0, 74, 1, .16, 34, .05); noise(a, r, 0, .5, 1, 60, 1400, .09, .002, .4); noise(a, r, .02, 1.4, .45, 1200, 7500, .3, .05, .6); strike_(a, r, .02, 130, .8, .09, [1, 1.9, 3.2]); press(a, 1.5); }),
     bodyFall: () => sound(.5, (a, r) => { tone(a, r, 0, 86, 1, .05, 42, .02); noise(a, r, 0, .3, .7, 90, 1300, .045, .002, .5); noise(a, r, .05, .3, .22, 700, 3600, .06, .02); press(a, 1.4); }),
+    coins: () => sound(.5, (a, r) => { for (let i = 0; i < 6; i++) strike_(a, r, .02 + i * .045 + .02 * abs(rnd()), 3900 + 1500 * abs(rnd()), .42, .05, [1, 1.47, 2.19, 3.05], .2); press(a, 1); }),
+    bite: () => sound(.45, (a, r) => { noise(a, r, 0, .12, 1, 120, 2600, .02, .001, .5); strike_(a, r, .05, 1500, .5, .012); noise(a, r, .06, .3, .5, 200, 1800, .07, .01, .5); tone(a, r, .04, 95, .8, .05, 48); press(a, 1.5); }),
     block: () => sound(.8, (a, r) => { strike_(a, r, 0, 1120, 1, .16, [1, 1.74, 2.9, 4.6, 6.6], .9); strike_(a, r, .012, 690, .5, .09); press(a, 1.5); }),
     case: () => sound(.34, (a, r) => { strike_(a, r, 0, 3650, .8, .062, [1, 1.53, 2.41, 3.32], .35); strike_(a, r, .070, 3900, .30, .045, [1, 1.53, 2.41]); press(a, 1); }), dry: () => sound(.08, (a, r) => { strike_(a, r, 0, 1900, .8, .014); press(a, 1); }), cellOut: () => sound(.4, (a, r) => { strike_(a, r, 0, 780, .7, .04); for (let i = 0; i < 4; i++) tone(a, r, .02, 420 * (i + 1), .12, .09, 90 * (i + 1), .06); press(a, 1); }), cellIn: () => sound(.6, (a, r) => { strike_(a, r, 0, 690, .9, .045); tone(a, r, .05, 140, .35, .16, 640, .18, .04); press(a, 1.1); }),
     winch: () => sound(1.0, (a, r) => { for (let i = 0; i < 13; i++) { strike_(a, r, i * .066, 1250 + i * 28, .5, .013); noise(a, r, i * .066 + .02, .04, .16, 300, 1500, .014, .004); } strike_(a, r, .90, 760, 1, .035); press(a, 1.1); }),
@@ -64,7 +66,7 @@ const foley = (() => {
     if (at) { const u = at.x - x, w = at.z - z; d = hypot(u, (at.y ?? y) - y, w); if (d > 90) return; pan = d > .3 ? (u * cos(yaw) - w * sin(yaw)) / d : 0; }
     const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), covered = !!(inside || shelter || passageDeck), wet_ = realm === "home" && !inside && cam.position.y < 0;
     s.buffer = bank.get(name); s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = gain * .8 / (1 + d * .16 + d * d * .004); f.type = "lowpass"; f.frequency.value = wet_ ? 480 : max(700, 19000 * Math.exp(-d / 26)); p.pan.value = max(-.85, min(.85, pan * min(1, d / 2)));
-    s.connect(f).connect(g).connect(p).connect(soundscape.out); if (covered) { hall ??= room(); if (!hall.fed) { hall.fed = true; const q = ctx.createGain(); q.gain.value = .5; hall.connect(q).connect(soundscape.out); } p.connect(hall); }
+    s.connect(f).connect(g).connect(p).connect(soundscape.fx); if (covered) { hall ??= room(); if (!hall.fed) { hall.fed = true; const q = ctx.createGain(); q.gain.value = .5; hall.connect(q).connect(soundscape.fx); } p.connect(hall); }
     voices++; s.onended = () => { voices--; p.disconnect(); }; s.start(now + delay + d / 343);
   }
   // Timed cues for each mechanism. Seconds after the shot, or share of a reload.

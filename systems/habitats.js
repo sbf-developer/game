@@ -11,6 +11,7 @@ const fieldBounty = new Map([
   ["Blue whale", 18],
   ["Reef shark", 10],
   ["Giant octopus", 15],
+  ["Dolphin", 8],
 ]);
 function recordSpecies(o) {
   if (found.has(o.name) || !fieldBounty.has(o.name)) return false;
@@ -155,6 +156,7 @@ function marineGiant(name) {
   }
 }
 function deepFrame(o) {
+  if (sealife.has(o.name) && o.body.userData.sea) return sealife.frame(o, 0.016);
   const whale = o.name === "Blue whale",
     oct = o.name === "Giant octopus";
   const radius = whale ? 9 : oct ? 1.6 : 5;

@@ -3,6 +3,10 @@
 function createSoundscape(ctx) {
   const out = ctx.createGain(),
     limiter = ctx.createDynamicsCompressor();
+  const bed = ctx.createGain(), fx = ctx.createGain();
+  bed.connect(out); fx.connect(out);
+  function balance() { bed.gain.setTargetAtTime(prefs.nature / 80, ctx.currentTime, .05); fx.gain.setTargetAtTime(prefs.effects / 100, ctx.currentTime, .05); }
+  balance();
   out.gain.value = 0;
   out.connect(limiter).connect(ctx.destination);
   const noise = ctx.createBuffer(2, ctx.sampleRate * 5, ctx.sampleRate);
@@ -26,7 +30,7 @@ function createSoundscape(ctx) {
       level = ctx.createGain();
     level.gain.value = 0;
     const stereo = ctx.createStereoPanner();
-    filter.connect(level).connect(stereo).connect(out);
+    filter.connect(level).connect(stereo).connect(bed);
     src.start(0, Math.random() * 4);
     return (gain, hz = freq, pan = 0) => {
       stereo.pan.setTargetAtTime(pan, ctx.currentTime, 0.25);
@@ -54,7 +58,7 @@ function createSoundscape(ctx) {
     env.gain.setValueAtTime(0, begin);
     env.gain.linearRampToValueAtTime(volume, begin + min(0.035, length * 0.14));
     env.gain.exponentialRampToValueAtTime(0.00001, finish);
-    voice.connect(env).connect(stereo).connect(out);
+    voice.connect(env).connect(stereo).connect(fx);
     src.start(begin, noisy ? Math.random() * 4 : 0);
     src.stop(finish + 0.02);
   }
@@ -235,6 +239,8 @@ function createSoundscape(ctx) {
   return {
     ctx,
     out,
+    fx,
+    balance,
     mixWorld,
     event,
     volume(value) {
@@ -248,7 +254,7 @@ const soundControl = document.getElementById("soundControl");
 function setMix() {
   soundControl.textContent = "F8 · Sound " + ["off", "low", "on"][soundLevel];
   soundscape?.volume(
-    active && !document.hidden ? [0, 0.24, 0.63][soundLevel] : 0,
+    active && !document.hidden ? ([0, 0.24, 0.63][soundLevel] * prefs.master) / 100 : 0,
   );
 }
 function enableSound() {

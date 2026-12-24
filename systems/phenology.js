@@ -155,8 +155,25 @@ const fieldLife = (() => {
       }
     }
   }
+  const heads = {};
+  function head(name, build) {
+    if (heads[name]) return heads[name];
+    const p = [], c = [], quad = (a, b, d, e, x1, x2) => { p.push(...a, ...b, ...d, ...a, ...d, ...e); for (const k of [x1, x1, x2, x1, x2, x2]) { pigment.set(k); c.push(pigment.r, pigment.g, pigment.b); } };
+    build(quad);
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("color", new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+    const m = new T.InstancedMesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 30); m.frustumCulled = false; m.count = 0; m.raycast = () => {}; scene.add(m); return heads[name] = m;
+  }
+  const bloom = () => head("bloom", quad => {
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 20; i++) { const a = i / 20 * tau + r * 0.16, L = 0.046 - r * 0.009, up = 0.15 + r * 0.32, w = 0.0042, C = cos(a), S = sin(a), at = (f, side) => [C * L * f * cos(up) - S * side * w, 0.004 + L * f * sin(up), S * L * f * cos(up) + C * side * w]; quad(at(0.1, -1), at(0.1, 1), at(1, 1.1), at(1, -1.1), 0xd98a08, 0xffd22e); }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * tau, C = cos(a), S = sin(a), at = (f, side) => [C * 0.017 * f - S * side * 0.004, -0.014 + 0.02 * f, S * 0.017 * f + C * side * 0.004]; quad(at(0.3, -1), at(0.3, 1), at(1, 0.4), at(1, -0.4), 0x4d7a34, 0x6f9a48); }
+  });
+  const clock = () => head("clock", quad => {
+    for (let i = 0; i < 70; i++) { const b = Math.acos(1 - 2 * (i + 0.5) / 70), a = i * 2.39996, d = new Vec(sin(b) * cos(a), cos(b), sin(b) * sin(a)), s = new Vec(-sin(a), 0, cos(a)), u = d.clone().cross(s), at = (f, q, w) => d.clone().multiplyScalar(f).addScaledVector(q, w).toArray(); quad(at(0.006, s, -0.0004), at(0.006, s, 0.0004), at(0.038, s, 0.0004), at(0.038, s, -0.0004), 0x8a7a5a, 0xe8e4d8);
+      for (let k = 0; k < 5; k++) { const q = s.clone().multiplyScalar(cos(k * 1.257)).addScaledVector(u, sin(k * 1.257)), n = s.clone().multiplyScalar(-sin(k * 1.257)).addScaledVector(u, cos(k * 1.257)), tipp = d.clone().multiplyScalar(0.043).addScaledVector(q, 0.0085), base = d.clone().multiplyScalar(0.037); quad(base.clone().addScaledVector(n, -0.0004).toArray(), base.clone().addScaledVector(n, 0.0004).toArray(), tipp.clone().addScaledVector(n, 0.0004).toArray(), tipp.clone().addScaledVector(n, -0.0004).toArray(), 0xf4f2ea, 0xffffff); } }
+  });
   return function (local) {
     pool.count = 0;
+    for (const k in heads) heads[k].count = 0;
     pool.visible = qualityIndex > 0 && !shelter && y < 45;
     if (!pool.visible) return;
     const season = day % 4,
@@ -233,34 +250,30 @@ const fieldLife = (() => {
           (u + tip) * 0.5,
           h + 0.18,
           v,
-          0.012,
-          0.2,
-          0.012,
+          0.0045,
+          0.19,
+          0.0045,
           0x618435,
           0,
           -lean,
         );
         const age = (hours / 24 + seed * 3 + season * 0.34) % 1;
-        if (age < 0.47) {
-          draw(tip, h + 0.36, v, 0.072, 0.036, 0.072, 0xffbc0a);
-          draw(tip, h + 0.386, v, 0.041, 0.018, 0.041, 0xffe652);
-        } else {
-          for (let j = 0; j < 12; j++) {
-            const a = j * 2.4,
-              b = Math.acos(1 - (j + 0.5) / 6);
-            const f = max(0, (age - 0.66 - j * 0.017) * 65);
-            if (f > 4) continue;
-            draw(
-              tip + 0.065 * cos(a) * sin(b) + wind * f,
-              h + 0.36 + 0.065 * cos(b) + f * (0.36 + 0.19 * sin(a + t)),
-              v + 0.065 * sin(a) * sin(b) + wind * f * 0.42,
-              0.023,
-              0.019,
-              0.022,
-              0xfffae7,
-            );
-          }
+        const kind = age < 0.47 ? bloom() : clock();
+        if (kind.count < 30) {
+          const loose = age < 0.47 ? 1 : max(0.45, 1 - max(0, age - 0.7) * 1.8);
+          part.position.set(tip, h + 0.375, v);
+          part.rotation.set(0.25 * sin(seed * 90), seed * 60, -lean, "YXZ");
+          part.scale.setScalar(loose);
+          part.updateMatrix();
+          kind.setMatrixAt(kind.count++, part.matrix);
+          kind.instanceMatrix.needsUpdate = true;
         }
+        // Ripe seeds leave on the wind one at a time.
+        if (age > 0.66)
+          for (let j = 0; j < 5; j++) {
+            const f = ((age - 0.66) * 40 + j * 0.8) % 4;
+            draw(tip + wind * f, h + 0.38 + f * (0.3 + 0.15 * sin(j + t)), v + wind * f * 0.42, 0.007, 0.004, 0.007, 0xfffaf0);
+          }
       }
     }
     pool.instanceMatrix.needsUpdate = true;

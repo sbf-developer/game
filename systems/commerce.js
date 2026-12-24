@@ -1,6 +1,6 @@
 // One equipment ledger is shared by all realms. Resource stacks use the existing bag.
 let crowns = 60,
-  selection = 0,
+  selection = 10,
   shop = null,
   receipt = "";
 const capacity = 8,
@@ -167,15 +167,12 @@ function packKey(k) {
   } else if (k === "KeyZ" && selection === 0) {
     eat();
     receipt = "Health · " + Math.round(energy) + "%";
-  } else if (k === "ArrowUp" || k === "ArrowDown") {
-    do {
-      selection =
-        (selection + (k === "ArrowUp" ? -1 : 1) + prices.length) %
-        prices.length;
-    } while (selection === 4);
+  } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) {
+    const order = [8, 10, 13, 9, 14, 11, 12, 7, 5, 6, 0, 1, 2, 3], at = max(0, order.indexOf(selection));
+    selection = order[(at + (k === "ArrowUp" || k === "ArrowLeft" ? -1 : 1) + order.length) % order.length];
     receipt = "";
   } else if (k === "KeyB" || k === "KeyS")
-    receipt = trade(selection, k === "KeyB") || "Find a merchant";
+    receipt = tradeBulk(k === "KeyB") || "Find a merchant";
   else if (k === "Enter" && selection > 4 && owned[selection - 4]) {
     tool = selection - 4;
     pickEquipped=false;

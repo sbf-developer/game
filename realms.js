@@ -201,7 +201,7 @@ sea.material.fragmentShader = sea.material.fragmentShader.replace(
 const daylightColor = new T.Color(),
   nightFog = new T.Color(0x203752);
 function cycle(dt) {
-  hours += dt / 25;
+  hours += (dt / 25) * (prefs.clock / 100);
   if (hours >= 24) {
     day++;
     hours -= 24;

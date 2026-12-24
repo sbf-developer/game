@@ -112,7 +112,7 @@ const dialogue = (() => {
     u.lang = voice?.lang || "en-US";
     u.rate = rate;
     u.pitch = pitch;
-    u.volume = (soundLevel === 1 ? 0.42 : 1) * (+level.value === 1 ? 0.38 : 1) *
+    u.volume = (prefs.master * prefs.voices) / 1e4 * (soundLevel === 1 ? 0.42 : 1) * (+level.value === 1 ? 0.38 : 1) *
       (ambient ? 0.48 : 1) * max(0.12,1-max(0,d-1.6)/8);
     const state = current = {actor,preview,ambient,room:inside,u,playing:false};
     const finish = error => {

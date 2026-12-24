@@ -15,7 +15,7 @@ const combat = (() => {
   // ---- The traveller takes harm ----
   let sting = 0, stingDir = 0, down_ = 0, fallBody = null; const shade = document.createElement("div"); shade.id = "hurtShade"; document.body.append(shade);
   function hurt(n, dir, cause) {
-    if (t < sanctuary || down_ || n <= 0) return; if (guarding() && dir && cause !== "fall" && cause !== "shot") { const ahead = -(dir.x * sin(yaw) + dir.z * cos(yaw)); if (ahead < -.35) { n *= tool === 4 && !bladeAlt ? .12 : .4; const p = V(x - sin(yaw) * .7, y + 1.35, z - cos(yaw) * .7); impacts.spark(p, V(sin(yaw), .4, cos(yaw)), 20, 0xffe0a0, 6); foley.play("block", { gain: 1 }); guardKick = 1; } }
+    n *= prefs.harm / 100; if (cause === "fall" && !prefs.falls) return; if (t < sanctuary || down_ || n <= 0) return; if (guarding() && dir && cause !== "fall" && cause !== "shot") { const ahead = -(dir.x * sin(yaw) + dir.z * cos(yaw)); if (ahead < -.35) { n *= tool === 4 && !bladeAlt ? .12 : .4; const p = V(x - sin(yaw) * .7, y + 1.35, z - cos(yaw) * .7); impacts.spark(p, V(sin(yaw), .4, cos(yaw)), 20, 0xffe0a0, 6); foley.play("block", { gain: 1 }); guardKick = 1; } }
     energy = max(0, energy - n); safeAfter = t + 7; sting = min(1, .35 + n / 30); stingDir = dir ? Math.atan2(dir.x, dir.z) - yaw : 0; pitch += (Math.random() - .3) * .02 * n / 10; if (n > 2) foley.play("flesh", { gain: .7 }); if (n > 7 && soundscape) foley.play("grunt", { gain: .5 });
     if (dir && n > 8) { travelX += dir.x * 2; travelZ += dir.z * 2; } say(Math.ceil(energy) + " HP"); if (!energy) perish(dir || V(0, 0, 0), cause);
   }

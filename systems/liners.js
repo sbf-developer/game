@@ -806,6 +806,7 @@ function soundChannel(dt) {
     } else f.position.set(u,h,v);
     f.visible=f.position.y>ground(f.position.x,f.position.z)+.38;
     f.rotation.y=a+PI/2;
+    const swim_=f.material.userData.swim;if(swim_)swim_.phase.value=t*8+i;
   });
   const p=g.position;
   if (passageDeck?.c===c && p.y< -2 && t>(c.ping||0)) {

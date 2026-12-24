@@ -390,7 +390,7 @@ function gearMotion() {
   }
   hero.children[0].rotation.y += 0.51 * slash - 0.3 * draw + 0.26 * load;
   // The shoulder absorbs most of the impulse, then the view settles.
-  const jolt = tool >= 6 && !loading ? Math.exp(-age * 9) * min(1, age * 30) * [0.034, 0.02, 0.012, 0.05, 0.014][tool - 6] * (gunAlt && tool === 6 ? 1.4 : 1) : 0;
+  const jolt = tool >= 6 && !loading ? (prefs.shake / 100) * Math.exp(-age * 9) * min(1, age * 30) * [0.034, 0.02, 0.012, 0.05, 0.014][tool - 6] * (gunAlt && tool === 6 ? 1.4 : 1) : 0;
   cam.rotation.x += jolt;
   cam.rotation.z += jolt && jolt * 0.35 * sin(charges[tool] * 2.3);
   cam.rotation.z += 0.012 * slash - 0.012 * load;

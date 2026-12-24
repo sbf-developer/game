@@ -50,7 +50,7 @@ function weatherFrame(dt) {
   const front =
     0.65 * sin(t * 0.022 + x * 0.0028) + 0.35 * sin(t * 0.037 + z * 0.0033);
   const amount =
-    smooth(min(1, max(0, (front - 0.48) * 3.1))) *
+    (prefs.weather === "clear" ? 0 : prefs.weather === "rain" ? 0.85 : smooth(min(1, max(0, (front - 0.48) * 3.1)))) *
     max(0, min(1, (88 - max(0, y - ground(x, z))) / 36));
   snowfall.value =
     ground(x, z) > 26 ||

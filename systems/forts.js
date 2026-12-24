@@ -304,8 +304,8 @@ function townSquare(add,X,Z,k){
     for(let i=0;i<10;i++)for(let j=0;j<8;j++)
       box(14+i,8.05,-48+j,.991,.018,.99,(i+j)%2?0xc7b394:0xbda991);
     fountain(18.5,-44.5);
-    for(const x of [13,24])for(const z of [-55,-42])tree(x,z);
-    shop(7,-56);shop(25,-35);
+    for(const x of [15.6,24])for(const z of [-55,-42])tree(x,z);
+    shop(17,-37);shop(25,-35);
     for(const s of [-1,1]){
       const x=18.5+s*3.58;
       box(x,8.42,-44.5,.51,.12,2.52,0x72442c);

@@ -59,7 +59,7 @@ const ragdoll = (() => {
   const shapes = { Horse: { half: .34, h: 1.32 }, Stag: { h: .85, half: .19, neck: .58 }, "Dune oryx": { h: .85, half: .19, neck: .58 }, "Alpine ibex": { h: .85, half: .19, neck: .58 }, Wolf: { h: .56, half: .17, neck: .56 }, Tiger: { h: .56, half: .19, neck: .56 }, "Snow tiger": { h: .56, half: .19, neck: .56 }, Bear: { h: .74, half: .34, neck: .62 } };
   const carcasses = new Map(), slope = V(), qa = new Q(), qb = new Q(), qc = new Q();
   function collapse(o) {
-    if (carcasses.has(o)) return carcasses.get(o); const s = shapes[o.name] || (o.body === coach.draft ? shapes.Horse : null); if (!s) return null; const blow = o.lastBlow, side = blow ? Math.sign(blow.dir.x * cos(o.body.rotation.y) - blow.dir.z * sin(o.body.rotation.y)) || 1 : Math.random() < .5 ? 1 : -1; const C = { o, s, side, at: t, yaw: o.body.rotation.y, x: o.x, z: o.z, slide: blow ? min(1.2, blow.push * .12) : .2, dir: blow?.dir || V(0, 0, 1), speed: o.velocity || o.pace || 0 };
+    if (o.body.userData.sea) return null; if (carcasses.has(o)) return carcasses.get(o); const s = shapes[o.name] || (o.body === coach.draft ? shapes.Horse : null); if (!s) return null; const blow = o.lastBlow, side = blow ? Math.sign(blow.dir.x * cos(o.body.rotation.y) - blow.dir.z * sin(o.body.rotation.y)) || 1 : Math.random() < .5 ? 1 : -1; const C = { o, s, side, at: t, yaw: o.body.rotation.y, x: o.x, z: o.z, slide: blow ? min(1.2, blow.push * .12) : .2, dir: blow?.dir || V(0, 0, 1), speed: o.velocity || o.pace || 0 };
     if (!o.body.children[0]) { const g = o.body.geometry = o.body.geometry.clone(), m = g.attributes.position; C.src = m.array.slice(); C.nrm = g.attributes.normal.array.slice(); } carcasses.set(o, C); return C;
   }
   function settleBeast(o, dt) {

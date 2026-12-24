@@ -90,7 +90,7 @@ function makeMeadow() {
   let oldX, oldZ;
   return function meadowFrame() {
     m.visible =
-      qualityIndex > 0 && !swim && !shelter && y < 22 && y - ground(x, z) < 8;
+      prefs.grass && qualityIndex > 0 && !swim && !shelter && y < 22 && y - ground(x, z) < 8;
     if (!m.visible) return;
     const a = Math.round(x / 4) * 4,
       b = Math.round(z / 4) * 4;

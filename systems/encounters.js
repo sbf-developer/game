@@ -5,7 +5,9 @@ function threat(o, dt) {
   const person = o.name === "Wayfarer";
   if (!person && !["Bear","Snow tiger"].includes(o.name) && o.name !== "Tiger" && o.name !== "Wolf") return false;
   const d = hypot(x - o.x, z - o.z);
+  if (prefs.temper === "fierce" && !person && d < 15 && t > sanctuary && !shelter && !glide && abs(y - o.y) < 2.5) o.hostile = t + 7;
   if (
+    prefs.temper !== "calm" &&
     ["Tiger","Snow tiger"].includes(o.name) &&
     d < 5.4 &&
     abs(y - o.y) < 2.1 &&

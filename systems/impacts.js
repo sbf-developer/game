@@ -140,12 +140,12 @@ const impacts = (() => {
       case "leaf": flutter(p, floor(5 + 14 * k), h.tint); foley.play("leaves", { at: p, gain: .5 + .3 * k }); break;
       case "glass": chip(p, back, floor(10 + 12 * k), 0xd8eff6, { size: .02, speed: 2.6, bounce: .2 }); stamp(h, "crack", .26 + .3 * k); foley.play("glass", { at: p, gain: .9 }); break;
       case "snow": chip(p, back, 10, 0xffffff, { size: .018, speed: 2.4, bounce: .05, life: 2 }); puff(p, n, 5, 0xffffff, .34, 1.1); foley.play("earth", { at: p, gain: .5 }); break;
-      case "flesh": chip(p, back, floor(5 + 8 * k), 0x5c0d0c, { size: .008, speed: 1.6, spread: .9, bounce: 0, life: 1.6 }); puff(p, back, 2, 0x7a2320, .12, .5); foley.play("flesh", { at: p, gain: .9 }); bleed(p, dir, k); break;
+      case "flesh": if (!prefs.blood) { puff(p, back, 2, 0xcfc4b0, .12, .5); foley.play("flesh", { at: p, gain: .9 }); break; } chip(p, back, floor(5 + 8 * k), 0x5c0d0c, { size: .008, speed: 1.6, spread: .9, bounce: 0, life: 1.6 }); puff(p, back, 2, 0x7a2320, .12, .5); foley.play("flesh", { at: p, gain: .9 }); bleed(p, dir, k); break;
       case "scale": spark(p, back, 14, 0xffd9a0, 6); foley.play("clang", { at: p, gain: .6, rate: .8 }); break;
       default: chip(p, back, floor(6 + 9 * k), h.kind === "sand" ? 0xdcc695 : 0x5b4229, { size: .014, speed: 2.8, bounce: .1, life: 3 }); if (h.kind === "earth") chip(p, back, 4, 0x6f8a3d, { long: 3, size: .012, speed: 2.2, bounce: 0 }); puff(p, V(0, 1, 0), 3 + floor(2 * k), h.kind === "sand" ? 0xe2cf9f : 0x8a735a, .24 + .2 * k, 1); stamp(h, hole || "earth", hole ? size : .10 + .12 * k); foley.play("earth", { at: p, gain: .5 + .4 * k });
     }
   }
-  function bleed(p, dir, k) { const g = ground(p.x + dir.x * .6, p.z + dir.z * .6); if (p.y - g < 2.4 && g > 0 && !shelter) stamp({ point: V(p.x + dir.x * .6 + rnd(-.2, .2), g + .01, p.z + dir.z * .6 + rnd(-.2, .2)), normal: V(ground(p.x - .3, p.z) - ground(p.x + .3, p.z), .6, ground(p.x, p.z - .3) - ground(p.x, p.z + .3)).normalize() }, "blood", .22 + .3 * k); }
+  function bleed(p, dir, k) { if (!prefs.blood) return; const g = ground(p.x + dir.x * .6, p.z + dir.z * .6); if (p.y - g < 2.4 && g > 0 && !shelter) stamp({ point: V(p.x + dir.x * .6 + rnd(-.2, .2), g + .01, p.z + dir.z * .6 + rnd(-.2, .2)), normal: V(ground(p.x - .3, p.z) - ground(p.x + .3, p.z), .6, ground(p.x, p.z - .3) - ground(p.x, p.z + .3)).normalize() }, "blood", .22 + .3 * k); }
   function force(h, w, dir) { // loose bodies take the hit where it lands
     const o = h.object && dynamics.bodies.get(h.object) || h.object?.parent && dynamics.bodies.get(h.object.parent); if (!o) return false; const j = dir.clone().multiplyScalar(w.push * min(2.2, o.mass ** .5)); o.body.applyImpulseAtPoint(j, h.point, true); return true; }
   // Called when a projectile arrives.
