@@ -793,6 +793,7 @@ function creature(name) {
     else makeAnimal(name);
     models[name] = soften(mesh(animatedMaterial(name)));
     models[name].castShadow = false;
+    if (fauna.loaded) fauna.fitWild(name, models[name]);
   }
   const specimen = models[name].clone();
   if (name === "Blue whale") specimen.scale.setScalar(3.35);
@@ -815,19 +816,21 @@ Object.assign(sun.shadow.camera, {
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.normalBias = 0.09;
 sun.shadow.bias = -0.00015;
+const shadowRay = new T.Vector3();
 function updateLight() {
   if (
-    sun.target.position.distanceTo(cam.position) > 8 ||
+    sun.target.position.distanceTo(cam.position) > (glide || falling || wyrm.riding ? 19 : 8) ||
     !sun.shadow.map ||
     sun.userData.tick !== floor(hours * 6)
   ) {
     sun.target.position.copy(cam.position);
+    grounding.snap(sun.target.position, shadowRay.set(solar.value.x, max(0.28, abs(solar.value.y)), solar.value.z).normalize());
     sun.userData.tick = floor(hours * 6);
     sun.position
       .set(solar.value.x, max(0.28, abs(solar.value.y)), solar.value.z)
       .normalize()
       .multiplyScalar(86)
-      .add(cam.position);
+      .add(sun.target.position);
     renderer.shadowMap.needsUpdate = true;
   }
 }

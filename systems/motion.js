@@ -4,24 +4,25 @@ const performanceClips = [
   null,
   null,
   null,
-  { length: 0.53 },
-  { length: 0.48 },
+  // Melee contact arrives with the edge, not with the click.
+  { length: 0.78, cue: 0.42 },
+  { length: 0.62, cue: 0.22 },
   { length: 0.84, cue: 0.48 },
-  { length: 0.52, capacity: 5, refill: 1.55, tint: 0xffc979 },
+  { length: 0.92, capacity: 5, refill: 2.5, tint: 0xffc979 },
   { length: 0.36, capacity: 7, refill: 1.24, tint: 0x91faff },
   { length: 0.24, capacity: 10, refill: 1.12, tint: 0xd9a5ff },
-  { length: 1.04, capacity: 3, refill: 2.2, tint: 0xd9eeff },
-  { length: 0.58, capacity: 1, refill: 1.28, tint: 0xffdd9b },
+  { length: 1.12, capacity: 3, refill: 2.7, tint: 0xd9eeff },
+  { length: 0.4, capacity: 1, refill: 1.7, tint: 0xffdd9b },
 ];
 let bladeAlt=false,gunAlt=false;
 const regularBlade=performanceClips[4],regularRifle=performanceClips[6];
-const sidearm={length:.34,capacity:6,refill:2.08,tint:0xffbd63};
+const sidearm={length:.34,capacity:6,refill:2.7,tint:0xffbd63};
 let savedCylinder=6;
 function variant(slot,alt){
   if(!owned[slot])return say("Recover your "+tools[slot]+" first");
   resetGesture();focusView(false);
   if(slot===4){
-    bladeAlt=alt;performanceClips[4]=alt?{length:.29}:regularBlade;
+    bladeAlt=alt;performanceClips[4]=alt?{length:.34,cue:.14}:regularBlade;
   }else if(slot===6&&gunAlt!==alt){
     gunAlt=alt;
     [charges[6],savedCylinder]=[savedCylinder,charges[6]];
@@ -68,7 +69,7 @@ function refill() {
   focusView(false);
   Object.assign(gesture, { slot: tool, age: 0, loading: true, pending: false });
   swing = c.refill;
-  soundscape?.event(670, 230, 0.12, 0.13, 0, 0.2, true);
+  foley.begin("load", c.refill);
 }
 function action() {
   if (!readyPose() || swing > 0) return;
@@ -82,37 +83,31 @@ function action() {
     pending: !!c.cue,
   });
   swing = c.length;
-  if (c.cue) {
-    soundscape?.event(165, 360, 0.075, 0.41, 0, -0.12, true);
-    return;
-  }
+  foley.begin("fire");
+  if (c.cue) return;
   if (c.capacity) {
     charges[tool]--;
     if(tool!==10)meadowReport(x,y+1.4,z,tool===6&&gunAlt?24:34);
-    soundscape?.event(tool === 6 ? 146 : 620, 58, 0.28, 0.21);
-    soundscape?.event(2230, 330, 0.18, 0.12, 0, 0.1, true);
-  } else if (tool === 4)
-    soundscape?.event(1200, 270, 0.14, 0.29, 0, -0.14, true);
+    const port = tool !== 10 && figures.loaded && arms.outlet("muzzle");
+    if (port) armory.puff(port.p, port.ahead.multiplyScalar(2.4), tool === 7 || tool === 8 ? 3 : 8, tool === 7 ? 0xbdf6ff : tool === 8 ? 0xd9c4ff : 0xd8d4cc, tool === 9 ? .62 : .46);
+  }
   resolveAction();
 }
 function advanceGesture(dt) {
   if (!gesture.slot) return;
-  if (tool !== gesture.slot || !readyPose()) return resetGesture();
+  if (tool !== gesture.slot || !readyPose()) {
+    foley.stop();
+    return resetGesture();
+  }
+  foley.follow(dt);
   const c = performanceClips[tool];
-  const before = gesture.age;
   gesture.age += dt;
   swing = max(0, (gesture.loading ? c.refill : c.length) - gesture.age);
   if (gesture.pending && gesture.age >= c.cue) {
     gesture.pending = false;
-    soundscape?.event(510, 148, 0.16, 0.17);
+    if (tool === 5) foley.begin("loose");
     resolveAction();
   }
-  if (
-    gesture.loading &&
-    before < c.refill * 0.69 &&
-    gesture.age >= c.refill * 0.69
-  )
-    soundscape?.event(320, 890, 0.15, 0.11);
   if (!swing) {
     if (gesture.loading) charges[tool] = c.capacity;
     resetGesture();
@@ -394,7 +389,10 @@ function gearMotion() {
     support.children[0].rotation.x = 0.42 + draw * 1.29 + 0.48 * load;
   }
   hero.children[0].rotation.y += 0.51 * slash - 0.3 * draw + 0.26 * load;
-  cam.rotation.x += 0.027 * kick;
+  // The shoulder absorbs most of the impulse, then the view settles.
+  const jolt = tool >= 6 && !loading ? Math.exp(-age * 9) * min(1, age * 30) * [0.034, 0.02, 0.012, 0.05, 0.014][tool - 6] * (gunAlt && tool === 6 ? 1.4 : 1) : 0;
+  cam.rotation.x += jolt;
+  cam.rotation.z += jolt && jolt * 0.35 * sin(charges[tool] * 2.3);
   cam.rotation.z += 0.012 * slash - 0.012 * load;
   const m = gear[tool];
   if (!m.visible) return;

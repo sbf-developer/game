@@ -106,6 +106,7 @@ function guestImpact(o,damage=1) {
       m.userData.defeated=true;
       m.visible=false;
       const fallen=m.clone();fallen.visible=true;fallen.userData.allegiance=undefined;
+      if(figures.loaded&&figures.live.get(m))crewFall(m,fallen);else
       m.parent.add(fallen);fallenCrew.push({m,fallen,at:t});
     }
   }
@@ -116,11 +117,26 @@ function guestImpact(o,damage=1) {
     o.trip.group.children[1].visible = false;
   }
 }
+// Someone shot aboard a vessel drops onto its deck and rides along, or over the side.
+function crewFall(m,fallen){
+  const r=figures.live.get(m),host=m.parent,feet=m.getWorldPosition(new Vec()),q=m.getWorldQuaternion(new T.Quaternion()),s=m.getWorldScale(new Vec());
+  fallen.position.copy(feet);fallen.scale.copy(s);const e=new T.Euler().setFromQuaternion(q,"YXZ");fallen.rotation.set(0,e.y,0,"YXZ");
+  fallen.userData.fit=m.userData.fit;fallen.userData.style=m.userData.style;scene.add(fallen);
+  const moving=host!==scene,seat=host?.worldToLocal(feet.clone());
+  const wide=airFleet.some(b=>b.g===host)?[1.05,.8]:host===brig?[3,8]:liners.some(c=>c.g===host)?[1.95,6.8]:[1.5,3];
+  const spot=new Vec(),deck=moving?p=>{spot.copy(p);host.worldToLocal(spot);
+    if(abs(spot.x)<wide[0]&&abs(spot.z)<wide[1]&&spot.y>seat.y-.5){spot.y=seat.y;return host.localToWorld(spot).y;}
+    return max(ground(p.x,p.z),-3);}:null;
+  const D=ragdoll.start(fallen,m.userData.lastBlow,{rig:r,floor:deck,host:moving?host:null});
+  if(D&&moving){D.ride=host.position.clone();}
+  combat.disarm(r,m.userData.lastBlow?.dir);
+}
 const fallenCrew=[];
 function crewAftermath(){
   for(let i=fallenCrew.length-1;i>=0;i--){
     const {m,fallen,at}=fallenCrew[i],age=t-at;
     m.visible=false;
+    if(fallen.userData.limp){if(age>70){fallen.userData.gone=true;fallen.removeFromParent();fallenCrew.splice(i,1);}continue;}
     const f=smooth(min(1,age/.59));
     fallen.rotation.x=-f*1.52;fallen.position.y=m.position.y+.16*f;
     if(age>24||!m.parent){fallen.removeFromParent();fallenCrew.splice(i,1);}

@@ -19,7 +19,7 @@
  canvas.onmousedown({button:2});check(aiming,"aim");use();
  check(charges[6]===4&&bolts.length===1&&falling,"shoot");
  flyStep(.04,[]);check(y<85&&falling,"continued fall");
- animateItems(.55);refill();animateItems(1.7);check(charges[6]===5,"reload");
+ animateItems(1);refill();animateItems(2.6);check(charges[6]===5,"reload");
  owned[9]=true;key("Digit0");canvas.onmousedown({button:2});
  check(aiming&&document.body.dataset.sight==="scope","scope");
  key("Digit5");use();check(!aiming&&gesture.slot===4&&swing>0,"sword");

@@ -27,7 +27,7 @@ async function run(browser, name) {
     await page.addInitScript(() => { window.requestAnimationFrame = () => 1; });
     await page.goto(pathToFileURL(path.join(root, "index.html")).href);
     await page.evaluate(async () => {
-      await Promise.all([finish.ready, dynamics.ready]);
+      await Promise.all([finish.ready, dynamics.ready, figures.ready, fauna.ready, craft.ready]);
       if (!dynamics.active || !finish.loaded) throw Error("Check Rapier and the local material bundle");
       active = true;
       menu.hidden = true;

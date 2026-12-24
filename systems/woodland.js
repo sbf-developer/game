@@ -48,8 +48,10 @@ const leavesMaterial = new T.ShaderMaterial({
  varying vec2 sampleAt;
  varying vec3 tint;
  varying float depth,opacity;
+ varying vec3 blade;
  void main(){
  float species=shape.z;
+ blade=vec3(uv,species<.5?1.+fract(anchor.x*7.31+anchor.z*3.17):0.);
  bool crown=species>1.5;
  vec2 dir=vec2(cos(shape.y),sin(shape.y));
  vec3 p=anchor.xyz;
@@ -114,7 +116,37 @@ const leavesMaterial = new T.ShaderMaterial({
  varying vec2 sampleAt;
  varying vec3 tint;
  varying float depth,opacity;
+ varying vec3 blade;
+ float chance(float a,float b){return fract(sin(a*12.9898+b*78.233)*43758.5453);}
+ // Each card carries separate tapering blades with their own height, curve and
+ // tone. Edges use screen derivatives so tufts stay fine instead of matting.
+ vec4 grassBlades(vec2 uv,float seed){
+   uv.x=.5+(uv.x-.5)/(.34+.66*smoothstep(0.,.85,uv.y));
+   if(abs(uv.x-.5)>.5)return vec4(0.);
+   vec4 best=vec4(0.);float soft=min(.02,fwidth(uv.x)*1.1);
+   for(int k=0;k<3;k++){
+     float layer=float(k),n=11.+layer*3.,q=uv.x*n+layer*.37;
+     for(int j=-1;j<2;j++){
+       float id=floor(q)+float(j),r=chance(id,seed*9.+layer),s=chance(id+31.,seed*5.+layer);
+       float rim=(id+.5-layer*.37)/n*2.-1.;
+       if(abs(rim)>1.)continue;
+       float tall=(.38+.60*r)*(1.-.42*rim*rim),v=uv.y/tall;
+       if(v>1.)continue;
+       float x=(q-id-.5-(s-.5)*1.9*v*v-rim*.8*v*v)/n,w=(.30+.16*s)/n*(1.-v*v);
+       float cover=smoothstep(w+soft,w-soft,abs(x));
+       if(cover>best.a)best=vec4(mix(.42,1.28,uv.y)*(.80+.42*s),mix(0.,1.,step(.86,r)),x/max(w,.0001),cover);
+     }
+   }
+   return best;
+ }
  void main(){
+ if(blade.z>.5){
+   vec4 b=grassBlades(blade.xy,blade.z);
+   if(b.a*opacity<.38||depth<.48)discard;
+   vec3 c=mix(vec3(.40,.56,.17),vec3(.80,.72,.36),b.y*.75)*tint*b.x*(1.-.16*b.z*sign(b.z)*.5);
+   gl_FragColor=vec4(mix(c,pow(haze,vec3(.455)),smoothstep(9.,92.,depth)*.45),1.);
+   return;
+ }
  vec4 tex=texture2D(atlas,sampleAt);
  float pigment=1.-min(tex.r,min(tex.g,tex.b));
  if(tex.a*opacity<.29||pigment<.51||depth<.48)discard;
@@ -175,14 +207,14 @@ function understory(c) {
     const seed = hash(i + c.a, c.b),
       angle = seed * tau;
     const h = 0.27 + seed * 0.31;
-    for (let j = 0; j < 2; j++) {
-      const a = angle + j * 1.57;
+    for (let j = 0; j < 3; j++) {
+      const a = angle + j * 1.047;
       add(
         u + 0.16 * sin(a),
         w - 0.075,
         v + 0.16 * cos(a),
-        h * 1.91,
-        h,
+        h * 1.75,
+        h * 1.18,
         a,
         j === 1 && seed > 0.94 ? 1 : 0,
         0.91 + 0.24 * seed,

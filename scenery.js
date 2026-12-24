@@ -338,47 +338,50 @@ function round(x, y, z, r, h, d, c, n = 8) {
   ring(x, y + 0.05 * h, z, r, h * 0.68, a, c, n, d / r);
   ring(x, y + 0.73 * h, z, a, 0.27 * h, 0, c, n, d / r);
 }
+// Weathered rock: a sphere cut by fracture planes, then worn at the edges.
+// The footprint and crown height match the walking and collision radii.
 function boulder(x, y, z, r) {
-  let c = [0x747578, 0x897d74, 0x616673][floor(hash(floor(x), floor(z)) * 3)];
-  if (r > 1.18)
+  const c = [0x747578, 0x897d74, 0x616673][floor(hash(floor(x), floor(z)) * 3)];
+  const seed = hash(floor(x * 3), floor(z * 3)) * 90, planes = [];
+  for (let i = 0; i < 13; i++) {
+    const v = 1 - (2 * (i + 0.5)) / 13, a = i * 2.4 + seed, w = Math.sqrt(1 - v * v);
+    planes.push([w * cos(a), v, w * sin(a), 0.74 + 0.27 * hash(i + seed, 5)]);
+  }
+  const rows = r > 0.7 ? 8 : 6, cols = r > 0.7 ? 14 : 10, rock = [];
+  for (let j = 0; j <= rows; j++)
+    for (let i = 0; i <= cols; i++) {
+      const p = (j / rows) * PI, a = ((i % cols) / cols) * tau + (j % 2) * 0.2, n = [sin(p) * cos(a), cos(p), sin(p) * sin(a)];
+      let d = 1.06;
+      for (const q of planes) {
+        const f = n[0] * q[0] + n[1] * q[1] + n[2] * q[2];
+        if (f > 0.25) d = min(d, q[3] / f);
+      }
+      d *= 0.97 + 0.06 * hash(i % cols + seed, j * 7);
+      rock.push([x + n[0] * d * r, y + (n[1] * d * (n[1] > 0 ? 0.80 : 0.62)) * r, z + n[2] * d * r * 0.84]);
+    }
+  const shadeOf = (p) => {
+    const lift = min(1, max(0, (p[1] - y + 0.28 * r) / (0.9 * r)));
+    const top = y < 12 && p[1] - y > 0.52 * r && hash(floor(p[0] * 5), floor(p[2] * 5)) > 0.35;
+    tint2.set(top ? 0x788049 : c).multiplyScalar(0.5 + 0.62 * lift + 0.12 * hash(p[0] * 9, p[2] * 9));
+    return tint2.getHex();
+  };
+  const w = cols + 1;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      const p = rock[j * w + i], q = rock[j * w + i + 1], u = rock[(j + 1) * w + i], v = rock[(j + 1) * w + i + 1];
+      const shade = shadeOf([(p[0] + v[0]) / 2, (p[1] + v[1]) / 2, (p[2] + v[2]) / 2]);
+      if (j) tri(p, q, v, shade);
+      if (j < rows - 1) tri(p, v, u, shade);
+    }
+  // Broken pieces settle around the larger ones.
+  if (r > 1.18 && !boulder.nested) {
+    boulder.nested = true;
     for (let j = 0; j < 2; j++) {
       const a = j * 2.19 + x;
-      oval(
-        x + r * 0.75 * sin(a),
-        y - 0.09 * r,
-        z + r * 0.67 * cos(a),
-        r * 0.39,
-        r * (0.24 + j * 0.092),
-        r * 0.29,
-        c,
-        6,
-      );
+      boulder(x + r * 0.86 * sin(a), y - 0.06 * r, z + r * 0.76 * cos(a), r * (0.28 + j * 0.06));
     }
-  ring(x, y - r * 0.58, z, r * 0.72, r * 0.78, r, c, 7, 0.8, 0.12 * r);
-  ring(
-    x + 0.12 * r,
-    y + 0.2 * r,
-    z,
-    r,
-    0.46 * r,
-    r * 0.6,
-    c + 0x101010,
-    7,
-    0.8,
-    -0.25 * r,
-  );
-  ring(
-    x - 0.13 * r,
-    y + 0.66 * r,
-    z,
-    r * 0.6,
-    0.09 * r,
-    0,
-    y < 12 ? 0x828550 : c + 0x191919,
-    7,
-    0.8,
-    -0.24 * r,
-  );
+    boulder.nested = false;
+  }
 }
 function pine(x, y, z, h, c) {
   const spread = 0.77 + 0.46 * hash(floor(x * 4), floor(z * 7));
@@ -733,7 +736,9 @@ function animatedMaterial(name, pose) {
  float legHeight=${name === "Stag" ? ".78" : ".50"};
  transformed.y-=fold*min(max(0.,position.y),legHeight)*.86;
  transformed.z+=fold*limb*sign(position.z)*.21;
- float head=smoothstep(.35,.99,position.z)*animalPose.w;
+ // Horns and antlers follow the skull rigidly when the head goes down.
+ float skull=mix(position.z,.84,${name === "Stag" ? "smoothstep(1.76,1.84,position.y)" : "0."});
+ float head=smoothstep(.35,.99,skull)*animalPose.w;
  float nod=head*${name === "Stag" ? "1.22" : ".58"};
  vec2 neck=transformed.yz-vec2(legHeight+.19,.39);
  transformed.yz=vec2(legHeight+.19,.39)+mat2(cos(nod),sin(nod),-sin(nod),cos(nod))*neck;
@@ -776,6 +781,7 @@ function animatedMaterial(name, pose) {
   transformed.x+=.008*sin(beat*1.5+modelMatrix[3].z)*smoothstep(.42,1.66,position.y);
   transformed.z+=.012*breath*smoothstep(.21,.32,abs(position.x));
   `;
+  m.userData.motion = name;
   m.customProgramCacheKey = () => name + motion;
   m.onBeforeCompile = (s) => {
     s.uniforms.beat = time;

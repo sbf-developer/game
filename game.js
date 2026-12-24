@@ -26,6 +26,7 @@ let resolutionFactor = 1,
   samples = 0,
   redraw = true;
 // Adjust slowly and leave High at the selected resolution.
+let settleUntil = 0;
 function adapt(seconds) {
   if (!active || !atlas.hidden || qualityIndex === 2 || inside || seconds > 0.2)
     return;
@@ -36,8 +37,8 @@ function adapt(seconds) {
     previous = resolutionFactor;
   elapsed = 0;
   samples = 0;
-  if (fps < 29) resolutionFactor = max(0.72, resolutionFactor - 0.14);
-  if (fps > 51) resolutionFactor = min(1, resolutionFactor + 0.07);
+  if (fps < 29) { resolutionFactor = max(0.72, resolutionFactor - 0.14); settleUntil = t + 45; }
+  else if (fps > 56 && t > settleUntil && !glide && !falling) resolutionFactor = min(1, resolutionFactor + 0.07);
   if (previous !== resolutionFactor) resize();
 }
 function resize() {
@@ -65,6 +66,7 @@ quality.onclick = () => {
   say(levels[qualityIndex]);
 };
 let streamKey = "";
+let streamRest = 0;
 function stream(initial) {
   let a = floor(x / size),
     b = floor(z / size),
@@ -92,6 +94,9 @@ function stream(initial) {
         missing.push([a + i, b + j, hypot(i, j)]);
     }
   missing.sort((a, b) => a[2] - b[2]);
+  // Building a tile takes several milliseconds. Space distant ones apart so
+  // fast travel does not drop consecutive frames.
+  if (!initial && glide && missing.length && missing[0][2] > 2.6 && ++streamRest % 4) return;
   if (initial || missing.length <= 1) streamKey = id;
   for (let [u, v] of missing.slice(0, initial ? Infinity : 1)) chunk(u, v);
 }
@@ -290,6 +295,7 @@ canvas.oncontextmenu = (e) => e.preventDefault();
 onmouseup = (e) => {
   if (e.button === 1) wristLine.release();
   if (e.button === 2) {
+    combat.guard(false);
     inspecting = false;
     focusView(false);
   }
@@ -315,6 +321,8 @@ canvas.onmousedown = (e) => {
     !swim && !climb && !heldProp && !carried && satchel.hidden
   )
     return focusView(true);
+  if (e.button === 2 && active && realm === "home" && (tool === 3 || tool === 4) && readyPose() && satchel.hidden)
+    return combat.guard(true);
   if (e.button === 2 && third && realm === "home" && !ascend && !inside) {
     inspecting = true;
     return;
@@ -1317,10 +1325,15 @@ function frame(now) {
   updateLight();
   finish.update();
   previewMines();
-  if(active&&(!hero.visible||aiming)&&!inside&&!heldProp&&!carried&&!climb&&!glide&&!swim&&!sailing&&!helm.active&&!passageDeck&&!balloonRide&&!alps.kit&&!alps.ride){
+  if(active&&figures.loaded&&(!hero.visible||aiming)&&!inside&&!heldProp&&!carried&&!climb&&!glide&&!swim&&!sailing&&!helm.active&&!passageDeck&&!balloonRide&&!alps.kit&&!alps.ride){
     if(tool&&owned[tool])gear[tool].visible=false;
     if(pickEquipped)rockPick.visible=false;
   }
+  if (active) { combat.after(); impacts.frame(dt); timber.frame(dt); ragdoll.frame(dt); combat.frame(dt); }
+  craft.frame();
+  shipwright.frame(active ? dt : 0);
+  figures.frame(active ? dt : 0);
+  grounding.frame();
   filmPass.render();
   arms.render(dt);
   requestAnimationFrame(frame);

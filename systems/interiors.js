@@ -145,6 +145,7 @@ function interiorView(dt, level, distance) {
       soundscape?.event(1800+Math.random()*1200,290,0.042/(1+nearest),0.08,0,0,true);
     }
   }
+  figures.frame(dt, eye);
   if (inside.keep && courtSpeaker()) hint.textContent = "E Talk · " + courtSpeaker().name + " · Esc Leave";
   if (inside.crypt || inside.cave) hint.textContent += " · R Equip pickaxe";
 }

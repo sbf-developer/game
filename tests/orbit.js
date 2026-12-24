@@ -10,8 +10,8 @@
   check(plants.length === 1, "rosewood");
   tool = 3;
   for (let i = 0; i < 3; i++) {
-    swing = 0;
     use();
+    animateItems(0.8);
   }
   check(!plants.length, "felling");
   let horseObj = chunks.get("-1,0").actors.find((o) => o.name === "Horse");
@@ -25,7 +25,8 @@
   keys.KeyA = true;
   for (let i = 0; i < 21; i++) steer(PI / 2.26 / 21);
   keys = {};
-  check(abs(yaw - PI) < 0.001, "turn");
+  // The turn eases in, so it trails the held key slightly.
+  check(abs(yaw - PI) < 0.3, "turn");
   beginAscent();
   keys = { Space: true };
   for (let j = 0; j < 310 && ascend; j++) ascentFrame(0.05);

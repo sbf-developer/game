@@ -127,6 +127,7 @@ function horse(coat) {
       part(limb, 0, -0.71, -0.05 * end);
     }
   horseParts.set(coat, group);
+  if (fauna.loaded) fauna.fitHorse(coat, group);
   return group.clone();
 }
 function canter(m, phase, weight) {

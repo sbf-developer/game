@@ -15,7 +15,7 @@
     action();
     action();
     check(charges[6] === 4 - i, "single cost");
-    animateItems(0.55);
+    animateItems(0.95);
   }
   check(gesture.loading, "auto refill");
   animateItems(0.52);
@@ -24,7 +24,7 @@
   check(!gesture.loading && charges[6] === 0, "interrupt refill");
   tool = 6;
   refill();
-  animateItems(1.6);
+  animateItems(2.6);
   check(charges[6] === 5 && !gesture.loading, "refill");
   x = -45;
   z = -24;

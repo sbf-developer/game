@@ -18,7 +18,7 @@
  const guest=c.actors[0];
  wound(guest,1);check(c.actors.every(a=>a.hostile>t),"cafe alert");
  x=guest.x;z=guest.z+.6;y=guest.y;
- threat(guest,.1);check(energy<68,"inside retaliation");
+ const vigour=energy;for(let i=0;i<120&&energy===vigour;i++){t+=.05;threat(guest,.05);}check(energy<vigour,"inside retaliation");
  wound(guest,99);key("KeyP");
  const paper=document.querySelector("#chronicle");
  check(paper.textContent.includes(personalName(guest)),"obituary");

@@ -18,7 +18,7 @@ const stamp = new T.Object3D();
 function contacts(local) {
   let count = 0;
   function add(u, v, r, len, angle) {
-    if (count >= 60 || hypot(u - x, v - z) > 31) return;
+    if (qualityIndex && figures.loaded || count >= 60 || hypot(u - x, v - z) > 31) return;
     const h = ground(u, v);
     if (h < 0.08) return;
     const dx = (ground(u + 0.28, v) - ground(u - 0.28, v)) / 0.56,

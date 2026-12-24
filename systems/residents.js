@@ -91,7 +91,14 @@ function dressResident(o, role) {
     }
     costumes.set(outfitKey, mesh());
   }
-  o.body.add(costumes.get(outfitKey).clone());
+  figures.known(o);
+  // Mail and habits belong to the detailed figure and its distant copy.
+  if (["Knight", "Monk"].includes(role) && figures.loaded) o.body.geometry = figures.cast[role.toLowerCase()].far;
+  else {
+    const worn = costumes.get(outfitKey).clone();
+    worn.userData.costume = true;
+    o.body.add(worn);
+  }
 }
 function residentPatrol(o, c) {
   if (o.role !== "Knight") return;

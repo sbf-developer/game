@@ -121,8 +121,13 @@ const alps=(()=>{
       for(const h of [.72,1.18])ring(0,h,0,.293,.059,.287,gold,12,.85);
       round(0,1.74,0,.211,.157,.21,jacket,12);
       round(0,1.9,0,.072,.077,.072,0xffddb5);
-      if(!board)for(const s of [-1,1])ring(s*.37,.05,-.54,.021,.84,.022,iron,6,1,0,.62);
       const coat=mesh();coat.position.set(0,-.11,-.085);person.add(coat);
+      // Poles stay in hand when the detailed figure replaces the simple jacket.
+      if(!board){
+        for(const s of [-1,1])ring(s*.37,.05,-.54,.021,.84,.022,iron,6,1,0,.62);
+        const poles=mesh();poles.position.copy(coat.position);poles.userData.costume=false;person.add(poles);
+      }
+      person.userData.pose="ski";
       person.position.y=.12;person.rotation.y=board?1.39:0;
       g.add(person,blades(board));group.add(g);
       guests.push({g,person,board,i});

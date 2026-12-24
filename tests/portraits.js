@@ -12,7 +12,7 @@ async () => {
     "cloak projection",
   );
   const tiles = new Set();
-  for (const body of [torso, ...[1, 2, 3, 4].map(villager)]) {
+  for (const body of [torso]) {
     const uv = body.geometry.attributes.portraitUV;
     check(
       uv.count === body.geometry.attributes.position.count,
@@ -26,7 +26,15 @@ async () => {
     }
     check(visible > 100, "face mapping missing");
   }
-  check(tiles.size === 4, "portrait variety");
+  check(tiles.size === 1, "traveller portrait");
+  // Villagers use sculpted heads. Each needs a face, brows and its own skin map.
+  const skins = new Set();
+  for (const c of Object.values(figures.cast)) {
+    check(c.skin.attributes.face.count === c.skin.attributes.position.count, "blink and speech data");
+    check(c.hairs.index.count > 0, "brows and lashes");
+    skins.add(c.skinMat.map.uuid);
+  }
+  check(skins.size === 11, "distinct faces");
   const town = chunks.get("0,-1"),
     npc = town.actors.find((o) => o.name === "Wayfarer");
   x = npc.x;

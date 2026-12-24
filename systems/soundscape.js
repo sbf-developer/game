@@ -170,34 +170,15 @@ function createSoundscape(ctx) {
                   PI / max(1, strideRate(hypot(forwardPace, sidePace))),
                 ),
               ));
-      event(
-        swim
-          ? 1100
-          : wood
-            ? 410
-            : snowfall.value
-              ? 1450
-              : stone
-                ? 900
-                : weather.wet > 0.2
-                  ? 530
-                  : 730,
-        swim ? 270 : 130,
-        0.135,
-        swim ? 0.43 : 0.15,
-        0,
-        side * 0.19,
-        true,
-      );
-      if (!swim)
-        event(
-          mounted ? 238 : wood ? 155 : 98,
-          55,
-          mounted ? 0.089 : 0.046,
-          0.11,
-          0,
-          side * 0.15,
-        );
+      if (swim) event(1100, 270, 0.135, 0.43, 0, side * 0.19, true);
+      else if (mounted) {
+        event(wood ? 410 : 730, 130, 0.135, 0.15, 0, side * 0.19, true);
+        event(238, 55, 0.089, 0.11, 0, side * 0.15);
+      } else {
+        const load = min(1, pace / 7);
+        foley.play(foley.ground(), { gain: 0.3 + 0.34 * load, rate: 0.94 + 0.12 * load, vary: 0.09 });
+        if (weather.wet > 0.35) event(1900, 700, 0.03, 0.09, 0.01, side * 0.15, true);
+      }
       if (mounted) event(340, 105, 0.17, 0.1, 0.092, -side * 0.19, true);
     }
     if (home && !wet && now > nextEmber) {

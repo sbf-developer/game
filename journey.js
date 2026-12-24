@@ -238,10 +238,13 @@ function villager(style) {
       0.96 + 0.019 * style,
       0.89,
     );
+    figures.enlist(people[style], style);
   }
   return people[style].clone();
 }
 let bank = 0,
+  bankRate = 0,
+  turnRate = 0,
   vertical = 0;
 function steer(dt) {
   let turns = +!!keys.KeyA - !!keys.KeyD;
@@ -250,13 +253,15 @@ function steer(dt) {
     turns = 0;
   } else
     rollAngle = Math.atan2(sin(rollAngle), cos(rollAngle)) * Math.exp(-dt * 5);
-  bank = mix(
-    bank,
-    max(-1, min(1, turns * 0.72 + mouseBank)),
-    1 - Math.exp(-dt * 8),
-  );
+  // Critically damped roll: no step in angular velocity when a key changes.
+  for (let left = dt; left > 1e-5; left -= 0.009) {
+    const h = min(left, 0.009);
+    bankRate += ((max(-1, min(1, turns * 0.72 + mouseBank)) - bank) * 110 - bankRate * 21) * h;
+    bank += bankRate * h;
+  }
   mouseBank *= Math.exp(-dt * 5);
-  yaw += turns * dt * (wyrm.riding ? 1.45 : 2.26);
+  turnRate = mix(turnRate, turns, 1 - Math.exp(-dt * 9));
+  yaw += turnRate * dt * (wyrm.riding ? 1.45 : 2.26);
   let up = keys.Space,
     down = keys.KeyC || keys.ControlLeft;
   let target = keys.KeyS ? 3 : keys.ShiftLeft ? 32 : keys.KeyW ? 23 : 13;
@@ -403,7 +408,11 @@ function wound(o, damage) {
   }
   o.down = true;
   kingdoms.death(o);civic.death(o);
-  o.body.material = mat;
+  if (figures.loaded) {
+    if (figures.bodies.has(o.body)) { combat.fall(o); foley.play("scream", { at: o.body.position, gain: 0.5, rate: o.body.userData.feminine ? 1.25 : 0.85 }); }
+    else ragdoll.collapse(o);
+  }
+  if (!figures.loaded || o.name !== "Horse") o.body.material = mat;
   found.add(o.name);
   let p = o.body.position;
   remains.set(o.id, { x: p.x, y: p.y, z: p.z, at: t });
@@ -413,15 +422,26 @@ function wildlifeState(o, dt) {
   let record = remains.get(o.id);
   if (record) {
     o.down = true;
-    o.body.material = mat;
+    if (!figures.loaded || o.name !== "Horse") o.body.material = mat;
+    const limp = o.body.userData.limp;
+    if (limp) {
+      // The joints carry the body now. Gather from where it came to rest.
+      o.body.position.set(record.x, record.y, record.z);
+      o.body.rotation.x = o.body.rotation.z = 0;
+      o.x = limp.p[0].x; o.z = limp.p[0].z; o.y = limp.p[0].y - 0.12;
+      return true;
+    }
+    if (figures.loaded && !figures.bodies.has(o.body) && ragdoll.settleBeast(o, dt)) return true;
     let age = t - record.at;
     o.x = record.x;
     o.z = record.z;
     let floorY =
       record.y < -0.3 ? ground(o.x, o.z) : max(-0.12, ground(o.x, o.z));
     o.y = max(floorY, record.y - age * age * 6);
-    o.body.position.set(o.x, o.y + 0.12, o.z);
-    o.body.rotation.z = (min(1, age * 2.35) * PI) / 2;
+    const person = figures.bodies.has(o.body), lie = min(1, age * 2.35);
+    o.body.position.set(o.x, o.y + (person ? 0.14 : 0.12) * lie, o.z);
+    if (person) o.body.rotation.x = -lie * PI / 2 * 0.98;
+    else o.body.rotation.z = (lie * PI) / 2;
     return true;
   }
   if (o.flee > t) {

@@ -12,7 +12,7 @@
   let initial = crowns;
   trade(10, true);
   check(
-    owned[6] && crowns < initial && equipmentCount() === capacity,
+    owned[6] && crowns < initial && equipmentCount() === 7,
     "buy equipment",
   );
   const held = crowns;

@@ -3,7 +3,7 @@ let crowns = 60,
   selection = 0,
   shop = null,
   receipt = "";
-const capacity = 6,
+const capacity = 8,
   goods = ["Provisions", "Timber", "Stone", "Herbs"];
 const prices = [6, 10, 7, 8, 0, 9, 6, 16, 24, 29, 39, 48, 52, 54, 32];
 function initOutfitters() {
@@ -15,7 +15,7 @@ function initOutfitters() {
     "Ash crossbow",
   ].entries()) {
     tools.push(name);
-    owned.push(i === 0);
+    owned.push(i === 0 || i === 3);
     box(
       0,
       -0.28,

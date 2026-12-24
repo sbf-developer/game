@@ -112,6 +112,7 @@ const company=(()=>{
   }
   function hurt(){
     if(t<sanctuary)return;
+    if(figures.loaded&&!inside&&!passageDeck&&!railway.aboard&&!balloonRide)return combat.hurt(10,null,"blow");
     energy=max(0,energy-10);safeAfter=t+7;
     say("Counterattack · "+Math.ceil(energy)+" HP");
     if(!energy){

@@ -309,7 +309,7 @@ function surfaceBreak(i,j,a,b,level){
   gate.portal=root.portal.clone();m.add(gate.portal);
   fractureFace(i,j,a,b);
   root.mouths.push(gate);builds.push(gate);
-  swingAt=t;bag.Stone++;soundscape?.event(790,121,.27,.25);
+  swingAt=t;bag.Stone++;foley.play("heavyWhoosh",{gain:.45});foley.play("stone",{gain:.9,delay:.2});
   rebuild();journal();say("Daylight · "+root.mouths.length+" entrances");
   return true;
 }

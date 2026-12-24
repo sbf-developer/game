@@ -160,7 +160,10 @@ function recover(o) {
   say("Equipped " + tools[tool]);
 }
 let strideClock = 0,
-  pace = 0;
+  pace = 0,
+  boom = 0;
+const soar = new T.Vector2(),
+  harness = new T.Vector3();
 function cameraView(local, dt = 0.016) {
   let moving = !sailing && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
   pace = mix(
@@ -228,11 +231,20 @@ function cameraView(local, dt = 0.016) {
     hero.children[0].position.y = 0.006 * sin(2.2 * t) * (1 - pace);
   } else hero.children[0].position.y = 0;
   hero.rotation.set(
-    swim ? -1.38 : glide ? pitch - 0.09 : 0,
+    swim ? -1.38 : glide ? soar.x - 0.09 : 0,
     climb ? orbit : sailing ? boatHeading : yaw,
     glide ? bank + rollAngle : 0,
     "YXZ",
   );
+  if (glide) {
+    // Swing from the harness. Pivoting at the boots threw the body sideways.
+    soar.x += Math.atan2(sin(pitch - soar.x), cos(pitch - soar.x)) * (1 - Math.exp(-dt * 11));
+    hero.rotation.x = soar.x - 0.09;
+    harness.set(0, 1.5, 0).applyEuler(hero.rotation);
+    hero.position.x -= harness.x;
+    hero.position.y += 1.5 - harness.y;
+    hero.position.z -= harness.z;
+  } else soar.x = pitch;
   wing.visible = glide;
   wing.scale.y = 1 + 0.009 * sin(t * 5) + 0.013 * abs(bank);
   hero.children[0].rotation.z = sin(t * 3) * 0.008 + stride * 0.038;
@@ -326,32 +338,29 @@ function cameraView(local, dt = 0.016) {
   );
   if (mounted) cam.rotation.z += saddleLean * 0.16;
   if (third && hero.visible && !aiming) {
-    let dir = cam.getWorldDirection(new T.Vector3());
-    for (
-      let i = 0.2;
-      i <=
-      (closeView ? 1.54 : zoom) +
-        (sailing ? 3 : mounted ? 1.8 : wyrm.riding ? 6 : glide ? 2 : 0);
-      i += 0.2
-    ) {
-      let u = x - dir.x * i,
-        v = z - dir.z * i,
-        w =
-          y +
-          eyeHeight +
-          lift -
-          dir.y * i +
-          (sailing ? 0.43 : glide ? 0.12 : swim ? 0.11 : 0.056) * i;
-      if (
-        w < ground(u, v) + 0.18 ||
-        cameraBlocked(local,u,w,v)
-      )
-        break;
-      cam.position.set(u, passageDeck ? w : below ? min(-0.16, w) : max(0.1, w), v);
+    const dir = cam.getWorldDirection(new T.Vector3()),
+      full = (closeView ? 1.54 : zoom) +
+        (sailing ? 3 : mounted ? 1.8 : wyrm.riding ? 6 : glide ? 2 : 0),
+      rise = sailing ? 0.43 : glide ? 0.12 : swim ? 0.11 : 0.056,
+      clear = (i) => {
+        const u = x - dir.x * i, v = z - dir.z * i, w = y + eyeHeight + lift - dir.y * i + rise * i;
+        return w >= ground(u, v) + 0.18 && !cameraBlocked(local, u, w, v);
+      };
+    let reach = 0;
+    while (reach < full && clear(min(full, reach + 0.2))) reach = min(full, reach + 0.2);
+    if (reach < full) {
+      // Refine the contact so the view slides along a slope instead of stepping.
+      let far = min(full, reach + 0.2);
+      for (let k = 0; k < 4; k++) { const m = (reach + far) / 2; if (clear(m)) reach = m; else far = m; }
+    }
+    boom = boom && reach > boom ? min(reach, mix(boom, reach, 1 - Math.exp(-dt * 6)) + dt * 0.4) : reach;
+    if (boom > 0.1) {
+      const w = y + eyeHeight + lift - dir.y * boom + rise * boom;
+      cam.position.set(x - dir.x * boom, passageDeck ? w : below ? min(-0.16, w) : max(0.1, w), z - dir.z * boom);
     }
     if (cam.position.distanceTo(new T.Vector3(x, y + eyeHeight, z)) < 0.42)
       hero.visible = false;
-  }
+  } else boom = 0;
   glove.visible = false;
   for (let k = 1; k < gear.length; k++) {
     let m = gear[k];
@@ -409,7 +418,8 @@ function launch() {
   falling = false;
   glide = true;
 
-  bank = 0;
+  bank = bankRate = turnRate = 0;
+  soar.set(pitch, 0);
   if (glide) {
     climb = null;
     vy = 0;
@@ -423,6 +433,7 @@ function launch() {
 const targets = ["Bear","Snow tiger","Wayfarer", "Stag", "Tiger", "Wolf", "Reef fish", "Gull"];
 const bolts = [];
 function resolveAction() {
+  if (tool >= 5 && figures.loaded) return impacts.fire(tool);
   let best = Infinity,
     hit;
   const ray = new T.Ray(
@@ -520,8 +531,9 @@ function resolveAction() {
   if (tool >= 5) {
     let origin = new T.Vector3(x, y + 1.43, z),
       dir = point.clone().sub(origin).normalize();
-    let m = new T.Mesh(
-      new T.ConeGeometry(
+    const shaft = (tool === 5 || tool === 10) && figures.loaded;
+    let m = shaft ? armory.arrow(tool === 10) : new T.Mesh(
+      tool === 6 || tool === 9 ? new T.CylinderGeometry(0.004, 0.0015, 1.1, 5) : new T.ConeGeometry(
         tool === 5 ? 0.031 : 0.024,
         tool === 5 ? 0.81 : 0.38,
         6,
@@ -535,6 +547,7 @@ function resolveAction() {
     scene.add(m);
     bolts.push({
       m,
+      shaft,
       dir,
       hit,
       tint: m.material.color.getHex(),
@@ -544,18 +557,41 @@ function resolveAction() {
     });
     return;
   }
+  // Edges and fists meet whatever is really in front of them.
+  const contact = figures.loaded && impacts.swingHit(tool);
+  if (contact && !hit?.h && (contact.h.actor || !hit)) {
+    const { h, w, dir } = contact;
+    if (h.actor && !h.actor.down) {
+      hit = h.actor;
+      h.normal = dir.clone().negate();
+      impacts.respond(h, w, dir);
+      return impacts.wounds(h, w, dir);
+    }
+    if (h.balloon || h.airship) return;
+    if (!hit) {
+      if (h.owner?.h && h.kind === "wood" && tool === 3) hit = h.owner;
+      else {
+        impacts.respond(h, w, dir);
+        impacts.force(h, w, dir);
+        if (h.prop) physicalHit({ prop: h.prop }, dir, tool);
+        return;
+      }
+    }
+  }
   if (!hit)
     return say(tool === 3 ? "Face a nearby trunk" : "Move closer to wildlife");
   if (!tool && hit.h) return;
   if (tool === 3 && hit.h) {
-    soundscape?.event(880, 135, 0.4, 0.16, 0, 0, true);
-    soundscape?.event(143, 76, 0.095, 0.2);
+    foley.play("chop", { gain: 0.95 });
+    if (figures.loaded) timber.chop(hit, contact?.h.owner === hit ? contact.h : null);
     hit.cuts = (hit.cuts || 0) + 1;
     if (hit.cuts < 3) return say("Chopping  ·  " + hit.cuts + "/3");
     fell(hit);
   } else {
-    strokeEffects.burst(hit.x, hit.y + 0.82, hit.z, 0xffe6ae, 8);
-    contactEvent(hit, 1);
+    const dir = cam.getWorldDirection(new T.Vector3()),
+      point = new T.Vector3(hit.x, (hit.guest ? hit.y : hit.body?.position.y ?? hit.y) + 1.1, hit.z);
+    impacts.respond({ point, normal: dir.clone().negate(), kind: "flesh", actor: hit }, impacts.meleeSpec(tool), dir);
+    impacts.wounds({ actor: hit, part: "chest", boost: 1, point }, { ...impacts.meleeSpec(tool), dmg: 1 }, dir);
   }
 }
 function animateItems(dt) {
@@ -566,6 +602,10 @@ function animateItems(dt) {
   advanceGesture(dt);
   strokeEffects.frame(dt);
   for (let [i, b] of [...bolts].entries()) {
+    if (b.w) {
+      if (impacts.advance(b, i < previous ? dt : releaseTime)) bolts.splice(bolts.indexOf(b), 1);
+      continue;
+    }
     let step = min(b.left, (i < previous ? dt : releaseTime) * (b.slot===5?48:128));
     b.left -= step;
     b.m.position.addScaledVector(b.dir, step);
@@ -597,8 +637,16 @@ function animateItems(dt) {
       )
         contactEvent(b.hit, b.damage);
       if (!b.hit?.prop) strokeEffects.burst(p.x, p.y, p.z, b.tint, 10);
-      remove(b.m);
-      b.m.material.dispose();
+      const flesh = !!b.hit?.body && !b.hit.prop;
+      foley.play(flesh ? "flesh" : b.shaft && (b.hit?.h || b.hit?.wall || b.hit?.prop) ? "arrowHit" : b.hit?.h || b.hit?.prop ? "wood" : b.hit?.wall ? "stone" : b.hit?.airship || b.hit?.balloon ? "cloth" : "earth", { at: p, gain: b.shaft ? 0.7 : 0.9 });
+      if (b.shaft) {
+        // Leave a spent shaft where it struck, unless the target can walk away.
+        if (!flesh && !b.hit?.prop && !b.hit?.airship && !b.hit?.balloon) armory.lodge(b.m, b.dir);
+        else remove(b.m);
+      } else {
+        remove(b.m);
+        b.m.material.dispose();
+      }
       bolts.splice(bolts.indexOf(b), 1);
     }
   }

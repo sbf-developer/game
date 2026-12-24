@@ -17,7 +17,7 @@
       bounds.max.x > 3 &&
       abs(bounds.max.x + bounds.min.x) < 0.001 &&
       bounds.max.z - bounds.min.z > 2 &&
-      canopy.attributes.position.count % 3 === 0,
+      (canopy.index ?? canopy.attributes.position).count % 3 === 0,
     "wing geometry",
   );
   launch();
@@ -60,8 +60,8 @@
   y = tree.y;
   tool = 3;
   for (let i = 0; i < 3; i++) {
-    swing = 0;
     use();
+    animateItems(0.8);
   }
   test(tree.gone && logs.length === 3 && bag.Timber === 0, "axe");
   interact();
@@ -75,10 +75,12 @@
   tool = 4;
   swing = 0;
   use();
+  test(deer.hp === undefined, "blade still travelling");
+  animateItems(0.65);
   test(!deer.gone && deer.hp === 2, "first hit");
   for (let i = 0; i < 2; i++) {
-    swing = 0;
     use();
+    animateItems(0.65);
   }
   test(deer.down && deer.body.visible, "downed");
   near = deer;

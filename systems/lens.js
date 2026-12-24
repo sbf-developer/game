@@ -4,8 +4,9 @@ const filmPass=(()=>{
   const make=()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
   const quad=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const u={};
-  for(const name of ["image","zbuf","memory","current","inverseVP","lastVP","pixel","planes","eyeAt","sunward","historyMix","wet","rays","clockNow"])u[name]={value:null};
+  for(const name of ["image","zbuf","memory","current","inverseVP","lastVP","pixel","planes","eyeAt","sunward","historyMix","wet","rays","clockNow","riderAt","riderShift"])u[name]={value:null};
   u.current.value=new T.Matrix4();u.inverseVP.value=new T.Matrix4();u.lastVP.value=new T.Matrix4();
+  u.riderAt.value=new T.Vector4();u.riderShift.value=new T.Vector3();const riderLast=new T.Vector3();
   u.pixel.value=new T.Vector2();u.planes.value=new T.Vector2();
   const vertexShader="varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}";
   const composite=new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,toneMapped:false,
@@ -16,6 +17,7 @@ const filmPass=(()=>{
     uniform vec2 pixel,planes;
     uniform vec3 eyeAt,sunward;
     uniform float historyMix,wet,rays,clockNow;
+    uniform vec4 riderAt;uniform vec3 riderShift;
     float depthAt(vec2 uv){
       float z=texture2D(zbuf,uv).r;
       return planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
@@ -80,14 +82,16 @@ const filmPass=(()=>{
       col=mix(col,vec3(.58,.68,.78)*(.21+.79*rays),haze);
       col+=vec3(1.,.85,.61)*rays*pow(max(0.,dot(view,normalize(sunward))),9.)*openSky*.024*smoothstep(3.,56.,d);
       // Reproject only valid history. Clamp it to the current neighbourhood.
-      vec4 previous=lastVP*vec4(p,1.);
+      // The traveller moves with the camera, so follow that motion, not the ground.
+      bool own=distance(p,riderAt.xyz)<riderAt.w;
+      vec4 previous=lastVP*vec4(own?p-riderShift:p,1.);
       vec2 uv=screen(previous);
       vec4 old=texture2D(memory,uv);
       float valid=historyMix*border(uv)*step(.01,previous.w)*(1.-smoothstep(.01,.05,abs(old.a-previous.w)/max(d,.1)));
       vec2 motion=clamp(uv-tex,-pixel*5.,pixel*5.);
       vec3 smear=texture2D(image,tex+motion*.5).rgb;
-      col=mix(col,smear,.11*valid*smoothstep(.001,.006,length(motion)));
-      col=mix(col,clamp(old.rgb,low*.93,high*1.08+.012),valid*.66);
+      if(!own)col=mix(col,smear,.11*valid*smoothstep(.001,.006,length(motion)));
+      col=mix(col,clamp(old.rgb,low*.93,high*1.08+.012),valid*(own?.4:.66));
       gl_FragColor=vec4(col,min(d,2000.));
     }`});
   const display=new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,
@@ -126,6 +130,8 @@ const filmPass=(()=>{
       if(!frame)u.lastVP.value.copy(u.current.value);
       u.image.value=sceneTarget.texture;u.zbuf.value=sceneTarget.depthTexture;
       u.memory.value=history.texture;u.pixel.value.set(1/w,1/h);u.planes.value.set(cam.near,cam.far);
+      u.riderShift.value.subVectors(hero.position,riderLast);riderLast.copy(hero.position);
+      u.riderAt.value.set(hero.position.x,hero.position.y+(glide?1.8:1),hero.position.z,hero.visible&&!inside&&u.riderShift.value.lengthSq()<4?(glide?4.3:mounted?2.6:1.35):0);
       u.eyeAt.value=cam.position;u.sunward.value=solar.value;u.historyMix.value=frame?1:0;
       u.wet.value=weather.wet;u.rays.value=sunLevel.value*(1-weather.rain);u.clockNow.value=t;
       screen.material=composite;renderer.setRenderTarget(write);renderer.render(quad,camera);

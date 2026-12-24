@@ -66,13 +66,13 @@ const battery=(()=>{
      if(!g.visible||abs(g.position.x-x)>15||abs(g.position.z-z)>15)return false;
      const a=g.worldToLocal(new Vec(ox,oy,oz)),b=g.worldToLocal(new Vec(x,y,z));
      const scale=g.scale.x;
-     function panel(z0,base,w,h,triangle=false){
+     function panel(z0,base,w,h,triangle=false,deep=.9){
        for(const H of [.16,.88,1.52]){
          function gap(p){
            const v=(p.y+H/scale-base)/h,u=p.x/w;
            const f=triangle?v:v+.34*(1-u*u)/h;
            if(f<-.03||f>1.035||abs(u)>(triangle?1-f:1-.12*f)+.035)return Infinity;
-           const bow=triangle?.24*(1-f-abs(u)):.9*sin(PI*f)*(1.23-u*u);
+           const bow=triangle?.24*(1-f-abs(u)):deep*sin(PI*f)*(1.23-u*u);
            const wave=windPower.value*(.075*sin(t*2.7+p.y*1.61)+.026*sin(7*t+p.x*5));
            return p.z-z0+bow+wave*(triangle?abs(p.x)*.59:bow);
          }
@@ -82,7 +82,7 @@ const battery=(()=>{
        return false;
      }
      if(kind==='brig')return panel(-3.83,4.87,4.48,3.64)||panel(1.27,4.87,4.48,3.64)||panel(-3.83,9.1,3.13,1.67)||panel(1.27,9.1,3.13,4.67);
-     if(kind==='skiff')return panel(-.53,1.29,1.46,2.89,true);
+     if(kind==='skiff')return panel(-.62,1.2,1.22,2.5,false,.42);
      return panel(0,2.56,2.11,4.27)||scale>1.5&&abs(b.x)<.17&&abs(b.z+3.45)<1.35&&b.y>1.35&&b.y<3.51;
    }
    return crosses(brig,'brig')||crosses(vessel,'skiff')||flotilla.some(s=>s.hp>0&&crosses(s.g,'escort'))||

@@ -48,6 +48,7 @@ function freeDrop(speed, up) {
   vertical = bank = rollAngle = 0;
 }
 function touchdown(h) {
+  const speed = falling ? abs(vy) : 0;
   wristLine.release();
   windLift = 0;
   landingDip = min(0.32, abs(vy || vertical) * 0.019);
@@ -55,6 +56,7 @@ function touchdown(h) {
   glide = falling = false;
   vy = vertical = bank = rollAngle = 0;
   pitch = Math.asin(sin(pitch));
+  if (speed && figures.loaded) combat.landed(speed);
 }
 function flyStep(dt, local) {
   // Bound displacement across thin obstacles even on long render frames.

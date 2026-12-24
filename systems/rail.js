@@ -139,6 +139,7 @@ const railway = (() => {
     ring(0,1.74,0,.17,.035,.17,gold,14);
     ring(0,tall?1.99:1.82,0,.17,.01,0,coat,14);
     if(luggage){
+      flush(m);
       box(.39,.34,0,.21,.39,.59,oak);
       for(const d of sides)box(.39,.33,.2*d,.23,.41,.035,gold);
       box(.39,.73,0,.035,.1,.16,iron);

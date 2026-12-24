@@ -9,25 +9,41 @@ let carried = null,
   cachePlan = "";
 const wood = 0x663f2c;
 function fell(o) {
+  const tree = figures.loaded && typeof timber !== "undefined" ? timber.topple(o) : null, d = tree?.userData.dir;
   harvested.add(o.id);
   erase(o);
   found.add(o.name);
+  const made = [];
   for (let i = -1; i <= 1; i++) {
-    let u = o.x + i * 0.49,
-      v = o.z;
-    ring(0, -0.96, 0, 0.178, 1.92, 0.17, 0x71442d, 9);
-    ring(0, 0.96, 0, 0.17, 0.002, 0, 0xe3aa6b, 9);
-    ring(0, -0.96, 0, 0.178, -0.002, 0, 0xd39858, 9);
-    for (let j of [-1, 1])
-      ring(0, j * 0.57, 0, 0.181, 0.067, 0.181, 0xb68756, 9);
-    let m = mesh();
-    m.rotation.x = PI / 2;
-    m.position.set(u, ground(u, v) + 0.2, v);
+    const s = 1.15 + (i + 1) * 1.7,
+      u = d ? o.x + d.x * s : o.x + i * 0.49,
+      v = d ? o.z + d.z * s : o.z;
+    const m = logMesh();
+    if (d) m.rotation.set(PI / 2, Math.atan2(d.x, d.z), 0, "YXZ");
+    else m.rotation.x = PI / 2;
+    m.position.set(u, max(ground(u, v), -0.1) + 0.2, v);
+    m.visible = !tree;
     scene.add(m);
     logs.push(m);
+    made.push(m);
   }
+  if (tree) tree.userData.logs = made;
   if (logs.length > 90) remove(logs.shift());
   say("Three logs · E Lift · P Process · X Set down");
+}
+// Bark, growth rings on both sawn ends and a few cut branch stubs.
+let logShape;
+function logMesh() {
+  if (!logShape) {
+    const K = new craft.Kit(), r = (a, v) => 0.172 * (1 + 0.035 * sin(a * 5 + v * 3) + 0.02 * sin(a * 13)) * (1 + 0.03 * sin(v * 9));
+    K.grid((u, v) => { const a = -u * tau, k = r(a, v); return [k * cos(a), (v - 0.5) * 1.92, k * sin(a)]; }, 24, 12, craft.TIMBER, (u, v) => new T.Color(0x54402f).multiplyScalar(0.8 + 0.35 * abs(sin(u * 40 + sin(v * 14) * 2))).getHex(), { wrap: true, turn: true });
+    for (const s of [-1, 1]) K.grid((u, v) => { const a = u * tau * -s, k = r(-a, s > 0 ? 1 : 0) * v; return [k * cos(a), s * 0.96, k * sin(a)]; }, 24, 9, craft.TIMBER, (u, v) => v > 0.92 ? 0x4a3527 : floor(v * 9) % 2 ? 0xdcb381 : 0xc89a63, { wrap: true, uv: (u, v) => [v * 0.5, 0.2] });
+    for (const [h, a] of [[0.3, 0.7], [-0.45, 2.9]]) K.tube([[0.15 * cos(a), h, 0.15 * sin(a)], [0.235 * cos(a), h + 0.05, 0.235 * sin(a)]], (v) => 0.034 - 0.008 * v, craft.TIMBER, 0x6b4d35, { n: 9 });
+    logShape = K.geometry();
+  }
+  const m = new T.Mesh(logShape.clone(), craft.mat);
+  m.receiveShadow = true;
+  return m;
 }
 function closestLog() {
   return logs.find(
@@ -39,6 +55,7 @@ function closestLog() {
 function carry(m) {
   dynamics.release(m);
   logs.splice(logs.indexOf(m), 1);
+  m.visible = m.userData.taken = true;
   carried = m;
   tool = 0;
   say("Carrying a log · P Process · X Set down");

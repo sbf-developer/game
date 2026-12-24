@@ -1,207 +1,124 @@
-// Close-focus view model. Draw after the world so the near plane and temporal
-// history never clip or smear the fingers and sights.
-const arms=(()=>{
- const stage=new T.Scene(),eye=new T.PerspectiveCamera(62,1,.015,8),pivot=new T.Group();
- const light=new T.DirectionalLight(0xffe6c6,2.2),skyLight=new T.HemisphereLight(0xfffaff,0xb9988c,1.7);
- light.position.set(-2,4,1);stage.add(pivot,light,skyLight);
- const material=(color,metalness=0,roughness=.57)=>new T.MeshStandardMaterial({color,metalness,roughness});
- const brass=material(0xcf9346,.66,.28),steel=material(0x567089,.72,.28),silver=material(0xdce9ee,.7,.21),
- dark=material(0x242b33,.46),hide=material(0x48251b),seam=material(0x995933),oak=material(0x803e22),blue=material(0x134253),cord=material(0xe4c990);
- const group=p=>{let g=new T.Group();p.add(g);return g};
- const sphere=new T.SphereGeometry(1,16,12),block=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,24);
- function put(parent,geo,mat,x,y,z,w,h,d){
-   const m=new T.Mesh(geo,mat);parent.add(m);m.position.set(x,y,z);m.scale.set(w,h,d);return m;
- }
- const oval=(p,m,...a)=>put(p,sphere,m,...a);
- const box=(p,m,...a)=>put(p,block,m,...a);
- function rod(p,m,a,b,r){
-   const A=new Vec(...a),B=new Vec(...b),mid=A.clone().lerp(B,.5);
-   const o=put(p,tube,m,...mid.toArray(),r,A.distanceTo(B),r);
-   o.quaternion.setFromUnitVectors(new Vec(0,1,0),B.sub(A).normalize());return o;
- }
- function hand(side){
-   const h=group(pivot);
-   const cuff=(a,b,r,m)=>rod(h,m,[side*a,-a*.95,a*1.35],[side*b,-b*.95,b*1.35],r);
-   cuff(.064,.35,.069,blue);cuff(.056,.16,.073,hide);
-   for(const a of [.056,.074,.144,.158])cuff(a,a+.006,.075,brass);
-   oval(h,hide,side*.037,-.015,.026,.057,.076,.068);
-   for(let i=0;i<4;i++){
-     const y=.035-i*.031;
-     oval(h,hide,side*.023,y,-.032,.053,.019,.027).rotation.y=-side*.19;
-     oval(h,hide,-side*.021,y,-.012,.021,.018,.036);
-     oval(h,seam,side*.063,y,-.019,.016,.013,.021);
-   }
-   oval(h,seam,-side*.005,.032,.039,.025,.054,.024).rotation.z=-side*.88;
-   oval(h,hide,-side*.034,.054,.013,.02,.023,.039);
-   return h;
- }
- const main=hand(1),off=hand(-1),models=new Map();
- function model(id,world=false){
-   const p=world?new T.Group():group(pivot);if(!world)models.set(id,p);const d=p.userData;
-   if(id==='empty')return p;
-   if(id==='seeds'){
-     oval(p,oak,0,.074,0,.09,.11,.08);
-     rod(p,cord,[0,.15,0],[0,.164,0],.052);
-     oval(p,hide,0,.18,0,.061,.029,.052);
-     return p;
-   }
-   if(id==='spade'){
-     rod(p,oak,[0,-.17,0],[0,.43,0],.026);
-     const shovel=new T.Shape([[-.105,0],[-.095,.177],[0,.26],[.095,.177],[.105,0]].map(a=>new T.Vector2(...a)));
-     put(p,new T.ExtrudeGeometry(shovel,{depth:.012,bevelSize:.012,bevelThickness:.004,bevelSegments:3}),steel,0,.35,-.006,1,1,1);
-     rod(p,brass,[0,.32,0],[0,.39,0],.035);
-     return p;
-   }
-   if(id==='rifle'||id==='revolver'){
-     const short=id==='revolver',end=short?-.35:-.88;
-     rod(p,oak,[0,-.116,.046],[0,.087,-.02],.035);
-     oval(p,oak,0,-.092,.036,.038,.045,.045);
-     rod(p,steel,[0,.113,.04],[0,.113,end],.024);
-     rod(p,dark,[0,.113,end],[0,.113,end-.003],.015);
-     box(p,steel,0,.071,-.059,.063,.078,.199);
-     for(const z of [-.012,-.144,end+.044])rod(p,brass,[0,.113,z],[0,.113,z-.012],.026);
-     for(const s of [-1,1]){
-       box(p,steel,s*.019,.144,.005,.012,.021,.029);
-       oval(p,brass,s*.032,.075,-.02,.004,.01,.01);
-     }
-     box(p,brass,0,.145,end+.034,.008,.018,.026);
-     const guard=new T.Mesh(new T.TorusGeometry(.04,.005,8,26),brass);
-     guard.position.set(0,.026,-.058);guard.scale.y=.74;guard.rotation.y=PI/2;p.add(guard);
-     if(short){
-       const drum=d.drum=group(p);drum.position.set(0,.081,-.079);
-       rod(drum,steel,[0,0,.058],[0,0,-.058],.055);
-       for(let j=0;j<6;j++){
-         const a=j*PI/3,u=.035*sin(a),v=.035*cos(a);
-         rod(drum,brass,[u,v,.059],[u,v,.062],.013);
-         rod(drum,dark,[u*1.41,v*1.41,.039],[u*1.41,v*1.41,-.04],.009);
-       }
-       rod(p,steel,[0,.103,.015],[0,.154,.059],.011);
-     }else{
-       oval(p,oak,0,.066,-.364,.045,.044,.351);
-       const stock=new T.Shape([[-.025,.075],[.08,.063],[.16,.071],[.31,.048],[.31,-.081],[.14,-.024],[.049,.011],[-.025,.008]].map(([z,y])=>new T.Vector2(z,y)));
-       const butt=new T.Mesh(new T.ExtrudeGeometry(stock,{depth:.052,bevelSize:.009,bevelThickness:.008,bevelSegments:4}),oak);
-       butt.rotation.y=-PI/2;butt.position.x=.026;p.add(butt);
-       box(p,brass,0,.029,.116,.073,.093,.012);
-       box(p,hide,0,-.015,.317,.072,.149,.018);
-       for(const s of [-1,1])for(let i=0;i<5;i++)
-         rod(p,seam,[s*.035,.015+i*.007,.164],[s*.035,.008+i*.006,.298],.0012);
-       for(const z of [-.23,-.52,-.65])box(p,brass,0,.082,z,.085,.091,.014);
-       d.bolt=group(p);
-       rod(d.bolt,steel,[.018,.107,0],[.083,.081,0],.009);oval(d.bolt,brass,.083,.081,0,.017,.017,.017);
-     }
-     d.flash=oval(p,new T.MeshBasicMaterial({color:0xffdc85}),0,.113,end-.073,.058,.056,.112);
-   }else if(id==='bow'){
-     d.strings=[];
-     for(const s of [-1,1]){
-       let a=[0,0,0];
-       for(let i=1;i<=16;i++){
-         const f=i/16,b=[0,s*.71*f,.23*f-.098*sin(f*PI)];
-         rod(p,i%6===0?brass:oak,a,b,.023-.014*f);a=b;
-       }
-       d.strings.push([a,rod(p,cord,a,[0,0,.21],.002)]);
-     }
-     d.arrow=group(p);rod(d.arrow,oak,[.027,.058,.23],[.027,.058,-.58],.006);
-     oval(d.arrow,steel,.027,.058,-.605,.017,.018,.053);
-   }else{
-     const sword=id==='sword'||id==='knife',knife=id==='knife';
-     rod(p,oak,[0,-.159,0],[0,sword?.12:.49,0],.026);
-     for(let i=-6;i<=4;i++)rod(p,i%5?hide:brass,[0,i*.022,0],[0,i*.022+.019,0],.028);
-     oval(p,brass,0,-.16,0,.038,.041,.038);
-     if(sword){
-       const L=knife?.32:.87,w=knife?.029:.045;
-       for(const s of [-1,1]){
-         const end=s*(knife?.067:.154);
-         rod(p,brass,[0,.106,0],[end,.122,0],.017);
-         oval(p,brass,end,.122,0,.024,.022,.023);
-         for(const z of [-1,1]){
-           const geo=new T.BufferGeometry(),a=[0,.12,z*.015],b=[s*w,.12,0],c=[s*w*.65,.12+.78*L,0],e=[0,.12+.78*L,z*.011],tip=[0,.12+L,0];
-           geo.setAttribute("position",new T.Float32BufferAttribute([...a,...b,...c,...a,...c,...e,...e,...c,...tip],3));
-           geo.computeVertexNormals();const mat=s>0?silver:steel;mat.side=T.DoubleSide;
-           p.add(new T.Mesh(geo,mat));
-         }
-       }
-       oval(p,brass,0,.12,.013,.043,.042,.024);oval(p,blue,0,.12,.035,.02,.023,.009);
-       box(p,brass,0,.225,.015,.006,.165,.003);
-     }else{
-       const outline=id==='pick'?[[-.29,-.09],[-.16,.025],[0,.057],[.19,.027],[.31,-.096],[.12,-.043],[0,-.022],[-.18,-.045]]:
-       [[-.11,-.04],[-.11,.047],[.07,.049],[.215,.105],[.239,.015],[.216,-.135],[.08,-.053]];
-       const shape=new T.Shape(outline.map(a=>new T.Vector2(...a)));
-       put(p,new T.ExtrudeGeometry(shape,{depth:.045,bevelSize:.006,bevelThickness:.004,bevelSegments:3}),steel,0,.436,-.022,1,1,1);
-       rod(p,brass,[0,.35,0],[0,.391,0],.033);
-       for(const s of [-1,1])oval(p,brass,0,.438,s*.026,.014,.014,.006);
-     }
-   }
-   return p;
- }
- let last,draw=0,blend=0;
- function render(dt){
-   if(!active||inside||hero.visible&&!aiming||heldProp||carried||swim||climb||glide||helm.active||sailing||alps.ride||alps.kit||ascend||passageDeck||balloonRide)return;
-   const id=pickEquipped?'pick':tool===4&&bladeAlt?'knife':tool===6&&gunAlt?'revolver':['empty','spade','seeds','axe','sword','bow','rifle','rifle','rifle','rifle','bow'][tool];
-   if(!id)return;
-   if(gear[tool])gear[tool].visible=false;
-   glove.visible=false;if(pickEquipped)rockPick.visible=false;
-   if(tool===9&&aiming)return;
-   const p=models.get(id)||model(id),d=p.userData;
-   if(last!==p){if(last)last.visible=false;last=p;draw=.28;}
-   draw=max(0,draw-dt);blend=mix(blend,+aiming,1-Math.exp(-dt*18));
-   const age=gesture.slot===tool?gesture.age:10,c=performanceClips[tool];
-   const reload=gesture.loading&&gesture.slot===tool?sin(PI*min(1,age/c.refill)):0;
-   const kick=age<.24&&!reload?sin(min(PI,age*18))*Math.exp(-age*8):0;
-   const f=id==='pick'?min(1,max(0,(t-swingAt)/.39)):min(1,age/(c?.length||1));
-   const cut=sin(PI*f),gun=!!d.flash,bow=!!d.arrow,empty=id==='empty';
-   const pull=bow?min(1,age/.48)*max(0,1-(age-.48)*13):0;
-   const aim=gun?blend:0,bob=sin(strideClock)*min(1,hypot(travelX,travelZ)/6);
-   pivot.position.set((gun?.209:bow?-.14:.245)*(1-aim)*min(1,cam.aspect)+bob*.009*(1-aim),
-    -.197+.049*aim-.31*draw-.065*reload+.004*(1-aim)*sin(t*2)+.012*abs(bob)*(1-aim),bow?-.76:-.53+.073*kick-.14*aim);
-   pivot.rotation.set(gun?.19*kick+.37*reload:bow?0:empty?-.31:-.39-1.24*cut,
-    gun?.17*(1-aim)-.44*reload:bow?-.17:.35,gun?-.69*reload:bow?.09:-.21-.88*cut);
-   p.visible=true;main.visible=off.visible=true;
-   main.position.set(0,0,0);off.position.set(-.44,-.036,-.1);
-   if(gun){
-     if(d.bolt){
-       const slide=sin(PI*min(1,max(0,(age-.12)/.37)));
-       d.bolt.position.z=.087*slide;d.bolt.rotation.z=.31*slide;
-     }
-     d.flash.visible=age<.065&&!gesture.loading;
-     if(d.drum){d.drum.rotation.z=(6-charges[6]-max(0,1-age*8))*PI/3;d.drum.position.x=-.11*reload;}
-     off.position.set(-.034-.036*reload,.008+.082*reload,d.drum?.015:-.382+.31*reload);
-   }else if(bow){
-     main.position.set(.17+.097*pull,.059,.21+.207*pull);off.position.set(0,0,0);
-     d.arrow.rotation.y=.54;d.arrow.position.set(.03,0,.208*pull);d.arrow.visible=age>.76||age<.51;
-     for(const [a,s] of d.strings){
-       const v=new Vec(...a),end=main.position.clone().sub(v);
-       s.position.copy(v).addScaledVector(end,.5);s.scale.y=end.length();s.quaternion.setFromUnitVectors(new Vec(0,1,0),end.normalize());
-     }
-   }else if(!empty){
-     off.visible=false;
-     if(id==='knife'){pivot.position.z-=cut*.39;pivot.position.x-=cut*.18;}
-   }else{
-     const punch=sin(PI*min(1,max(0,(yard.punch-t)/.34)));
-     main.position.set(-.19*punch,.13*punch,-.36*punch);
-   }
-   eye.aspect=cam.aspect;eye.updateProjectionMatrix();
-   skyLight.intensity=.43+1.36*sunLevel.value;light.intensity=.65+1.8*sunLevel.value;
-   for(const mat of [steel,brass,silver])if(!mat.envMap&&finish.architecture.envMap){mat.envMap=finish.architecture.envMap;mat.needsUpdate=true;}
-   const clear=renderer.autoClear;renderer.autoClear=false;
-   try{renderer.clearDepth();renderer.render(stage,eye);}finally{renderer.autoClear=clear;}
- }
- // The held and dropped meshes use the same weapon shapes as the close view.
- const worn=new Map();
- function fit(slot){
-   if(![3,4,5,6].includes(slot))return;
-   const id=slot===3?'axe':slot===4?(bladeAlt?'knife':'sword'):slot===5?'bow':gunAlt?'revolver':'rifle';
-   const host=gear[slot];
-   if(host.userData.fitted===id)return;
-   if(host.userData.fitted)worn.get(host.userData.fitted).removeFromParent();
-   if(!worn.has(id)){
-     const m=model(id,true);
-     if(m.userData.flash)m.userData.flash.visible=false;
-     if(slot===6)m.rotation.x=PI/2;
-     m.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-     worn.set(id,m);
-   }
-   host.geometry.setDrawRange(0,0);
-   host.add(worn.get(id));host.userData.fitted=id;
- }
- return {render,fit};
+// Close view of the hands and equipped weapon. Drawn after the world so the
+// near plane and temporal history never clip or smear the fingers and sights.
+const arms = (() => {
+  const stage = new T.Scene(), eye = new T.PerspectiveCamera(62, 1, .015, 8), V = armory.V, Q = T.Quaternion;
+  const key = new T.DirectionalLight(0xffe6c6, 2.2), sky_ = new T.HemisphereLight(0xfffaff, 0x8f8272, 1.5), spark = new T.PointLight(0xffb45e, 0, 3);
+  key.position.set(-2, 4, 1); stage.add(key, sky_, spark);
+  const models = new Map(), worn = new Map(); let rig, flash, last = null, lastId = null, drawn = 0, sight = 0, lagX = 0, lagY = 0, yawWas = 0, pitchWas = 0, roll = 0, age0 = 9, shotSeed = 0, breathing = 0;
+  const euler = (x, y, z) => new Q().setFromEuler(new T.Euler(x, y, z, "YXZ")), { ramp, hump } = armory;
+  // Only the sleeves, bracers and hands are needed, not the torso behind the lens.
+  function limbsOnly(g) {
+    const keep = new Set(); for (const s of ["L", "R"]) for (const n of ["arm", "fore", "twist", "hand"]) keep.add(figures.ix[n + s]); for (const n in figures.ix) if (/^f\d\d[LR]$/.test(n)) keep.add(figures.ix[n]);
+    const bone = g.attributes.skinIndex, w = g.attributes.skinWeight, order = g.index.array, out = [], ok = i => { let s = 0; for (let k = 0; k < 4; k++) if (keep.has(bone.array[i * 4 + k])) s += w.array[i * 4 + k]; return s > 200; };
+    for (let i = 0; i < order.length; i += 3) if (ok(order[i]) && ok(order[i + 1]) && ok(order[i + 2])) out.push(order[i], order[i + 1], order[i + 2]);
+    const c = g.clone(); c.setIndex(out); return c;
+  }
+  function prepare() {
+    const c = figures.cast.ranger; rig = new figures.Rig(c, [[limbsOnly(c.cloth), figures.cloth], [limbsOnly(c.skin), c.skinMat]]); stage.add(rig.root);
+    rig.free = true; rig.meshes.forEach(m => m.frustumCulled = false); const s = c.scale, e = c.rest[figures.ix.eyeL]; rig.root.scale.setScalar(s); rig.root.position.set(0, -e.y * s - .04, e.z * s - .06);
+    const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d"); g.translate(64, 64); g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 11; i++) { const L = 26 + 36 * hash(i, 3), a = i / 11 * tau + hash(i, 9), r = g.createLinearGradient(0, 0, L, 0); r.addColorStop(0, "rgba(255,240,200,.9)"); r.addColorStop(.4, "rgba(255,170,70,.5)"); r.addColorStop(1, "rgba(255,90,20,0)"); g.save(); g.rotate(a); g.fillStyle = r; g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(L * .5, -4, L, 0); g.quadraticCurveTo(L * .5, 4, 0, 5); g.fill(); g.restore(); }
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, 30); r.addColorStop(0, "rgba(255,255,245,1)"); r.addColorStop(.4, "rgba(255,205,120,.8)"); r.addColorStop(1, "rgba(255,120,30,0)"); g.fillStyle = r; g.fillRect(-64, -64, 128, 128);
+    flash = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), blending: T.AdditiveBlending, transparent: true, depthWrite: false })); flash.visible = false; stage.add(flash);
+  }
+  const hidden = () => !active || inside && !inside.mine && !inside.cave && !inside.crypt || hero.visible && !aiming || heldProp || carried || swim || climb || glide || helm.active || sailing || alps.ride || alps.kit || ascend || passageDeck || balloonRide || civic.sitting;
+  // Eye space: x right, y up, -z ahead. [time, grip, blade, edge]
+  const cuts = {
+    sword: [[0, [.215, -.175, -.47], [-.16, .90, -.40], [-.45, -.12, -.9]], [.17, [.33, -.05, -.34], [.52, .80, .22], [-.3, .3, -1]], [.33, [.12, -.09, -.56], [-.10, .62, -.78], [-.92, -.30, -.2]], [.48, [-.18, -.25, -.55], [-.80, .06, -.60], [-.65, -.72, .2]], [.68, [-.20, -.36, -.42], [-.92, -.28, -.20], [-.3, -.9, .3]], [1, [.215, -.175, -.47], [-.16, .90, -.40], [-.45, -.12, -.9]]],
+    knife: [[0, [.19, -.165, -.43], [-.20, .72, -.66], [-.1, -.7, -.7]], [.22, [.27, -.20, -.30], [-.05, .60, -.80], [0, -.8, -.6]], [.46, [.03, -.13, -.62], [-.14, .20, -.97], [0, -1, -.2]], [.62, [.04, -.14, -.58], [-.14, .22, -.97], [0, -1, -.2]], [1, [.19, -.165, -.43], [-.20, .72, -.66], [-.1, -.7, -.7]]],
+    haft: [[0, [.19, -.165, -.50], [-.22, .90, -.34], [-.35, -.1, -1]], [.30, [.24, .02, -.32], [.18, .88, .42], [-.1, .4, -1]], [.50, [.08, -.10, -.56], [-.06, .55, -.84], [-.05, -.85, -.5]], [.60, [.05, -.24, -.60], [-.04, .02, -1], [0, -1, -.05]], [.74, [.05, -.23, -.58], [-.05, .08, -1], [0, -1, -.05]], [1, [.19, -.165, -.50], [-.22, .90, -.34], [-.35, -.1, -1]]],
+    spade: [[0, [.20, -.20, -.44], [-.30, .60, -.72], [.95, .1, -.3]], [.25, [.22, -.06, -.38], [-.20, -.20, -.95], [1, 0, -.2]], [.50, [.10, -.30, -.58], [-.05, -.80, -.62], [1, 0, 0]], [.75, [.12, -.20, -.52], [-.10, -.10, -1], [1, .1, 0]], [1, [.20, -.20, -.44], [-.30, .60, -.72], [.95, .1, -.3]]]
+  };
+  function render(dt) {
+    if (!figures.loaded || realm !== "home") return;
+    armory.debris(dt); if (hidden()) { lastId = null; return; }
+    const id = armory.slotModel(); if (!id || tool && !pickEquipped && !owned[tool]) return;
+    if (gear[tool]) gear[tool].visible = false; glove.visible = false; if (pickEquipped) rockPick.visible = false;
+    if (tool === 9 && aiming) return;
+    if (!rig) prepare();
+    if (lastId !== id) { if (last) last.visible = false; last = null; if (id !== "empty") { if (!models.has(id)) { const m = armory.build(id); m.traverse(o => { o.frustumCulled = false; }); models.set(id, m); stage.add(m); } last = models.get(id); last.visible = true; } if (lastId !== null || id !== "empty") foley.play(["sword", "knife"].includes(id) ? "drawBlade" : id === "empty" ? "cloth" : "shoulder", { gain: .5 }); drawn = 0; lastId = id; rig.fresh = true; }
+    drawn = min(1, drawn + dt / .42); const up = 1 - (1 - drawn) ** 3;
+    const { age, load, c } = armory.timing(), d = last?.userData, move_ = min(1, hypot(travelX, travelZ) / 6), run = keys.ShiftLeft ? move_ : 0, step = sin(strideClock);
+    sight = mix(sight, +!!(aiming && load < 0), 1 - Math.exp(-dt * 15)); const free = 1 - sight * .92;
+    // Weight: the weapon trails the view and settles back.
+    const dy = Math.atan2(sin(yaw - yawWas), cos(yaw - yawWas)), dp = pitch - pitchWas; yawWas = yaw; pitchWas = pitch;
+    lagX = mix(lagX + max(-.12, min(.12, dy)) * .55, 0, 1 - Math.exp(-dt * 9)); lagY = mix(lagY + max(-.12, min(.12, dp)) * .5, 0, 1 - Math.exp(-dt * 9)); roll = mix(roll, -sidePace * .010, 1 - Math.exp(-dt * 7)); breathing += dt * (1.2 + 1.4 * (1 - min(1, energy / 100)) + run);
+    const bobX = step * .011 * move_ * free * (1 + run * .7), bobY = -abs(cos(strideClock)) * .013 * move_ * free * (1 + run * .6) + sin(breathing) * .0024 * (free + .12), low = (1 - up) * .34 + (vy ? max(-.03, min(.03, -vy * .006)) : 0);
+    const G = { p: V(), q: new Q() }, narrow = min(1, cam.aspect / 1.35); let bow = false, cue = 0, pull = 0;
+    for (const q of rig.goal) q.identity(); rig.hips.set(0, 0, 0); rig.settle(dt, 1e3);
+    if (d?.kind === "gun") {
+      const kick = load < 0 && age < 1 ? Math.exp(-age * 12) * min(1, age * 70) : 0, slow = load < 0 && age < 1.2 ? Math.exp(-age * 4.5) * min(1, age * 40) : 0, power = { revolver: 1.5, rifle: 1.05, sniper: 1.3, caster: .7, carbine: .45, crossbow: .5 }[id], jitter = hash(shotSeed, 5) - .5;
+      if (age < age0) shotSeed++; age0 = age;
+      const hip = d.long ? V(.118 * narrow, -.150, -.345) : V(.135 * narrow, -.150, -.43), ads = d.long ? V(0, -d.sight.y, (id === "rifle" ? -.44 : -.36) - d.sight.z) : V(0, -d.sight.y, -.46);
+      G.p.copy(hip).lerp(ads, sight); let rx = .035 * (1 - sight), ry = .075 * (1 - sight), rz = (d.long ? -.05 : -.03) * (1 - sight);
+      if (run > .3 && sight < .2 && age > .6 && load < 0) { const s = run * (1 - sight); ry += .62 * s; rx -= .30 * s; G.p.x -= .02 * s; G.p.y -= .03 * s; }
+      // Working the bolt tips the rifle against the support hand.
+      const cyc = d.cycle && load < 0 ? hump(d.cycle[0] - .06, d.cycle[0] + .08, d.cycle[1] - .1, d.cycle[1] + .06, age) : 0; rz -= .20 * cyc * (1 - sight * .7); rx += .05 * cyc; G.p.y -= .018 * cyc;
+      const rl = load >= 0 ? hump(0, .10, .88, 1, load) : 0; if (rl) { if (d.drum) { rx += .52 * rl; rz += .50 * rl; ry += .20 * rl; G.p.y += .035 * rl; G.p.x -= .05 * rl; const dump = hump(.22, .29, .37, .46, load); rx += .75 * dump; } else if (d.cross) { rx -= .45 * rl; G.p.y -= .05 * rl; } else { rz -= .42 * rl; rx += .26 * rl; ry += .18 * rl; G.p.y -= .025 * rl; } }
+      G.p.z += (.052 * kick + .012 * slow) * power * (1 - .35 * sight); G.p.y += .010 * slow * power; rx += (.085 * kick + .05 * slow) * power * (1 - .45 * sight); ry += jitter * .05 * slow * power; rz += jitter * .09 * kick;
+      G.p.add(V(bobX + lagX * free * .5, bobY - low - lagY * free * .4, 0)); G.q.copy(euler(rx + lagY * free * .8, ry + lagX * free * 1.1, rz + roll * free));
+      last.quaternion.copy(G.q); last.position.copy(G.p); last.updateMatrixWorld(true);
+      armory.operate(last, age, load, d.cross ? (load >= 0 ? ramp(.15, .55, load) : age < .04 ? 0 : charges[tool] ? 1 : 0) : 0, d.cross ? (load > .7 || load < 0 && charges[tool] > 0) : true, charges[tool]);
+      last.updateMatrixWorld(true);
+      flash.visible = load < 0 && age < .055 && !d.cross; if (flash.visible) { const m = d.muzzle.clone().applyMatrix4(last.matrixWorld); flash.position.copy(m); flash.scale.setScalar(({ caster: .20, carbine: .15, revolver: .30 }[id] || .34) * (1 - age * 7)); flash.material.rotation = shotSeed * 2.4; flash.material.color.set(id === "caster" ? 0x9df4ff : id === "carbine" ? 0xd0a0ff : 0xffffff); spark.position.copy(m).add(V(0, .05, .12)); spark.color.set(id === "caster" ? 0x7feaff : id === "carbine" ? 0xb884ff : 0xffb45e); }
+      spark.intensity = flash.visible ? 2.6 : 0;
+    } else if (d?.kind === "bow") {
+      flash.visible = false; spark.intensity = 0; bow = true; cue = c.cue; pull = age < cue ? ramp(.05, cue * .9, age) : aiming && age > cue + .35 ? .22 : 0; const hold_ = age < cue ? ramp(.0, .2, age) : max(sight, 1 - ramp(cue + .1, cue + .4, age)), loose = age > cue && age < cue + .3 ? Math.exp(-(age - cue) * 16) : 0, sway = pull * sin(t * 6.4) * .0022;
+      G.p.set(mix(-.16, .040, hold_) * narrow + bobX + lagX * .5, mix(-.20, -.085, hold_) + bobY - low + sway - .012 * loose, mix(-.52, -.60, hold_) - .02 * loose); G.q.copy(euler(mix(-.25, 0, hold_) + lagY * .6, mix(-.35, .115, hold_) + lagX, mix(.62, .20, hold_) + roll)); last.quaternion.copy(G.q); last.position.copy(G.p); last.updateMatrixWorld(true);
+      armory.operate(last, age - cue, -1, pull, age < cue || age > cue + .34); last.updateMatrixWorld(true);
+    } else if (d) {
+      flash.visible = false; spark.intensity = 0; const kind = cuts[id] || cuts.haft, u = pickEquipped ? min(1, max(0, (t - swingAt) / .39)) : age < (c?.length || .5) ? age / (c?.length || .5) : 1, K = d.kind === "pouch" ? [V(.18, -.20, -.40), V(-.1, 1, -.1), V(-1, 0, -.4)] : armory.keyed(kind, u);
+      K[0].x *= narrow; K[0].add(V(bobX + lagX * .6, bobY - low - lagY * .5, 0)); if (run > .3 && u >= 1) K[0].add(V(.02, -.03, .05 * step)); if (u < 1) K[0].y += .02 * sin(u * PI * 9) * Math.exp(-u * 6) * 0; last.quaternion.copy(euler(lagY, lagX * 1.3, roll).multiply(armory.frameOf(K[1], K[2]))); last.position.copy(K[0]).sub(d.main.p.clone().applyQuaternion(last.quaternion)); last.updateMatrixWorld(true);
+    } else { flash.visible = false; spark.intensity = 0; }
+    hands(dt, d, { age, load, bow, cue, pull, bobX, bobY, low, move_, run, step });
+    const day_ = inside ? .35 : .35 + sunLevel.value; sky_.intensity = .35 + 1.2 * sunLevel.value * (inside ? .3 : 1); key.intensity = .5 + 2.1 * sunLevel.value * (inside || shelter ? .3 : 1); key.position.copy(sun.position).sub(sun.target.position).applyQuaternion(cam.quaternion.clone().invert()).normalize().multiplyScalar(4);
+    eye.aspect = cam.aspect; eye.updateProjectionMatrix();
+    const clear = renderer.autoClear; renderer.autoClear = false; try { renderer.clearDepth(); renderer.render(stage, eye); } finally { renderer.autoClear = clear; }
+  }
+  function hands(dt, d, k) {
+    rig.root.updateMatrixWorld(true); const turnBack = rig.root.quaternion.clone().invert(), to = p => rig.root.worldToLocal(p), dir = v => v.applyQuaternion(turnBack), M = last?.matrixWorld, q = last?.quaternion;
+    const take = (s, g, w = 1, pole) => rig.grasp(s, to(g.p.clone().applyMatrix4(M)), dir(g.axis.clone().applyQuaternion(q)), dir(g.face.clone().applyQuaternion(q)), dir(pole || V(s === "R" ? .55 : -.6, -1, .45)), w);
+    const place = (s, p, axis, face, w = 1) => rig.grasp(s, to(p), dir(axis), dir(face), dir(V(s === "R" ? .55 : -.6, -1, .4)), w); let R = figures.hold, L = figures.hold, wR = 0, wL = 0; const C = rig.cast, GR = d && clasp.of(last, C, "R"), GL = d && clasp.of(last, C, "L");
+    if (d?.kind === "gun") {
+      R = figures.trigger.slice(); R[1] = .42 + .42 * hump(-.01, .01, .1, .2, k.age); let main = GR; wR = 1;
+      if (d.bolt) {
+        // The firing hand leaves the grip, turns the handle, draws and returns.
+        const [a, b] = d.cycle, u = (k.age - a) / (b - a), w = k.load < 0 ? hump(-.10, .06, .94, 1.12, u) : hump(.02, .08, .20, .26, k.load) + hump(.76, .81, .90, .96, k.load);
+        if (w > .001) { const knob = V(.053, -.031, .008).applyAxisAngle(V(0, 0, 1), d.bolt.rotation.z).add(d.bolt.position); wR = 1 - w; main = { p: GR.p.clone().lerp(knob.add(V(.004, 0, .012)), w), axis: d.main.axis.clone().lerp(V(-.25, .55, -.75), w).normalize(), face: d.main.face.clone().lerp(V(-.75, -.25, -.55), w).normalize() }; R = [.5, .85, .95, 1.1, 1.2].map((v, i) => mix(figures.trigger[i], v, w)); }
+      }
+      take("R", main);
+      const l = k.load; let off = GL; wL = 1;
+      if (l >= 0) {
+        const away = hump(.04, .16, .82, .95, l), spots = d.drum ? [V(-.055, .02, -.01), V(-.075, .03, .055)] : d.cross ? [V(.0, .075, -.12), V(0, .06, .06)] : d.cell ? [V(0, -.085, -.08), V(-.03, -.24, .02)] : [V(-.005, .10, -.035), V(-.03, -.12, .06)];
+        const dip = d.cross ? ramp(.15, .55, l) : hump(.24, .40, .44, .60, l), p = spots[0].clone().lerp(spots[1], dip); wL = 1 - away; off = { p: GL.p.clone().lerp(p, away), axis: d.off.axis.clone().lerp(d.cross ? V(1, .1, 0) : V(.2, .6, -.7), away).normalize(), face: d.off.face.clone().lerp(d.cross ? V(0, -1, 0) : V(.8, -.5, .1), away).normalize() }; L = [.55, .9, 1, 1.1, 1.2];
+      }
+      take("L", off);
+    } else if (k.bow) {
+      wL = 1; take("L", GL, 1, V(-1, -.7, .2)); const nock = d.nock.clone().applyMatrix4(M), rest = V(.22, -.34 + k.bobY, -.34), w = k.age < k.cue + .02 ? ramp(0, .10, k.age) : k.age < k.cue + .34 ? 0 : max(ramp(k.cue + .34, k.cue + .55, k.age) * .9, 0), p = rest.lerp(nock.add(V(.012, 0, .012)), w); if (k.age > k.cue && k.age < k.cue + .3) p.add(V(.05, .02, .07).multiplyScalar(1 - ramp(k.cue + .1, k.cue + .3, k.age)));
+      place("R", p, V(-.30, 1, -.05), V(-1, .02, .25)); R = k.age < k.cue ? [.25, 1.0, 1.05, 1.1, 1.3] : k.age < k.cue + .3 ? [.2, .25, .3, .4, .5] : [.3, .9, .95, 1.0, 1.2]; L = [.7, 1.1, 1.15, 1.2, 1.2];
+    } else if (d) {
+      wR = 1; take("R", GR); const u = pickEquipped ? min(1, max(0, (t - swingAt) / .39)) : k.age < 1 ? 0 : 1;
+      if (d.kind === "haft") { wL = 1; take("L", GL, 1); } else place("L", V(-.30 - k.bobX, -.52 - k.low + k.bobY, -.22), V(.2, .5, -.8), V(1, 0, 0)); if (d.kind !== "haft") L = figures.relaxed;
+    } else {
+      // Bare hands: loose at the edge of view, a straight punch, or a push.
+      const punch = sin(PI * min(1, max(0, (yard.punch - t) / .34))), swing_ = k.step * .05 * k.move_;
+      place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - k.low + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76];
+    }
+    for (const [s, pose_] of [["R", R], ["L", L]]) { rig.curl(s, pose_, dt); for (let i = 1; i < 6; i++) for (let j = 1; j < 4; j++) { const n = figures.ix["f" + i + j + s]; rig.bones[n].quaternion.copy(rig.goal[n]); } }
+    clasp.wrap(rig, "R", GR, wR); clasp.wrap(rig, "L", GL, wL);
+    if (d?.kind === "gun" && wR > .5) { const s = .34 * hump(-.01, .01, .09, .18, k.age); if (s) rig.bones[figures.ix.f22R].quaternion.multiply(new Q().setFromAxisAngle(C.hand.R.curls.f22, s)); }
+  }
+  // World-space muzzle and ejection port, for smoke and brass in either view.
+  function outlet(which) {
+    const close = last && lastId && !hidden(), m = close ? last : armory.held; if (!m) return null; m.updateWorldMatrix(true, false); const p = (which === "muzzle" ? m.userData.muzzle : m.userData.case?.port)?.clone(); if (!p) return null; p.applyMatrix4(m.matrixWorld); if (close) p.applyMatrix4(cam.matrixWorld);
+    const q = close ? cam.quaternion.clone().multiply(m.quaternion) : m.getWorldQuaternion(new Q()); return { p, right: V(1, 0, 0).applyQuaternion(q), up: V(0, 1, 0).applyQuaternion(q), ahead: V(0, 0, -1).applyQuaternion(q), kind: m.userData.case };
+  }
+  // Held in third person or lying on the ground, the same model is used.
+  function fit(slot) {
+    if (!figures.loaded || !slot || !gear[slot]) return;
+    const id = ["", "spade", "seeds", "axe", bladeAlt ? "knife" : "sword", "bow", gunAlt ? "revolver" : "rifle", "caster", "carbine", "sniper", "crossbow"][slot], host = gear[slot]; if (host.userData.fitted === id) return;
+    if (host.userData.fitted) worn.get(host.userData.fitted).removeFromParent(); if (!worn.has(id)) { const m = armory.build(id); if (m.userData.kind === "gun") m.rotation.x = PI / 2; armory.operate(m, 9, -1, 0, false); worn.set(id, m); }
+    host.geometry.setDrawRange(0, 0); host.add(worn.get(id)); host.userData.fitted = id;
+  }
+  return { render, fit, outlet, get model() { return last; }, get rig() { return rig; }, stage };
 })();

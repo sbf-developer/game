@@ -63,7 +63,8 @@
   y = npc.y;
   energy = 100;
   wound(npc, 1);
-  threat(npc, 0.1);
+  // The strike lands after a visible wind-up.
+  for (let i = 0; i < 80 && energy === 100; i++) { t += 0.05; threat(npc, 0.05); }
   check(energy < 100, "retaliate");
   t += 9;
   const prevHP = energy;
