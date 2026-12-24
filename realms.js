@@ -373,7 +373,8 @@ const room = new T.Scene(),
   eye = new T.PerspectiveCamera(72, 1, 0.04, 100);
 room.background = new T.Color(0x191521);
 const torch = new T.PointLight(0xffbf73, 14, 14);
-room.add(new T.HemisphereLight(0xfff0cf, 0xda9481, 1.03), torch);
+const roomSky = new T.HemisphereLight(0xfff0cf, 0xda9481, 1.03);
+room.add(roomSky, torch);
 function enter(o) {
   falling = false;
   inside = o.root||o;
@@ -607,8 +608,11 @@ function rebuild() {
     }
   }
   roomMesh = mesh(inside.keep ? hallMaterial : mat);
+  // The plain shell stays as the camera's collider; the built hall hangs on it.
+  if (inside.keep && craft.mat) { roomMesh.material = palaceShell; roomMesh.add(palace.build(inside.region)); }
   room.add(roomMesh);
 }
+const palaceShell = new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide });
 function dig() {
   if (inside?.mine) {
     let i = Math.round(roomX / 3),

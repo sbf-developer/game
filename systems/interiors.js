@@ -28,6 +28,9 @@ const court = new T.Group(), fireRack = new T.Group();
 room.add(court,fireRack);
 const courtLight = new T.PointLight(0xff9a47, 2, 6);
 room.add(courtLight);
+// Daylight through the side windows of a keep, following the sun outside.
+const hallSun = new T.DirectionalLight(0xfff0d2, 0), hallFill = new T.PointLight(0xffb063, 0, 11, 1.5);
+hallSun.position.set(6, 5, 2); room.add(hallSun, hallFill);
 const courtRay = new T.Raycaster(), backward = new T.Vector3();
 let roomBeat = 0, crackleAt = 0, decoratedRoom;
 function decorateRoom() {
@@ -72,7 +75,7 @@ function decorateRoom() {
     fireRack.children[count++].position.set(u,h,v);
   }
   if (inside.keep) {
-    for (const s of [-1,1]) for (let j=0;j<3;j++) light(s*3.48,1.72,-3.6+j*2.85);
+    for (const s of [-1,1]) for (let j=0;j<3;j++) light(s*3.48,1.50,-3.6+j*2.85);
   } else {
     for (let i=0;i<10;i++) if (i!==4) light((i%2?1:-1)*1.42,1.58,3-i*3);
     for (const s of [-1,1]) for (let j=0;j<5;j++) light(s*(3.5+j*3),1.55,-7.72);
@@ -131,8 +134,7 @@ function interiorView(dt, level, distance) {
     fireRack.children.forEach((f,i)=>{
       if (!f.visible) return;
       const a = i*5+t*11, d = hypot(f.position.x-roomX,f.position.z-roomZ);
-      f.scale.set(0.46,0.37+0.075*sin(a)+0.04*sin(2.7*a),0.46);
-      f.rotation.z = 0.13*sin(a*0.61);
+      f.scale.set(0.62,0.62+0.05*sin(a),0.62);
       if (d<nearest) {
         nearest = d;
         courtLight.position.copy(f.position);
@@ -145,6 +147,7 @@ function interiorView(dt, level, distance) {
       soundscape?.event(1800+Math.random()*1200,290,0.042/(1+nearest),0.08,0,0,true);
     }
   }
+  const hall = !!inside.keep; hallSun.intensity = hall ? .55 * sunLevel.value : 0; hallFill.intensity = hall ? 9 + .5 * sin(t * 13) : 0; hallFill.position.set(0, 3.9, -1.1); if (hall) torch.intensity = 2.2; roomSky.intensity = hall ? .20 + .22 * sunLevel.value : 1.03; roomMesh.traverse(m => { if (m.material?.envMapIntensity !== undefined && hall) m.material.envMapIntensity = min(m.material.envMapIntensity, .22); });
   figures.frame(dt, eye);
   if (inside.keep && courtSpeaker()) hint.textContent = "E Talk · " + courtSpeaker().name + " · Esc Leave";
   if (inside.crypt || inside.cave) hint.textContent += " · R Equip pickaxe";

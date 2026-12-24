@@ -333,6 +333,7 @@ const figures = (() => {
     if (o?.lotus) return s % 2 ? "hanF" : "hanM";
     // Dress and looks follow birthplace. Loyalty can change with the map, home cannot.
     if (homeland(body, o) === 3) return s % 2 ? "duneF" : "duneM";
+    if (body.userData.monarch || body.userData.heir === 2) return "lady"; if (body.userData.heir === 1) return "captain";
     if (role === "Knight" || role === "Royal guard" || body.userData.guard) return "knight";
     if (role === "Monk") return "monk";
     return wardrobe[s];
