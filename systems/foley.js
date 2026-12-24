@@ -60,6 +60,7 @@ const foley = (() => {
     railJoint: () => sound(.42, (a, r) => { for (const o of [0, .13]) { strike_(a, r, o, 310, .5, .035, [1, 2.3, 4.1], .4); tone(a, r, o, 84, .9, .06, 52, .05); } press(a, 1.2); }),
     doorShut: () => sound(.4, (a, r) => { tone(a, r, .01, 120, 1, .05, 70, .05); noise(a, r, .01, .1, .7, 200, 2200, .02); strike_(a, r, .05, 1500, .35, .02); press(a, 1.2); }),
     shovel: () => sound(.7, (a, r) => { noise(a, r, 0, .34, .7, 700, 5200, .11, .05); strike_(a, r, .02, 1180, .35, .07); for (let i = 0; i < 9; i++) strike_(a, r, .16 + .32 * abs(rnd()), 700 + 900 * abs(rnd()), .18, .012); press(a, 1.1); }),
+    wings: () => sound(1.5, (a, r) => { for (let b = 0; b < 7; b++) { const s = .02 + b * .05 + .1 * abs(rnd()), f = 11 + 5 * abs(rnd()); for (let i = 0; i < 12; i++) noise(a, r, s + i / f, .045, .5 * Math.exp(-i * .16), 280, 2100, .014, .006); } press(a, 1); }),
     snow: () => sound(.42, (a, r) => { noise(a, r, 0, .40, .8, 1800, 8200, .12, .06, .7); noise(a, r, .02, .3, .35, 300, 1400, .09, .05); press(a, 1); }),
     whale: () => sound(3.4, (a, r, n) => { let p = 0, q = 0; for (let i = 0; i < n; i++) { const u = i / r, e = sin(PI * min(1, u / 3.3)) ** 1.4, f = 95 + 70 * sin(u * 1.7) + 40 * sin(u * 3.1); p += tau * f / r; q += tau * f * 2.02 / r; a[i] += e * (sin(p) * .7 + sin(q) * .25); } press(a, 1.1); }),
     bite: () => sound(.45, (a, r) => { noise(a, r, 0, .12, 1, 120, 2600, .02, .001, .5); strike_(a, r, .05, 1500, .5, .012); noise(a, r, .06, .3, .5, 200, 1800, .07, .01, .5); tone(a, r, .04, 95, .8, .05, 48); press(a, 1.5); }),

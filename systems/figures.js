@@ -458,6 +458,9 @@ const figures = (() => {
       r.turn("spine", sit ? .05 : .34 + .30 * u, 0, -k * .16); r.turn("chest", .10, -k * .28, 0); r.turn("neck", sit ? 0 : -.30 - .22 * u, 0, k * .14); r.globals(); }
     else if (body.userData.pose === "sit" && !(body.userData.fighting > t)) { for (const q of r.goal) q.identity(); r.hips.set(0, -.40, .04); const f = .06 * sin(clock * .4); for (const [n, s] of [["L", 1], ["R", -1]]) { r.turn("thigh" + n, -1.45, 0, s * .06); r.turn("shin" + n, 1.42 + (n === "L" ? f : -f), 0, 0); r.turn("arm" + n, ...(s > 0 ? [-.64, -.42, -.61] : [-.55, .55, .55])); r.turn("fore" + n, ...(s > 0 ? [.31, .02, -.2] : [.25, -.03, .1])); } r.turn("spine", -.05, 0, 0); r.globals(); }
     else if (body.userData.pose === "stoke" && !(body.userData.fighting > t)) { const q_ = body.userData.stoke || 0, dig = max(0, 1 - abs(q_ - .30) * 7), fling = max(0, 1 - abs(q_ - .70) * 9); r.turn("spine", .22 + .45 * dig + .10 * fling, 0, 0); r.turn("thighL", -.30 * dig - .25 * fling, 0, 0); r.turn("shinL", .45 * dig + .2 * fling, 0, 0); const w0 = max(0, 1 - dig - fling), P = STOKE; for (const [n, A] of P) { const e = [0, 1, 2].map(i => A[0][i] * w0 + A[1][i] * dig + A[2][i] * fling); r.turn(n, ...e); } for (const n of ["L", "R"]) r.curl(n, fist, .1); }
+    // Taken off balance: the trunk goes first, the hands come up, a foot catches it.
+    const sh = body.userData.shoved, su = sh ? (t - sh.at) / .95 : 9; if (su < 1) { const k = sh.force * sin(PI * min(1, su * 1.9)) * (1 - su) * 1.5, b = sh.back, s_ = sh.side; r.turn("spine", -.50 * k * b, 0, -.42 * k * s_); r.turn("chest", -.25 * k * b, .35 * k * s_, -.2 * k * s_); r.turn("neck", .35 * k * b, 0, .2 * k * s_); r.turn(s_ > 0 ? "thighL" : "thighR", b < 0 ? -.75 * k : .55 * k, 0, .35 * k * s_); r.turn(s_ > 0 ? "shinL" : "shinR", .55 * k, 0, 0); r.turn("armL", -.9 * k, 0, -.35 * k); r.turn("armR", -.9 * k, 0, .35 * k); r.turn("foreL", -.8 * k, 0, 0); r.turn("foreR", -.8 * k, 0, 0); }
+    const fl = body.userData.flinched, fu = fl ? (t - fl) / .8 : 9; if (fu > 0 && fu < 1) { const k = min(1, fu * 9) * (1 - fu) ** 1.4; r.turn("spine", .45 * k, 0, 0); r.turn("neck", .35 * k, 0, 0); r.turn("clavL", 0, 0, .3 * k); r.turn("clavR", 0, 0, -.3 * k); r.turn("armL", -.8 * k, 0, 0); r.turn("armR", -.8 * k, 0, 0); r.turn("foreL", -1.3 * k, 0, 0); r.turn("foreR", -1.3 * k, 0, 0); r.turn("thighL", -.3 * k, 0, 0); r.turn("thighR", -.3 * k, 0, 0); r.turn("shinL", .5 * k, 0, 0); r.turn("shinR", .5 * k, 0, 0); }
     if (busy) { r.turn("spine", .28, 0, 0); r.turn("chest", .22, 0, 0); }
     // Attention: turn neck, head and eyes toward whoever is close.
     let lx = 0, ly = 0;
@@ -497,7 +500,7 @@ const figures = (() => {
       r.reach(ix["thigh" + s], ix["shin" + s], ix["foot" + s], goal, new Vec(s === "L" ? .12 : -.12, 0, 1), 1, g, new Vec(1, 0, 0));
     });
   }
-  const queue = [];
+  const queue = [], gateSpot = new Vec();
   function frame(dt, camera = cam) {
     if (!loaded) return;
     fauna.env();
@@ -505,21 +508,36 @@ const figures = (() => {
     const env = finish.architecture.envMap; if (env && clothMat.envMap !== env) for (const m of [clothMat, trimMat, ...Object.values(cast).flatMap(c => [c.skinMat, c.hairMat])]) { m.envMap = env; m.needsUpdate = true; }
     const glow = inside ? .5 : finish.architecture.envMapIntensity ?? .3; clothMat.envMapIntensity = trimMat.envMapIntensity = glow * 1.5; for (const c of Object.values(cast)) { c.skinMat.envMapIntensity = glow * .8; c.hairMat.envMapIntensity = glow * .6; }
     for (const c of chunks.values()) for (const o of c.actors) if (o.name === "Wayfarer") known(o);
-    const here = camera.position, range = [15, 27, 40][qualityIndex], limit = [4, 10, 18][qualityIndex]; queue.length = 0;
+    const here = camera.position, range = [15, 27, 40][qualityIndex], limit = [8, 14, 24][qualityIndex]; queue.length = 0; others.length = 0;
     const stage = camera === cam ? scene : null;
     for (const b of bodies) {
       const s = b.visible ? rootOf(b) : null;
-      if (!s || (stage ? s !== stage : s === scene)) { if (live.has(b)) release(b); if (!b.parent && !live.has(b) && ++b.userData.idle > 900) bodies.delete(b); continue; }
-      b.userData.idle = 0; if (!live.has(b)) match(b); b.getWorldPosition(away); const d = away.distanceTo(here);
+      const beyond = !stage && s === scene && inside?.keep;
+      if (!s || (stage ? s !== stage : s === scene && !beyond)) { if (live.has(b)) release(b); if (!b.parent && !live.has(b) && ++b.userData.idle > 900) bodies.delete(b); continue; }
+      b.userData.idle = 0; if (!live.has(b)) match(b); b.getWorldPosition(away); if (beyond) away.sub(gateSpot.set(inside.x, inside.y, inside.z + threshold(inside) + .32)); const d = beyond ? hypot(away.x - here.x, away.y - here.y, away.z) + 1 : away.distanceTo(here);
       // Existing owners get a little hysteresis so the pool does not flicker.
-      if (d < range + (live.has(b) ? 3 : 0)) queue.push([d - (live.has(b) ? 2 : 0), b, d]);
+      if (d < range + (live.has(b) ? 3 : 0)) queue.push([d - (live.has(b) ? 2 : 0) - (stage || beyond ? 0 : 60), b, d]);
       else if (live.has(b)) release(b);
+      if (d < 150 && !(d < range + 3)) others.push(b); else if (d >= 150) plainly(b);
     }
     queue.sort((a, b) => a[0] - b[0]);
-    for (let i = limit; i < queue.length; i++) release(queue[i][1]);
+    for (let i = limit; i < queue.length; i++) { release(queue[i][1]); others.push(queue[i][1]); }
     for (let i = 0; i < min(limit, queue.length); i++) animate(queue[i][1], employ(queue[i][1], camera), dt, camera, queue[i][2]);
+    if (typeof legion !== "undefined") { legion.begin(camera); for (const b of others) crowd(b, dt, stage || null); if (typeof wars !== "undefined") wars.draw(dt, camera); legion.end(); }
     if (hero.visible) traveller.pose(dt);
   }
+  // Beyond the rigs, the same people drawn as a crowd: jointed, dressed and walking.
+  const spun = new Q(), ey = new T.Euler(), others = [];
+  function crowd(b, dt, stage) {
+    const u = b.userData, motion = b.material?.userData?.motion; if (u.pose === "ski" || motion === "Sky rider" || u.act) return plainly(b);
+    b.getWorldPosition(away); b.getWorldQuaternion(spun); ey.setFromQuaternion(spun, "YXZ"); const c = u.crowd ??= { p: away.clone(), pace: 0, time: hash(b.id, 5) * 20, clip: "idle", from: null, k: 1 }, o = owners.get(b);
+    const host = b.parent !== scene && b.parent !== room, sp = dt > 0 ? (host ? 0 : hypot(away.x - c.p.x, away.z - c.p.z) / dt) : c.pace; c.p.copy(away); c.pace = mix(c.pace, sp > 9 ? 0 : sp, 1 - Math.exp(-dt * 8));
+    const down = u.limp || u.defeated || o?.down, clip = down ? "dieBack" : u.pose === "sit" ? "sit" : c.pace > 2.5 ? "run" : c.pace > 1.8 ? "jog" : c.pace > .22 ? (u.feminine ? "stroll" : "walk") : o && (o.flee > t || o.afraid > t) ? "scared" : o?.plan === "Tending crops" ? "work" : o?.peer && o.chatEnd > t ? "talk" : "idle";
+    if (clip !== c.clip) { c.from = c.clip; c.fromTime = c.time; c.clip = clip; c.k = 0; } c.k = min(1, c.k + dt * 4); const rate = clip === "walk" ? c.pace / 1.371 : clip === "stroll" ? c.pace / 1.6 : clip === "jog" ? c.pace / 2.947 : clip === "run" ? c.pace / 3.335 : 1; c.time += dt * rate; if (down) c.time = 9;
+    const f = u.fit || [1, 1, 1], col = b.material?.color, q = u.hue ??= [0, 1, 2].map(i => .80 + .34 * hash(b.id, 31 + i)), dye = (v, i) => mix(1, (v ?? 1) * 1.55, .8) * q[i];
+    const ok = legion.show(choose(b), { x: away.x, y: away.y, z: away.z, yaw: ey.y + PI, clip, time: c.time, from: c.from, fromTime: c.fromTime, blend: c.k, size: b.scale.y / f[1], r: dye(col?.r, 0), g: dye(col?.g, 1), b: dye(col?.b, 2), stage: stage || (rootOf(b) === scene ? scene : room) });
+    if (!ok) return plainly(b); if (!u.massed) { u.massed = true; } b.layers.mask = 0; for (const g of b.children) if (!g.userData.rig && garment(g)) g.layers.mask = 0; }
+  function plainly(b) { if (!b.userData.massed) return; b.userData.massed = false; b.layers.set(0); for (const g of b.children) if (!g.userData.rig && garment(g)) g.layers.set(0); }
 
   // ---- The traveller ----
   const traveller = (() => {

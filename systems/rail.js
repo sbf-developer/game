@@ -47,13 +47,25 @@ const railway = (() => {
     }else soundscape?.event(1380,640,.14,.12);
     return true;
   }
+  // Glass stops a body from beneath as well as from above. Enough speed goes through it.
+  function pane(ox,oy,oz,fast){
+    const cap=vault(x,z),was=vault(ox,oz);if(!Number.isFinite(cap)&&!Number.isFinite(was))return false;const h=Number.isFinite(cap)?cap:was;
+    const below=oy<(Number.isFinite(was)?was:h)-.2,above=y>h-(glide?.5:1.75);if(!below||!above||oy<h-7)return false;
+    if(fast>10.5){shatter(x,z);combat.hurt?.(6+(fast-10.5)*1.6,null,"glass");return "through";}
+    foley.play("glass",{at:{x,y,z},gain:.18,rate:.6});foley.play("clang",{at:{x,y,z},gain:.22,rate:1.6});return true;
+  }
+  function shatter(u,v){
+    const i=stations.findIndex(a=>abs(a.x-u)<24&&abs(a.z-v)<10);if(i<0)return;const roof=roofs[i],j=min(19,floor(Math.acos((v-stations[i].z)/10)*20/PI)),k=j*8+floor((u-stations[i].x+24)/6);
+    if(roof.userData.broken.has(k))return;roof.userData.broken.add(k);const p=roof.geometry.attributes.position;p.array.fill(0,k*18,k*18+18);p.needsUpdate=true;
+    const at=new Vec(u,stations[i].y+7.2+5.6*sin(PI*(j+.5)/20),v);impacts.chip(at,new Vec(0,-1,0),60,0xcfeef4,{size:.05,long:2.4,speed:3,spread:3,life:9,bounce:.3});foley.play("glass",{at,gain:1});foley.play("glass",{at,gain:.7,rate:.7});touch.noise(at,.5);
+  }
   function station(i) {
     const g=new T.Group();g.position.set(stations[i].x,stations[i].y,stations[i].z);
     const k=new craft.Kit(),K=new craft.Kit(),trunk=0x5e3b23,brass=0xb98d3e;
     for(const s of sides) {
       // Brick retaining wall, stone coping and flagged platform with a worn safety line.
       box(0,-.24,s*8.05,50,1.50,5.9,0x9c6a55);
-      for(let j=0;j<7;j++)box(0,-.2,s*(11.2+j*.4),50,1.4-j*.2,.41,0xb5a793);
+      for(let j=0;j<6;j++){box(0,-.6,s*(11.2+j*.4),50,1.8-j*.2,.41,0xb5a793);box(0,1.165-j*.2,s*(11.22+j*.4),50.06,.05,.44,0xc9bca6);}
       for(let j=0;j<50;j++){box(j-24.5,1.285,s*5.28,.975,.12,.62,[0xe0d4be,0xd6c9b2,0xe6dbc6][floor(hash(j,s+3)*3)]);k.box(j-24.5,1.408,s*5.50,.985,.004,.09,SILK,0xf2ead2,{bevel:.001});}
       for(let j=0;j<34;j++)for(let q=0;q<4;q++)box((j+(q%2)*.5)*1.47-24.6,1.285+.006*hash(j,q),s*(6.27+q*1.36),1.45,.112,1.34,[0xc9bda9,0xd3c7b2,0xbfb29d,0xd9cdb9][floor(hash(j*3+q,s+9)*4)]);
       for(let u=-24;u<=24;u+=6) {
@@ -282,7 +294,7 @@ const railway = (() => {
   function surface(u, v) { const cap = vault(u, v); if (y >= cap - .28 && Number.isFinite(cap)) return cap; for (const a of stations) { const d = abs(v - a.z); if (abs(a.x - u) < 25 && d >= 5 && d < 13.8) return a.y + 1.4 - .2 * max(0, 1 + floor((d - 11) / .4)); } const q = railPath.near(u, v, sf); if (q && q.d < 5.35) { if (railPath.onSpan(q.s)) return y > q.y - .9 ? q.y + (q.d > 5.05 ? 1 : .1) : ground(u, v); if (!railPath.inBore(q.s) || boreOpen) return max(ground(u, v), q.y + .1); } return ground(u, v); }
   function wall(u, v, h = y) {
     for (const c of trains) if (hypot(c.cars[2].g.position.x - u, c.cars[2].g.position.z - v) < 32) { const p = local(c, u, h, v); if (p && bump(c, p.u, p.v, p.h, 0)) return true; }
-    for (const a of stations) { const d = abs(v - a.z), l = abs(u - a.x), H = h - a.y; if (l > 25 || d > 14 || H < -2) continue; if (H < 1.08 && d >= 5 && d < 11.4) return true; if (H < 7 && abs(d - 10) < .68 && abs(l - 6 * Math.round(l / 6)) < .68) return true; if (H < 2.36 && abs(d - 9) < .6 && abs(l - 12 * Math.round(l / 12)) < 1.6) return true; }
+    for (const a of stations) { const d = abs(v - a.z), l = abs(u - a.x), H = h - a.y; if (l > 25 || d > 14 || H < -2) continue; if (H < 1.08 && d >= 5 && d < 11.4) return true; if (H < 7 && abs(d - 10) < .68 && abs(l - 6 * Math.round(l / 6)) < .68) return true; if (H < 2.36 && H > .6) { const w = u - a.x, n = w - 12 * Math.round(w / 12); if (abs(d - 9.1) < .45 && abs(n) < 1.5 || abs(d - 9.1) < .38 && n > 1.3 && n < 2.35 || abs(w + 15.1) < 1.35 && abs(d - 7.65) < .55) return true; } }
     const q = railPath.near(u, v, wf); if (!q || q.d > 9.6) return false; const H = h - q.y; if (railPath.onSpan(q.s)) { if (H > -.9 && H < .62 && q.d > 4.95 && q.d < 5.5) return true; if (H < -1.2 && q.d < 5.7) { const [a, b] = railPath.spans[0], w = (b - a) / Math.round((b - a) / 13), k = (q.s - a) / w; if (abs(k - Math.round(k)) * w < 1.3) return true; } return false; }
     if (boreOpen && railPath.inBore(q.s) && H < 9) return q.d > 4.55; return false; }
   // A body needs headroom above a step's height, at its centre and a boot's width around.
@@ -325,5 +337,5 @@ const railway = (() => {
     place(); if (!r.grounded && base === -Infinity) { const w = surface(x, z); if (abs(r.v) > 1.5 || y < w + .5 || r.u > 22.6 || r.u < -24.9) leave(); } return true;
   }
   function hud() { if (ride) { const { c } = ride, speed = Math.round(abs(c.speed) * 3.6) + " km/h", where = c.wait ? names[c.stop] + " · leaves in " + Math.ceil(c.wait) + " s" : "Next stop " + names[c.next]; north.textContent = "Crown & Skeld Railway · " + speed; hint.textContent = where + " · " + (c.manual ? "W/S Drive, reverse · Space Brake · F Whistle · E Release" : ride.ladder ? "W Climb" : ride.h > 2.6 ? "Roof · G Glide" : inCab() ? "E Drive" : atBar() ? "T Tea · C Coffee · 2 crowns" : inCar() ? "Walk through the end doors" : abs(ride.v) < 1.6 && ride.car.doors ? "W Climb the ladder · Push a gate to step or jump off" : "Follow the gangway past the coal"); } else if (near()?.wait) hint.textContent = "Walk aboard by the end platforms · leaves in " + Math.ceil(near().wait) + " s"; else if (hypot(x + 12, z - 10) < 5 && t < 24) hint.textContent = "Crown Central · 58 m east · Gold squares on radar"; }
-  return { vault, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
+  return { vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
 })();

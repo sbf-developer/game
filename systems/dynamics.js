@@ -188,6 +188,13 @@ const dynamics=(()=>{
     }
     strokeEffects.burst(...m.position.toArray(),0xaa7b44,16);
   }
+  // A shove from a walking body: never faster than the leg that gave it.
+  function push(m,nx,nz,speed,k){
+    const o=bodies.get(m);if(!o){if(k>1&&!m.userData.speed)m.userData.speed=new Vec(nx*speed*k,.5,nz*speed*k);return;}
+    const v=o.body.linvel(),along=v.x*nx+v.z*nz,want=speed*k;if(along>=want)return;
+    o.body.setLinvel({x:v.x+nx*(want-along),y:v.y,z:v.z+nz*(want-along)},true);
+    if(k>1)o.body.setAngvel({x:nz*want/o.r*.7,y:0,z:-nx*want/o.r*.7},true);
+  }
   function update(dt){
     if(!world||!dt)return;
     for(let i=debris.length-1;i>=0;i--)if(debris[i].userData.until<t||i>38){

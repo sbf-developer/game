@@ -42,8 +42,8 @@ function decorateRoom() {
       for (const s of [-1,0,1]) {
         const person = villager(s ? 2 : 1);
         person.position.set(s*1.77,s ? 0.01 : 0.27,s ? -2.03 : -2.98);
-        person.name = s ? "Royal guard" : "Queen";person.userData.monarch=!s;
-        if (s) {
+        person.name = s ? "Royal guard" : "Queen";person.userData.monarch=!s;if(s)person.userData.guard=true;
+        if (s && !figures.loaded) {
           ring(0,1.6,0,0.174,0.14,0.12,0x354158,10);
           ring(0,1.74,0,0.12,0.1,0.02,0xc79946,10);
           ring(0,1.57,0,0.184,0.04,0.184,0xe3b865,10);
@@ -51,7 +51,7 @@ function decorateRoom() {
             round(side*0.26,1.26,0,0.151,0.12,0.18,0x5e7184,8);
           person.add(mesh());
         }
-        if (!s) {
+        if (!s && !figures.loaded) {
           ring(0,1.66,0,0.175,0.09,0.19,0xf5c34a,12);
           for (let i=0;i<8;i++)
             ring(0.16*sin(i*PI/4),1.74,0.16*cos(i*PI/4),0.052,0.13,0,0xffd473,5);

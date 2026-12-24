@@ -104,6 +104,8 @@ function flySlice(dt, local) {
     else{driftX*=-.28;driftZ*=-.28;vy=min(0,vy);}
     return;
   }
+  const panes = railway.pane(ox, oy, oz, hypot(x - ox, y - oy, z - oz) / max(dt, 1e-4));
+  if (panes === true) { x = ox; z = oz; y = oy - .05; if (glide) { vertical = min(vertical, -1.5); pitch = min(pitch, -.12); flightSpeed = max(0, flightSpeed * .6); } else vy = min(vy, -1); return; }
   if (catchBasket(oy) || alps.catchLift(oy) || catchCanvas(oy) || railway.land(oy) || catchLiner(oy) || landSkiff(oy)) return;
   const impact = () => {
     if (wristLine.active) {
