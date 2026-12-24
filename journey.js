@@ -412,7 +412,7 @@ function wound(o, damage) {
     if (figures.bodies.has(o.body)) { combat.fall(o); foley.play("scream", { at: o.body.position, gain: 0.5, rate: o.body.userData.feminine ? 1.25 : 0.85 }); }
     else ragdoll.collapse(o);
   }
-  if (!o.body.userData.sea && (!figures.loaded || o.name !== "Horse")) o.body.material = mat;
+  if (!o.body.userData.sea && (!figures.loaded || o.name !== "Horse")) o.body.material = figures.loaded && o.pose ? o.coat : mat;
   found.add(o.name);
   let p = o.body.position;
   remains.set(o.id, { x: p.x, y: p.y, z: p.z, at: t });
@@ -423,7 +423,7 @@ function wildlifeState(o, dt) {
   if (record) {
     o.down = true;
     if (o.body.userData.sea) { sealife.frame(o, dt); return true; }
-    if (!o.body.userData.sea && (!figures.loaded || o.name !== "Horse")) o.body.material = mat;
+    if (!o.body.userData.sea && (!figures.loaded || o.name !== "Horse")) o.body.material = figures.loaded && o.pose ? o.coat : mat;
     const limp = o.body.userData.limp;
     if (limp) {
       // The joints carry the body now. Gather from where it came to rest.
@@ -445,6 +445,7 @@ function wildlifeState(o, dt) {
     else o.body.rotation.z = (lie * PI) / 2;
     return true;
   }
+  if (o.flee > t && o.pose) { gaits.flee(o, dt); o.ox = o.x; o.oz = o.z; return true; }
   if (o.flee > t) {
     let dx = sin(o.escape) * dt * 3.1,
       dz = cos(o.escape) * dt * 3.1;

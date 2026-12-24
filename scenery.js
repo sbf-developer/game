@@ -44,9 +44,9 @@ sky.material.fragmentShader =
   );
 sea.material.uniforms.rain = rainAmount;
 sea.material.uniforms.grain = { value: grain };
-const wake = { value: new T.Vector4() };
+const wake = { value: new T.Vector4(0, 0, 0, 0) };
 sea.material.uniforms.wake = wake;
-const keelWake = { value: new T.Vector4() };
+const keelWake = { value: new T.Vector4(0, 0, 0, 0) };
 sea.material.uniforms.keelWake = keelWake;
 sea.material.fragmentShader =
   field +
@@ -135,7 +135,7 @@ vec2 woodlandWind(vec3 p,float clock){
  float bend=.087*sin(clock*1.7-p.x*.28-p.z*.14)+.087*rush;
  return vec2(bend,.48*bend+.028*sin(2.42*clock+p.x*.18))*rush;
 }`;
-const gust = { value: new T.Vector4() };
+const gust = { value: new T.Vector4(0, 0, 0, 0) };
 // Tag tree vertices at chunk creation. Ground and architecture stay stationary.
 function windWeights(m, trees) {
   const position = m.geometry.attributes.position;
@@ -719,6 +719,7 @@ function animatedMaterial(name, pose) {
     transformed.x+=.21*sin(beat*2.35+position.z*2.)*(1.-smoothstep(-1.16,-.71,position.z));
     `;
   }
+  if (gaits.kinds[name]) motion = gaits.glsl(name);
   if (name === "Pack camel")
     motion = `
     float nod=sin(beat*1.1+modelMatrix[3].x);
@@ -756,15 +757,30 @@ function animatedMaterial(name, pose) {
   `;
   m.userData.motion = name;
   m.customProgramCacheKey = () => name + motion;
-  m.onBeforeCompile = (s) => {
+  const drive = (s) => {
     s.uniforms.beat = time;
-    s.uniforms.animalPose = { value: pose || new T.Vector4() };
+    s.uniforms.animalPose = { value: pose || new T.Vector4(0, 0, 0, 0) };
+    s.uniforms.animalGait = { value: pose ? (pose.gait ??= new T.Vector4(1, 0.6, 0, 0)) : new T.Vector4(1, 0.6, 0, 0) };
+    s.uniforms.animalHurt = { value: pose ? (pose.hurt ??= new T.Vector4(0, 0, 0, 0)) : new T.Vector4(0, 0, 0, 0) };
     s.vertexShader =
-      "uniform vec4 animalPose;uniform float beat;\n" +
+      "uniform vec4 animalPose,animalGait,animalHurt;uniform float beat;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n" + motion,
       );
+  };
+  if (gaits.kinds[name]) {
+    // The shadow has to run too.
+    const shade = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+    shade.customProgramCacheKey = () => name + "shade";
+    shade.onBeforeCompile = (s) => {
+      drive(s);
+      s.vertexShader = "#define SHADE\n" + s.vertexShader;
+    };
+    m.userData.shade = shade;
+  }
+  m.onBeforeCompile = (s) => {
+    drive(s);
     if (["Stag", "Wolf", "Tiger","SnowTiger","Bear"].includes(name)) peltShader(s, name);
   };
   return m;

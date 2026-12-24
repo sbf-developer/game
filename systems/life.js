@@ -62,6 +62,7 @@ function animalFrame(o, c, dt) {
     o.pose = new T.Vector4(o.phase, 0, 0, 0);
     o.coat = animatedMaterial(o.name, o.pose);
     m.material = o.coat;
+    m.customDepthMaterial = o.coat.userData.shade;
     o.until = t + 1 + Math.random() * 5;
     o.mode = "walk";
     o.heading = o.phase;
@@ -97,7 +98,7 @@ function animalFrame(o, c, dt) {
     const resistance =
       1 / (1 + 0.66 * max(0, grade) + 0.44 * max(0, -grade - 0.31));
     const target =
-      (running ? 3.9 : o.mode === "walk" ? 0.74 : 0) *
+      (running ? 5.4 * (1 - 0.55 * (o.limp || 0)) : o.mode === "walk" ? 0.74 : 0) *
       (1 - o.pose.z) *
       resistance;
     o.velocity = mix(o.velocity || 0, target, 1 - Math.exp(-dt * 5));
@@ -138,14 +139,13 @@ function animalFrame(o, c, dt) {
   }
   const speed = hypot(o.x - startX, o.z - startZ) / max(0.001, dt);
   if(speed>.24)meadowTouch(o,.47);
-  if (speed > 2.9 && t > (o.nextLeap || 0)) {
+  if (stag && !(o.limp > .3) && speed > 4.4 && t > (o.nextLeap || 0)) {
     o.leap = t;
     o.nextLeap = t + 1.6 + Math.random() * 3;
   }
   const f = min(1, (t - (o.leap ?? -1)) / 0.58),
     arc = 4 * f * (1 - f);
-  o.pose.x += dt * min(13, 4.35 * speed);
-  o.pose.y = mix(o.pose.y, min(1.45, speed * 1.12), 1 - Math.exp(-dt * 10));
+  gaits.drive(o.pose, o.name, min(12, speed), dt, o);
   const compression = max(0, 1 - abs(t - (o.leap ?? -1) - 0.61) / 0.09);
   m.position.set(o.x, o.y, o.z);
   terrainStance(
@@ -199,31 +199,16 @@ function terrainStance(
     const p = hoofPoint;
     if (i === 4) p.set(0, length * 1.35, length * 2.35);
     else if (pose) {
-      // Match the diagonal stride and gallop blend in animatedMaterial.
-      const speed = pose.y,
-        gallop = smooth(max(0, min(1, (speed - 0.86) / 0.56)));
-      const phase =
-        pose.x +
-        (i >= 2 ? mix(1.68, 3.04, gallop) : 0) +
-        (i % 2 ? 0 : mix(PI, 0.82, gallop));
-      p.set(
-        i % 2 ? width : -width,
-        0.078 * max(0, cos(phase)) * speed,
-        (i < 2 ? length : -length) + 0.024 + sin(phase) * 0.184 * speed,
-      );
+      // Planted feet stay at the body's own ground level; see gaits.js.
+      p.set(i % 2 ? width : -width, 0, i < 2 ? length : -length);
     } else {
-      const leg = m.children[2 + i],
-        shin = leg.children[0];
-      p.set(0, -0.615, 0.069)
-        .applyQuaternion(shin.quaternion)
-        .add(shin.position)
-        .applyQuaternion(leg.quaternion)
-        .add(leg.position);
+      const leg = m.children[2 + i];
+      p.set(leg.position.x, -0.035, leg.position.z);
     }
     p.multiply(m.scale).applyQuaternion(m.quaternion);
     raise = max(raise, ground(u + p.x, v + p.z) - p.y - h);
   }
-  m.position.y += raise + (pose ? 0.018 - 0.016*sin(pose.x*2)*pose.y : 0);
+  m.position.y += raise;
 }
 // Reach the doorstep before turning in. Let players sharing the doorway
 // finish crossing before closing a door opened by its resident.

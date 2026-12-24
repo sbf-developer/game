@@ -130,15 +130,8 @@ function horse(coat) {
   if (fauna.loaded) fauna.fitHorse(coat, group);
   return group.clone();
 }
-function canter(m, phase, weight) {
-  m.children[1].rotation.z = 0.15 * sin(t * 2.7);
-  for (let i = 0; i < 4; i++) {
-    let leg = m.children[2 + i],
-      a = phase + (i === 0 || i === 3 ? 0 : PI) + (i % 2) * 0.34;
-    leg.rotation.x = sin(a) * 0.438 * weight;
-    leg.children[0].rotation.x = max(0, cos(a)) * 0.69 * weight;
-  }
-  m.children[0].position.y = 0.06 * weight * abs(sin(phase));
+function canter(m, phase, weight, pace = weight * 1.8, hurt) {
+  return gaits.horse(m, phase, pace, hurt);
 }
 // Gameplay hearing is independent of audio volume. Store the source at the
 // instant of the report so a moving player cannot steer a frightened horse.
@@ -181,7 +174,7 @@ function graze(o,dt){
   const moving=alarm?t>=(o.boltAt||0):!listen&&o!==parked&&hypot(o.x-x,o.z-z)>3.4&&sin(phase)>.16;
   const dx=o.ox+2.6*sin(phase)-o.x,dz=o.oz+2.6*cos(phase)-o.z;
   let bearing=alarm?(o.escape??Math.atan2(o.x-x,o.z-z)):Math.atan2(dx,dz);
-  let speed=moving?(alarm?min(6.6,6*(o.startled-t)):min(1.35,hypot(dx,dz))):0;
+  let speed=moving?(alarm?min(9.5*(1-.6*(o.limp||0)),6*(o.startled-t)):min(1.35,hypot(dx,dz))):0;
   if(speed>.08){
     if(o.detour>t)bearing=o.bypass;
     else if(!horseClear(o,o.x+sin(bearing)*.8,o.z+cos(bearing)*.8)){
@@ -200,19 +193,20 @@ function graze(o,dt){
   const u=o.x+dist*sin(angle),v=o.z+dist*cos(angle);
   if(dist&&horseClear(o,u,v)){
     o.x=u;o.z=v;o.y=ground(u,v);
-    o.stride=(o.stride||0)+dist*mix(4.4,2.4,min(1,o.pace/5));
+    o.stride=(o.stride||0)+dist*tau/gaits.horseStride(o.pace);
     if(alarm){o.ox=u;o.oz=v;}
     meadowTouch(o,.67);
   }else o.pace=0;
   const weight=min(1,o.pace*.55);
   body.position.set(o.x,o.y,o.z);
-  canter(body,o.stride||0,weight);
+  gaits.suffer(o,dt);
+  canter(body,o.stride||0,weight,o.pace,o);
   const tilt=alarm ? -.14 : listen ? -.06 : (.76+.63*sin(t*.97+o.phase))*(1-weight);
   const look=listen?o.soundBearing-angle:0;
   const k=1-Math.exp(-dt*6);
   head.rotation.x=mix(head.rotation.x,tilt+.046*weight*sin(o.stride||0),k);
   head.rotation.y=mix(head.rotation.y,listen ? .37*sin(look) : .065*sin(t*.85+o.phase),k);
-  body.children[0].position.y+=.009*sin(t*2.7+o.phase);
+  body.children[0].position.y+=.006*sin(t*2.7+o.phase);
   terrainStance(body,.66,.23,dt);
 }
 function saddle(o) {
@@ -288,7 +282,7 @@ function rideFrame(dt) {
   if (!airborne)
     gait +=
       dt *
-      min(13, speed * (1.6 - 0.81 * gallop) + 4 * pivot) *
+      (speed * tau / gaits.horseStride(speed) + 3.2 * pivot) *
       (horseSpeed < 0 ? -1 : 1);
   horseTuck = mix(horseTuck, airborne ? 1 : 0, follow);
   const bounce = mix(abs(sin(gait)), 0.5 - 0.5 * cos(gait), gallop);
@@ -299,29 +293,11 @@ function rideFrame(dt) {
   m.visible = true;
   m.rotation.set(-saddlePitch, yaw + PI, -saddleLean, "YXZ");
   m.position.set(x, y, z);
-  canter(m, gait, rideWeight);
-  m.children[0].children[0].rotation.x=.057*rideWeight*sin(gait)-.11*horseTuck;
+  const move_ = gaits.horse(m, gait, max(speed, pivot * 1.1), { tuck: horseTuck, seat: 0, lean: saddleLean });
+  horseSeat = move_.bob * (1 - horseTuck) - landingDip * 0.48;
   m.children[0].position.y = horseSeat;
-  m.children[0].rotation.x = 0.036 * rideWeight * cos(gait) * (1 - horseTuck);
+  m.children[0].children[0].rotation.x = 0.10 * move_.ga - 0.05 * move_.mv * sin(gait * (move_.ga > 0.5 ? 1 : 2) + 0.9) - 0.11 * horseTuck;
   m.children[1].rotation.z += saddleLean * 0.8;
-  for (let i = 0; i < 4; i++) {
-    const leg = m.children[2 + i],
-      front = i % 2,
-      side = i < 2 ? -1 : 1;
-    const phase = gait + (front ? 0 : PI) + side * 0.37;
-    const reach = 1 - side * saddleLean;
-    leg.rotation.x = mix(
-      mix(leg.rotation.x, 0.71 * sin(phase), gallop) * reach,
-      front ? -0.86 : 0.58,
-      horseTuck,
-    );
-    const knee = leg.children[0];
-    knee.rotation.x = mix(
-      mix(knee.rotation.x, max(0, cos(phase)) * 1.07, gallop),
-      front ? 1.36 : 0.73,
-      horseTuck,
-    );
-  }
   if (!airborne) terrainStance(m, 0.66, 0.23, 1);
 }
 let horseSpeed = 0,
