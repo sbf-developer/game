@@ -74,6 +74,8 @@ function movingCast() {
       name: "Wayfarer",
     });
   }
+  for (const w of spans.walkers) if (w.body.visible) add(w.body, null);
+  for (const w of works.crew) if (w.body.visible) add(w.body, null);
   for (const sailor of crew) add(sailor, null);
   for (const trip of visitors)
     if (trip.ready && trip.group.visible && !trip.crashing)

@@ -99,6 +99,7 @@ function tideFrame(dt) {
     if (!n.ready || n.air || n.stop) continue;
     floatHull(n.group);
     if (n.row) {
+      if (!n.planed && craft.mat) planeDory(n);
       const moving = n.moored
         ? n.group === commanded && abs(skiffSpeed) > 0.4
         : true;
@@ -114,6 +115,19 @@ function tideFrame(dt) {
         );
         oar.visible = moving;
       }
+      // Both hands stay on the looms through the whole stroke.
+      const man = n.group.children[0];
+      man.userData.pose = "sit";
+      if (moving && n.oars.length === 2) {
+        const hold = (man.userData.grip ??= {});
+        man.updateWorldMatrix(true, false);
+        for (const oar of n.oars) {
+          const s = Math.sign(oar.position.x);
+          oar.updateWorldMatrix(true, false);
+          const p = man.worldToLocal(oar.localToWorld(new Vec(-0.44 * s, 0, 0)));
+          hold[-p.x > 0 ? "L" : "R"] = [-p.x, p.y, -p.z];
+        }
+      } else man.userData.grip = null;
     }
   }
   if (sailing) y = commanded.position.y + 0.45;
@@ -147,6 +161,25 @@ function addDory() {
     box(1.42 * s, -0.056, 0, 0.52, 0.17, 0.086, 0x6d3924);
     n.oars.push(part(g, s * 0.68, 0.39, 0.2));
   }
-  g.children[0].position.set(0, -0.14, 0.55);
+  // Rowers sit with their back to the way they are going.
+  g.children[0].position.set(0, -0.14, 0.62);
+  g.children[0].rotation.y = 0;
+}
+// Clinker planking on bent ribs, once the modelling kit is ready.
+function planeDory(n) {
+  const { Kit, PLANK, TIMBER, METAL, ROPE } = craft, g = n.group, k = new Kit(), L = 2.25;
+  const half = (z) => 0.74 * Math.pow(max(0, 1 - Math.abs(z / L) ** 2.4), 0.62) + 0.015, keel = (z) => -0.24 + 0.34 * Math.abs(z / L) ** 3, top = (z) => 0.40 + 0.20 * (z / L) ** 2;
+  const skin = (s, inset) => (u, v) => { const z = (u * 2 - 1) * L, a = v * PI / 2, lap = 0.016 * ((v * 6) % 1); return [s * (half(z) * sin(a) ** 0.8 + (inset ? -0.022 : lap)), mix(keel(z), top(z), 1 - cos(a)) + (inset ? 0.02 : 0), z]; };
+  for (const s of [-1, 1]) { k.grid(skin(s, 0), 34, 24, PLANK, (u, v) => (floor(v * 5.99) % 2 ? 0x8a5a34 : 0x7a4d2c), { flip: s > 0 }); k.grid(skin(s, 1), 30, 14, PLANK, 0xa9784a, { flip: s < 0 }); k.tube(Array.from({ length: 13 }, (_, i) => { const z = (i / 6 - 1) * L; return [s * (half(z) + 0.012), top(z) + 0.01, z]; }), 0.032, TIMBER, 0x5a3820, { n: 8, seg: 40 }); k.at(s * 0.72, 0.42, 0.2).lathe([[0.03, 0], [0.018, 0.05], [0.03, 0.09]], METAL, 0x6a5a3a, { n: 8 }).pop(); }
+  for (let i = 0; i < 9; i++) { const z = (i / 8 - 0.5) * 3.5; k.tube(Array.from({ length: 9 }, (_, j) => { const v = j / 8 * 2 - 1, p = skin(Math.sign(v) || 1, 1)(z / L / 2 + 0.5, Math.abs(v)); return [p[0], p[1] + 0.012, p[2]]; }), 0.017, TIMBER, 0x8a6038, { n: 6, seg: 16 }); }
+  for (const z of [-1.05, -0.12, 0.62, 1.5]) k.box(0, 0.24, z, half(z) * 1.86, 0.035, 0.24, PLANK, 0xb58250, { along: 0 }); k.grid((u, v) => { const z = (v * 2 - 1) * 1.8, f = max(0, min(1, (-0.02 - keel(z)) / (top(z) - keel(z)))), w = sin(Math.acos(1 - f)) ** 0.8 * half(z) * 0.95; return [(u - 0.5) * 2 * w, -0.02, z]; }, 8, 26, PLANK, 0x94683e, { turn: true, flip: true });
+  k.tube([[0, top(-L), -L], [0, 0.1, -L * 1.0], [0, -0.2, -L * 0.82]], 0.035, TIMBER, 0x5a3820, { n: 7 }); k.at(0, -0.07, -1.45).ringAt(0, 0, 0, 0.17, 0.02, ROPE, 0xb39a68, { axis: "y", seg: 22 }).ringAt(0, 0.035, 0, 0.14, 0.02, ROPE, 0xb39a68, { axis: "y", seg: 20 }).pop();
+  for (const o of g.children) if (o !== g.children[0] && !n.oars.includes(o)) o.visible = false;
+  const hull = k.mesh();
+  hull.position.y = 0.13;
+  g.children[0].position.y = -0.01;
+  g.add(hull);
+  for (const oar of n.oars) { const s = Math.sign(oar.position.x), w = new Kit(); w.tube([[-0.50 * s, 0, 0], [-0.30 * s, 0, 0]], 0.019, TIMBER, 0x8a6038, { n: 8 }); w.tube([[-0.30 * s, 0, 0], [0.2 * s, 0, 0], [1.35 * s, 0, 0]], 0.027, TIMBER, 0xc49a62, { n: 9 }); w.box(1.62 * s, -0.01, 0, 0.62, 0.15, 0.022, TIMBER, 0xc49a62, { along: 0, bevel: 0.009 }); w.ringAt(0, 0, 0, 0.032, 0.011, ROPE, 0x6a4a30, { axis: "x", seg: 12 }); const m = w.mesh(); oar.geometry = m.geometry; oar.material = m.material; oar.position.y = 0.58; oar.castShadow = true; }
+  n.planed = true;
 }
 addDory();

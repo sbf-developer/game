@@ -458,6 +458,8 @@ const figures = (() => {
       for (const [n, s] of [["L", 1], ["R", -1]]) { const load = s * k, flex = sit ? 1.45 : .45 + .55 * u - .28 * load; r.turn("thigh" + n, -flex, 0, sit ? 0 : s * -.02); r.turn("shin" + n, sit ? 1.4 : flex * 1.55, 0, 0); r.turn("foot" + n, sit ? 0 : -flex * .52, 0, 0); r.turn("arm" + n, sit ? -.5 : -.85 - .2 * u + .25 * load, 0, s * (.32 + .1 * u)); r.turn("fore" + n, -.75 - .25 * u, 0, 0); r.curl(n, hold, .1); }
       r.turn("spine", sit ? .05 : .34 + .30 * u, 0, -k * .16); r.turn("chest", .10, -k * .28, 0); r.turn("neck", sit ? 0 : -.30 - .22 * u, 0, k * .14); r.globals(); }
     else if (body.userData.pose === "sit" && !(body.userData.fighting > t)) { for (const q of r.goal) q.identity(); r.hips.set(0, -.40, .04); const f = .06 * sin(clock * .4); for (const [n, s] of [["L", 1], ["R", -1]]) { r.turn("thigh" + n, -1.45, 0, s * .06); r.turn("shin" + n, 1.42 + (n === "L" ? f : -f), 0, 0); r.turn("arm" + n, ...(s > 0 ? [-.64, -.42, -.61] : [-.55, .55, .55])); r.turn("fore" + n, ...(s > 0 ? [.31, .02, -.2] : [.25, -.03, .1])); } r.turn("spine", -.05, 0, 0); r.globals(); }
+    // Working hands: both wrists go where the task is, the back bends to suit.
+    else if (body.userData.grip && !(body.userData.fighting > t)) { const G = body.userData.grip; r.turn("spine", (G.lean || 0) * .6, (G.twist || 0) * .6, G.tip || 0); r.turn("chest", (G.lean || 0) * .4, (G.twist || 0) * .4, 0); r.turn("neck", -(G.lean || 0) * .35 + (G.nod || 0), 0, 0); if (G.crouch) { const c = G.crouch; r.hips.y -= .42 * c; for (const n of ["L", "R"]) { r.turn("thigh" + n, -1.05 * c, 0, 0); r.turn("shin" + n, 1.75 * c, 0, 0); r.turn("foot" + n, -.62 * c, 0, 0); } } }
     else if (body.userData.pose === "stoke" && !(body.userData.fighting > t)) { const q_ = body.userData.stoke || 0, dig = max(0, 1 - abs(q_ - .30) * 7), fling = max(0, 1 - abs(q_ - .70) * 9); r.turn("spine", .22 + .45 * dig + .10 * fling, 0, 0); r.turn("thighL", -.30 * dig - .25 * fling, 0, 0); r.turn("shinL", .45 * dig + .2 * fling, 0, 0); const w0 = max(0, 1 - dig - fling), P = STOKE; for (const [n, A] of P) { const e = [0, 1, 2].map(i => A[0][i] * w0 + A[1][i] * dig + A[2][i] * fling); r.turn(n, ...e); } for (const n of ["L", "R"]) r.curl(n, fist, .1); }
     // Taken off balance: the trunk goes first, the hands come up, a foot catches it.
     const sh = body.userData.shoved, su = sh ? (t - sh.at) / .95 : 9; if (su < 1) { const k = sh.force * sin(PI * min(1, su * 1.9)) * (1 - su) * 1.5, b = sh.back, s_ = sh.side; r.turn("spine", -.50 * k * b, 0, -.42 * k * s_); r.turn("chest", -.25 * k * b, .35 * k * s_, -.2 * k * s_); r.turn("neck", .35 * k * b, 0, .2 * k * s_); r.turn(s_ > 0 ? "thighL" : "thighR", b < 0 ? -.75 * k : .55 * k, 0, .35 * k * s_); r.turn(s_ > 0 ? "shinL" : "shinR", .55 * k, 0, 0); r.turn("armL", -.9 * k, 0, -.35 * k); r.turn("armR", -.9 * k, 0, .35 * k); r.turn("foreL", -.8 * k, 0, 0); r.turn("foreR", -.8 * k, 0, 0); }
@@ -474,7 +476,9 @@ const figures = (() => {
     r.turn("neck", -r.look.y * .3, r.look.x * .35, 0); r.turn("head", -r.look.y * .4, r.look.x * .42, 0);
     r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); r.turn("armL", 0, 0, .10); r.turn("armR", 0, 0, -.10);
     const breath = sin(clock * 1.45); r.turn("chest", -.011 * breath, 0, 0); r.turn("upchest", -.009 * breath, 0, 0);
-    for (const s of ["L", "R"]) r.curl(s, o?.hostile > t || work > .5 ? fist : talk > .5 ? open : relaxed, dt);
+    const G = body.userData.fighting > t ? null : motion === "Sky rider" ? AIRHOLD : body.userData.grip;
+    for (const s of ["L", "R"]) r.curl(s, G?.[s] || o?.hostile > t || work > .5 ? fist : talk > .5 ? open : relaxed, dt);
+    if (G) { r.globals(); if (G.L) r.reach(ix.armL, ix.foreL, ix.handL, new Vec(...G.L), new Vec(.7, -.6, -.4), 1); if (G.R) r.reach(ix.armR, ix.foreR, ix.handR, new Vec(...G.R), new Vec(-.7, -.6, -.4), 1); }
     r.express(dt, speaking && !down ? .18 + .82 * abs(sin(t * 11.3 + sin(t * 5.1) * 1.7)) * (.55 + .45 * sin(t * 2.3)) : 0);
     if (down) r.mine[0] = 1;
     const fight = !down && combat.stance(r, body, go); r.settle(dt, fight ? 20 : 14);
@@ -528,6 +532,7 @@ const figures = (() => {
     if (hero.visible) traveller.pose(dt);
   }
   // Beyond the rigs, the same people drawn as a crowd: jointed, dressed and walking.
+  const AIRHOLD = { L: [.30, 1.62, .03], R: [-.30, 1.62, .03] };
   const spun = new Q(), ey = new T.Euler(), others = [], strides = new WeakMap(); // not in userData: cloning a body would copy it as plain numbers
   function crowd(b, dt, stage) {
     const u = b.userData, motion = b.material?.userData?.motion; if (u.pose === "ski" || motion === "Sky rider" || u.act) return plainly(b);

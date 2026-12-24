@@ -84,6 +84,9 @@ function plainEdge(u, v, o) {
   return Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - 12;
 }
 function plainGrade(u, v, h) {
+  // The building plot was levelled before the masons came.
+  const pad = Math.hypot(u + 4, v - 64);
+  if (pad < 21) h = mix(16.7, h, smooth(Math.max(0, (pad - 10.5) / 10.5)));
   for (const o of plains) {
     const e = plainEdge(u, v, o);
     if (e > 30) continue;
@@ -92,7 +95,9 @@ function plainGrade(u, v, h) {
   }
   return h;
 }
-const onPlain = (u, v, wide = 2) => plains.some((o) => plainEdge(u, v, o) < wide);
+// Bridge ends and building plots stay clear of trees, houses and boulders.
+const plots = [[-4, 64, 9], [-98, 65, 4], [-64, 99, 4], [33, -89, 5], [5, -61, 5], [-7, -55, 4], [-7, -27, 4], [88, -36, 4], [64, -12, 4]];
+const onPlain = (u, v, wide = 2) => plains.some((o) => plainEdge(u, v, o) < wide) || plots.some((p) => Math.hypot(u - p[0], v - p[1]) < p[2] + wide * 0.5);
 // Cut, fill or leave the land alone: a tunnel keeps its mountain, a viaduct its valley.
 function railGrade(u, v, h) {
   const q = railPath.near(u, v, railShelf);

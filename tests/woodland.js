@@ -14,7 +14,7 @@
     return [...arbor.batches.values()].reduce((n, b) => n + b.n, 0);
   };
   const before = count();
-  check(before > 20, "forest populated");
+  check(before > 8, "forest populated " + before);
   erase(o);
   check(count() === before - 1, "one tree removed, the rest preserved");
   for (const name of ["Stag", "Tiger", "Wolf"]) {

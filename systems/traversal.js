@@ -143,7 +143,7 @@ function flySlice(dt, local) {
       }
     }
   if (shipWall(x, z) && oy < 4.06 && y > 1.8) return impact();
-  const deck = max(escortDeck(x,z),shipFloor(x, z), wharf(x, z), benchTop(x, z));
+  const deck = max(spans.surface(x, z, oy), works.surface(x, z, oy), escortDeck(x,z),shipFloor(x, z), wharf(x, z), benchTop(x, z));
   if (atWall(x, z) && y < wallTop && oy < wallTop - 0.24) return impact();
   if (deck >= y && oy >= deck - 0.24) return touchdown(deck);
   if (falling && y < -0.99 && ground(x, z) < -1.03) {

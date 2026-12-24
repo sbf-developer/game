@@ -1227,7 +1227,7 @@ function sail(dt) {
 const visitors = [];
 function visitor(air) {
   let group = new T.Group(),
-    rider = villager(air ? 1 + visitors.length % 4 : 2);
+    rider = villager(air ? 1 + visitors.length % 4 : 1);
   rider.userData.job = air ? "Courier" : "Sailor";
   let craft = air ? wing.clone() : vessel.clone();
   if (!air) craft.position.set(0, 0, 0);
