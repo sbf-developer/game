@@ -1012,7 +1012,7 @@ function frame(now) {
   if (prefs.fps && now - last < 1000 / prefs.fps - 2.5) return requestAnimationFrame(frame);
   if (typeof settings !== "undefined") settings.tick(now);
   adapt((now - last) / 1000);
-  let dt = min(0.05, (now - last) / 1000);
+  let dt = max(0, min(0.05, (now - last) / 1000));
   last = now;
   if ((!active && chunks.size && !redraw) || !atlas.hidden) {
     requestAnimationFrame(frame);
