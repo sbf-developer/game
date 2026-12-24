@@ -21,7 +21,7 @@ const arms = (() => {
     const r = g.createRadialGradient(0, 0, 0, 0, 0, 30); r.addColorStop(0, "rgba(255,255,245,1)"); r.addColorStop(.4, "rgba(255,205,120,.8)"); r.addColorStop(1, "rgba(255,120,30,0)"); g.fillStyle = r; g.fillRect(-64, -64, 128, 128);
     flash = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), blending: T.AdditiveBlending, transparent: true, depthWrite: false })); flash.visible = false; stage.add(flash);
   }
-  const hidden = () => !active || inside && !inside.mine && !inside.cave && !inside.crypt || hero.visible && !aiming || heldProp || carried || swim || climb || glide || helm.active || sailing || alps.ride || alps.kit || ascend || passageDeck || balloonRide || civic.sitting;
+  const hidden = () => !active || inside && !inside.mine && !inside.cave && !inside.crypt || hero.visible && !aiming || heldProp || carried || swim || climb || glide || helm.active || sailing || alps.ride || alps.kit || ascend || passageDeck?.c.manual || balloonRide || civic.sitting;
   // Eye space: x right, y up, -z ahead. [time, grip, blade, edge]
   const cuts = {
     sword: [[0, [.215, -.175, -.47], [-.16, .90, -.40], [-.45, -.12, -.9]], [.17, [.33, -.05, -.34], [.52, .80, .22], [-.3, .3, -1]], [.33, [.12, -.09, -.56], [-.10, .62, -.78], [-.92, -.30, -.2]], [.48, [-.18, -.25, -.55], [-.80, .06, -.60], [-.65, -.72, .2]], [.68, [-.20, -.36, -.42], [-.92, -.28, -.20], [-.3, -.9, .3]], [1, [.215, -.175, -.47], [-.16, .90, -.40], [-.45, -.12, -.9]]],

@@ -38,8 +38,10 @@ const combat = (() => {
     if (f.state === "stagger") { heading = Math.atan2(f.push?.x || 0, f.push?.z || 0); pace = max(0, 1.7 - age * 4); if (age > .55) go_(f, "square"); }
     else if (f.state === "flee") { heading = turn = a + PI; pace = 4.4; if (age > 9 || d > 24) { o.hostile = 0; go_(f, "ready"); f.met = false; } }
     else if (f.state === "draw") { if (age > .45) go_(f, "square"); }
+    else if (k.gun && d < 1.5) { // too close to aim: strike with the butt
+      if (f.state !== "bash") { go_(f, "bash"); f.kick = t; } if (!f.hitDone && age > .45) { f.hitDone = true; if (high < 1.7 && !glide) hurt(8, V(sin(a), 0, cos(a)), "butt"); } if (age > 1.2) { go_(f, "square"); f.at = t - .2; } }
     else if (k.gun) {
-      if (f.state === "aim") { if (d < k.near * .6) go_(f, "square"); else if (age > k.aim) { if (high < 14 && !shelter && sees(o)) shoot(o, f, d); else go_(f, "square"); } }
+      if (f.state === "aim") { if (d < k.near * .6) go_(f, "square"); else if (age > k.aim) { if (high < 14 && sees(o)) shoot(o, f, d); else go_(f, "square"); } }
       else if (f.state === "reload") { if (d < k.near) { heading = a + PI; pace = 1.5; } if (age > k.reload) go_(f, "square"); }
       else { if (d > k.far) pace = 3.6; else if (d < k.near) { heading = a + PI + f.side * .4; pace = 2.4; } else { heading = a + f.side * PI / 2; pace = 1.0; if (age > .35 + .5 * f.nerve) go_(f, "aim"); } }
     } else if (f.state === "wind") { if (d > k.reach * .82) pace = 2.2; if (age > k.wind) { go_(f, "strike"); foley.play(f.id === "axe" || f.id === "pick" ? "heavyWhoosh" : "whoosh", { at: o, gain: .8 }); } }

@@ -188,10 +188,10 @@ function terrainStance(
     (2 * width);
   const blend = 1 - Math.exp(-dt * 17);
   m.rotation.order = "YXZ";
-  m.rotation.x = mix(m.rotation.x, -Math.atan(slope) + leapPitch, blend);
+  m.rotation.x = mix(m.rotation.x, max(-0.7, min(0.7, -Math.atan(slope))) + leapPitch, blend);
   m.rotation.z = mix(
     m.rotation.z,
-    Math.atan(cross / Math.hypot(1, slope)) * (1 - arc),
+    max(-0.6, min(0.6, Math.atan(cross / Math.hypot(1, slope)))) * (1 - arc),
     blend,
   );
   let raise = -0.08;

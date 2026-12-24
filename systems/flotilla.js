@@ -5,6 +5,7 @@ function escort(id, large) {
   const key = id * 2 + Number(large);
   if (!fleetModels.has(key)) {
     const cloth = realms[id][2];
+    const fine = typeof shipwright !== "undefined";
     ring(0, -0.8, 0, 1.15, 1.68, 1.78, oakHull, 16, 2.65);
     ring(0, 0.88, 0, 1.78, 0.29, 1.83, gunwale, 16, 2.65);
     ring(0, 1.17, 0, 1.83, 0.07, 0, giltEdge, 16, 2.65);
@@ -23,7 +24,8 @@ function escort(id, large) {
       for (let j = 0; j < (id === 2 ? 6 : 1); j++)
         box(0, 6.6 - j * 0.68, -0.1, 4.11, 0.1, 0.18, cloth);
     }
-    const g = rigCanvas(mesh(),"escort");
+    let g = rigCanvas(mesh(),"escort");
+    if (fine) g = shipwright.warship(id, cloth, large);
     g.userData.escort = true;
     g.userData.allegiance = id;
     g.scale.setScalar(large ? 1.74 : 1.04);
@@ -38,7 +40,7 @@ function escort(id, large) {
         round(side*(w+.26),1.01,d,.32,.086,.093,0x474346,10);
         round(side*(w+.55),1.01,d,.05,.101,.109,0x302a29,10);
       }
-      const battery=mesh();battery.userData.battery=side;g.add(battery);
+      const battery=mesh();battery.userData.battery=side;if(fine)craft.refinish(battery);g.add(battery);
       for(const d of [-3.6,-2.8,2.8,3.6]){
         const w=Math.sqrt(1-(d/4.7)**2)*1.68;
         box(side*w,1.19,d,.08,.37,.09,giltEdge);
@@ -47,11 +49,12 @@ function escort(id, large) {
       ring(side*1.38,1.24,2.11,.023,5.37,.024,oakHull,5,1,-side*1.38,-2.11);
       box(side*.86,1.21,2.62,.12,.87,1.71,oakHull);
       for(let j=0;j<3;j++)box(side*.943,1.6,2.09+j*.51,.047,.31,.32,0xffdb94);
-      g.add(mesh());
+      const extras=mesh();if(fine)extras.geometry.dispose();else g.add(extras);
     }
     if (large) {
       ring(0,1.24,-2.36,0.083,4.35,0.051,oakHull);
       tri([0,5.6,-2.36],[0,2.1,-2.36],[0,1.45,-5.24],cloth);
+      if(fine){pos=[];colors=[];}
       const rails = [];
       for (const side of [-1,1]) {
         box(side*1.25,1.21,-0.43,0.09,0.29,4.2,cloth);
@@ -177,8 +180,10 @@ function navalFrame(dt) {
       );
     }
     if (s.hp <= 0) {
-      p.y -= dt * 1.3;
-      g.rotation.z += dt * 0.32;
+      const wreck = disasters.hulls.get(g);
+      if (!wreck) { const h = disasters.breach && { object: g, point: g.localToWorld(new Vec(1.5, 0.3, -1.4)), kind: "wood" }; if (h) { disasters.breach(h, { id: "cannon", heat: 1 }, new Vec(-1, 0, 0)); const w = disasters.hulls.get(g); if (w) { w.holes = 3; w.water = max(w.water, 0.75); } } }
+      if (!disasters.hulls.has(g)) { p.y -= dt * 1.3; g.rotation.z += dt * 0.32; }
+      else if (disasters.hulls.get(g).sunk > 26) p.y = -20;
       continue;
     }
     moveEscort(s,dt);

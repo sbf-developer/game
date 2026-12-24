@@ -138,6 +138,14 @@ function segment(kind, k) {
 }
 function drawHouse(u, w, v, name, k) {
   let start = pos.length;
+  // Rubble footing, stepped down until every corner sits on the land.
+  const sill = w - footing(u, v, 1.75, -1.75, 1.75);
+  if (sill > 0.12)
+    for (let j = 0, h = 0.02; h < sill + 0.5; j++) {
+      const course = min(1.1, sill + 0.5 - h);
+      box(0, -h - course, 0, 3.3 + j * 0.16, course, 3.3 + j * 0.16, j % 2 ? 0x726a66 : 0x7f7670);
+      h += course;
+    }
   function place(kind, angle) {
     let at = pos.length;
     segment(kind, k);
@@ -428,6 +436,7 @@ function walkSurface(u, v, local) {
           b = v - o.z;
         if (o.hall ? inHall(o, u, v) : a < 2.1 && abs(b) < 2.1)
           h = max(h, o.deck);
+        else if (o.hall && !o.cafe && !o.lotus && o.name !== "Snowcrest Hotel") h = max(h, y > stairTop(o, u, v) - 0.6 ? stairTop(o, u, v) : h);
         else if (a < 1.01 && b >= 2.1 && b < 3.86)
           h = mix(h, o.deck, (3.86 - b) / 1.76);
       }

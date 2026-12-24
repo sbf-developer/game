@@ -1007,6 +1007,7 @@ function frame(now) {
     return;
   }
   redraw = false;
+  disasters.restore();
   t += dt;
   dialogue.frame();
   hudFrame();
@@ -1329,7 +1330,7 @@ function frame(now) {
     if(tool&&owned[tool])gear[tool].visible=false;
     if(pickEquipped)rockPick.visible=false;
   }
-  if (active) { combat.after(); impacts.frame(dt); timber.frame(dt); ragdoll.frame(dt); combat.frame(dt); }
+  if (active) { airspace.frame(dt); disasters.frame(dt); combat.after(); impacts.frame(dt); timber.frame(dt); ragdoll.frame(dt); combat.frame(dt); }
   craft.frame();
   shipwright.frame(active ? dt : 0);
   figures.frame(active ? dt : 0);

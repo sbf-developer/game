@@ -376,6 +376,11 @@ function chunk(a, b) {
             ? "Hill monastery"
             : name;
       if(plannedName)name=plannedName;
+      if (!keep && !planned && hallPlan(name)) {
+        const h = hallPlan(name);
+        if (hallDeck(x, z, h) - footing(x, z, h.width, -h.back, 5) > 4.2) name = "Weaver’s cottage";
+      }
+      if (!keep && !planned && !hallPlan(name) && deck(x, z) - footing(x, z, 2.2, -2.2, 3.6) > 3.4) continue;
       const hall = hallPlan(name),
         floorY = hall ? hallDeck(x, z, hall) : deck(x, z);
       const masonryStart = pos.length;

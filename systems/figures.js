@@ -147,7 +147,7 @@ const figures = (() => {
       const m = new T.MeshStandardMaterial({ map, roughness: .56, metalness: 0 });
       m.customProgramCacheKey = () => "living-skin";
       m.onBeforeCompile = s => {
-        s.uniforms.dampness = wet;
+        s.uniforms.dampness = wet; s.uniforms.grain = { value: grain };
         s.vertexShader = "attribute vec4 face,shade;varying float vShade,vStub;varying vec3 vAtRest;varying vec3 vEyeAt;varying float vOrb;\n" + s.vertexShader
           .replace("#include <begin_vertex>", `#include <begin_vertex>
            ${personal}float speak=step(.25,face.w)*(1.-step(.6,face.w));vOrb=step(.6,face.w);
@@ -437,7 +437,8 @@ const figures = (() => {
     const talk = r.talk = mix(r.talk || 0, speaking ? 1 : peer ? .5 + .5 * Math.sign(sin(t * .7 + r.seed)) : 0, 1 - Math.exp(-dt * 3.2));
     const work = r.work = mix(r.work || 0, busy ? 1 : 0, 1 - Math.exp(-dt * 3));
     const fright = r.fright = mix(r.fright || 0, o && (o.flee > t || o.afraid > t) && r.pace < .4 ? 1 : 0, 1 - Math.exp(-dt * 4)), clock = t + r.seed;
-    if (motion === "Sky rider") {
+    if (body.userData.act) disasters.pose(r, body.userData.act);
+    else if (motion === "Sky rider") {
       for (const q of r.goal) q.identity(); r.hips.set(0, 0, 0);
       const s = .06 * sin(t * 2.1 + r.seed);
       r.turn("thighL", .5 + s, 0, .05); r.turn("thighR", .42 - s, 0, -.05); r.turn("shinL", .5, 0, 0); r.turn("shinR", .62, 0, 0);

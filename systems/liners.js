@@ -257,6 +257,8 @@ function makeLiner(air,origin,title) {
 const zeppelin=makeLiner(true), submarine=makeLiner(false);
 const skeldAir=makeLiner(true,new Vec(246,ground(246,44)+2,44),"Kestrel");
 skeldAir.wait=12;
+// Raise the berth until the car clears the slope beneath it.
+{const h=skeldAir.home;let top=-Infinity;for(let i=-4;i<=4;i++)for(const u of [-3.9,0,3.9])top=max(top,ground(h.x+u,h.z+i*2));h.y=max(h.y,top+.95);skeldAir.g.position.y=h.y;}
 function skeldBerth(){
   let best=-Infinity,home;
   for(let u=166;u<=399;u+=6)for(let v=-88;v<=-32;v+=5){
@@ -464,9 +466,10 @@ function walkLiner(dt) {
   const speed=(keys.ShiftLeft?5:3.1)/max(1,hypot(f,s)), r=yaw-c.g.rotation.y;
   forwardPace=f*speed; sidePace=s*speed;
   const u=d.a+(s*cos(r)-f*sin(r))*speed*dt, v=d.b-(f*cos(r)+s*sin(r))*speed*dt;
-  const blocked=(a,b)=>cabinWall(a,0,b)||c.staff.some(o=>hypot(o.body.position.x-a,o.body.position.z-b)<.43);
+  const blocked=(a,b)=>cabinWall(a,0,b)&&!(c.air&&disasters.open(a,b))||c.staff.some(o=>hypot(o.body.position.x-a,o.body.position.z-b)<.43);
   if(top || !blocked(u,d.b)) d.a=u;
   if(top || !blocked(d.a,v)) d.b=v;
+  if(disasters.stepOut(d))return;
   const floorY=top?envelopeHeight(d.a,d.b):.035;
   if(top && (floorY<9.5 || c.damage>=3 && c.mode==="Repairs")) {
     leaveLiner();return;
@@ -501,7 +504,7 @@ function catchLiner(oy) {
 function linerCamera(u,h,v) {
   if (!passageDeck || passageDeck.top) return false;
   const q=relativePoint(passageDeck.c.g,u,h,v);
-  return cabinWall(q.x,q.y,q.z) || q.y<.14;
+  return cabinWall(q.x,q.y,q.z)&&!(passageDeck.c.air&&disasters.open(q.x,q.z)) || q.y<.14;
 }
 function linerHint() {
   if (!passageDeck) {
@@ -516,7 +519,7 @@ function linerHint() {
   north.textContent=c.name+" · "+area+" · "+c.mode+" · "+(c.air?roundMetres(height-ground(x,z))+" above ground":roundMetres(-height)+" depth");
   hint.textContent=top?"E Enter · G Glide · X Jump":
     c.manual?"W/S Thrust · A/D Steer · Space Rise · C Descend · E Release · L Return":
-    (b< -2.69?"E Take helm":staffNear()?"E Speak · "+staffNear().role:b>5.2?"E Exit · Walk forward to bridge":"Walk forward to bridge")+
+    (b< -2.69?"E Take helm":staffNear()?"E Speak · "+staffNear().role:b>5.2?(c.air?"Walk out through the stern door":"E Exit · Walk forward to bridge"):"Walk forward to bridge")+
     " · X Exit · L Return"+(c.air?" · G Glide":"");
 }
 function roundMetres(n){return Math.round(max(0,n))+" m";}

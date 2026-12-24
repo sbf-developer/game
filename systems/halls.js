@@ -15,6 +15,30 @@ function hallPlan(name) {
     return { width: 3.51, back: 4.29, eaves: 5.48, rise: 2.08, spire: 0 };
   return null;
 }
+function footing(x, z, w, back, front) {
+  let low = Infinity;
+  for (let i = -2; i <= 2; i++)
+    for (let k = 0; k <= 4; k++) low = min(low, ground(x + (i * w) / 2, z + mix(back, front, k / 4)));
+  return low;
+}
+// Steps of a comfortable rise from a doorway down to wherever the land is.
+function stairs(u, deckY, v, start = 2.38) {
+  const list = [];
+  for (let k = 0; k < 60; k++) {
+    const run = start + k * 0.3, rise = 0.05 + k * 0.19, land = ground(u, v + run);
+    list.push([k, rise, run]);
+    if (deckY - rise <= land + 0.1) break;
+  }
+  return list;
+}
+// Height of a flight under someone's feet, or -Infinity beside it.
+function stairTop(o, u, v) {
+  if (abs(u - o.x) > 1.2 || v - o.z < 2.2) return -Infinity;
+  o.flight ??= stairs(o.x, o.deck, o.z);
+  const last = o.flight.at(-1), run = v - o.z;
+  if (run > last[2] + 0.2) return -Infinity;
+  return o.deck - max(0, ((run - 2.38) / 0.3) * 0.19 + 0.05);
+}
 function hallDeck(x, z, h) {
   let base = deck(x, z);
   for (let i = -1; i <= 1; i++)
@@ -76,10 +100,22 @@ function buildHall(u, y, v, h) {
     roofColor = h.church ? 0x243b59 : 0x674038;
   const oak = 0x5b3324,
     glass = [0x235786, 0xac4251, 0x459997, 0xf5c462];
-  box(0, -5, -b / 2 + 1, w * 2, 5, b + 2.2, 0x68616a);
-  for (let j = 0; j < 7; j++) {
-    const height = ((y - ground(u, v + 3.86)) * (j + 1)) / 7;
-    box(0, -height - 0.17, 2.1 + j * 0.25, 2.2, 0.19, 0.3, stone);
+  // The plinth is stepped down to bedrock on every side, with battered courses.
+  const under = footing(u, v, w + 0.25, -b - 0.2, 2.3), depth = max(1.2, y - under + 0.8);
+  box(0, -0.32, -b / 2 + 1, w * 2 + 0.36, 0.32, b + 2.56, trim);
+  for (let k = 0, h = 0.32; h < depth; k++) {
+    const course = min(2.4, depth - h), grow = 0.16 + k * 0.13;
+    box(0, -h - course, -b / 2 + 1, w * 2 + grow * 2, course, b + 2.2 + grow * 2, k % 2 ? 0x5f5962 : 0x6b646c);
+    h += course;
+  }
+  if (depth > 3.2)
+    for (const s of [-1, 1])
+      for (let k = 0; k < 3; k++) box(s * (w + 0.45), -depth, 1 - k * (b + 1) / 2, 0.9, depth - 0.5, 0.8, 0x5f5962);
+  // A solid flight continues outward until it meets the ground.
+  for (const [k, rise, run] of stairs(u, y, v)) {
+    const foot = min(ground(u - 1.1, v + run), ground(u, v + run), ground(u + 1.1, v + run)) - y - 0.5;
+    box(0, foot, run, 2.3, -rise - foot, 0.31, k % 2 ? 0x99918b : 0xa79f99);
+    if (depth > 2.4 && k % 4 === 0) for (const s of [-1, 1]) { box(s * 1.22, foot, run, 0.2, -rise - foot + 0.95, 0.2, 0x847b76); }
   }
   box(0, 0.01, -1.46, 1.43, 0.026, b + 1, 0x8c2935);
   box(0, 0, -b, 2 * w, H, 0.33, stone);

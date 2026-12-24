@@ -1,3 +1,4 @@
+body.flooded #hurtShade{opacity:.9!important;background:linear-gradient(rgba(8,60,72,.55),rgba(4,34,46,.8));mix-blend-mode:normal}
 #hurtShade{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse at 50% 50%,transparent 42%,rgba(94,6,6,.55) 100%),linear-gradient(calc(var(--from,0deg) + 180deg),rgba(150,10,8,.62),transparent 34%);mix-blend-mode:multiply}
 #stratosphere,
 #constellation {
