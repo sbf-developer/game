@@ -281,6 +281,22 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 - Small boats: climb in and stand. **E** takes the oars or tiller.
 - **,** or **F10** opens the settings.
 
+### Kingdoms at war
+
+- A court weighs need, odds, money, fatigue and earlier defeats before it gives battle. It may instead hire a free company, sue for peace or give way. Watch the Chronicle and the red marker on the compass, or follow the horns.
+- Battles are fought on the **Saffron Flats** (west, in the dunes) and the **Long Meadow** (south-east, below the Alder capital). Each side deploys by doctrine: longbow wings with men-at-arms, pike and shot, linear volleys, column and grand battery, the crescent, countermarching volleys, or open-order sections.
+- Regiments hold formation, close ranks, form square against horse, waver and run. Losses come out of the kingdom's census, treasury and walls, and a beaten general changes doctrine.
+- You can fight. The side you hurt turns on you. The side you helped pays if it wins.
+
+### Bridges and building sites
+
+- **Heron gorge** has a rope bridge that sags and swings under your steps. **Kings' bridge** is stone. **Mill lock** is a drawbridge: press **E** at the windlass.
+- A timber house south of the start, a trestle by the mill and a breach in the Crown wall are built piece by piece. Walk on whatever is finished. **E** beside the stack or the working joint lends a hand for 2 crowns.
+
+### Wrist line (F or middle click)
+
+- Stone, timber and turf hold and pull you. Sand and snow plough up and let go. Silk and gas cells rip. Glass breaks. Loose things skid to you. Animals and people are hooked, bleed and fight the line until you release it.
+
 ## Lianzhou · Valley of Returning Rain
 
 Press **N** on foot at the starting meadow to visit the courtyard at 16 E, 260 N. Press **N** there to return. You can also reach the valley on foot or by gliding. Its roofs support landings, and the south doors swing open on approach.

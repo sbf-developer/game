@@ -21,3 +21,9 @@ The diffuse atlas is 4096 square with four 2048 tiles. OpenGL normals and combin
 ## Animals, weapons and sound
 
 Horses and wildlife (fauna.js), the weapon models (systems/armory.js) and the weapon, impact and footstep sounds (systems/foley.js) are original to this project. The sounds are synthesised in the browser.
+
+## Crowds, trees, grass and battles
+
+- `legion.js` holds reduced copies of the people in `cast.js`, same source and licence, made with `tools/legion` (meshoptimizer, MIT). Their animation is baked at run time.
+- Trees (`systems/arbor.js`), grass (`systems/sward.js`), the keep interior, bridges, building sites, field guns, smoke and battle sounds are generated in code. No downloads.
+- Animal and horse gaits (`systems/gaits.js`) follow published footfall orders and duty factors for walk, trot and gallop. No motion files.

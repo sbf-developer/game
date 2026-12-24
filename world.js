@@ -391,7 +391,7 @@ function buildChunk(a, b) {
         z = Z + v,
         y = ground(x, z);
       if (
-        (!planned && railReserve(x, z, 14)) || onPlain(x, z, 9) || y < 0.84 ||
+        (!planned && railReserve(x, z, 14)) || (!planned && onPlain(x, z, 9)) || y < 0.84 ||
         y > 23 ||
         abs(ground(x, z + 3) - y) > 2.5 ||
         abs(ground(x - 2, z) - ground(x + 2, z)) > 2.65
