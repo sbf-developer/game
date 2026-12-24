@@ -18,7 +18,7 @@ function meadowTouch(o,r){
         !(p.shakenUntil>t)&&hypot(p.x-u,p.z-v)<p.r+r+.56&&abs(h-p.y)<1.5);
       if(!tree)continue;
       brushPoint.value.set(u,h,v,t);
-      tree.shakenUntil=t+1.2;
+      tree.shakenUntil=t+1.2;arbor.tremble(tree);
       return;
     }
 }
@@ -170,7 +170,7 @@ function understory(c) {
   for (const o of c.objects) {
     if (o.gone) continue;
     const start = roots.length;
-    if (o.h && o.name !== "Date palm") {
+    if (o.h && o.name !== "Date palm" && !arbor.treeLike(o)) {
       const fir = o.name === "Silver fir",
         h = o.h;
       for (let j = 0; j < (fir ? 30 : 66); j++) {

@@ -1355,6 +1355,7 @@ function frame(now) {
   }
   bridge.frame(active ? dt : 0);
   if (active) { touch.frame(dt); airspace.frame(dt); disasters.frame(dt); combat.after(); impacts.frame(dt); timber.frame(dt); gunnery.frame(dt); ragdoll.frame(dt); combat.frame(dt); }
+  arbor.frame();
   craft.frame();
   shipwright.frame(active ? dt : 0);
   figures.frame(active ? dt : 0);

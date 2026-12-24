@@ -10,6 +10,7 @@ let third = false,
   orbit = 0;
 function erase(o) {
   dynamics.invalidate(o);
+  arbor.dirty();
   if (o.planted) {
     if (o.gone) return;
     o.gone = true;

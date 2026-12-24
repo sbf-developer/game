@@ -27,10 +27,11 @@ const finish=(()=>{
   }
   function shader(s,terrain){
     Object.assign(s.uniforms,scans,{detailMix:amount,surfaceWet:wet,skyGain:light});
-    s.vertexShader="varying vec3 scanWorld;varying vec3 scanAxis;\n"+s.vertexShader.replace(
+    s.vertexShader="attribute float veil;varying vec3 scanWorld;varying vec3 scanAxis;\n"+s.vertexShader.replace(
       "#include <project_vertex>",`scanWorld=(modelMatrix*vec4(transformed,1.)).xyz;
        scanAxis=mat3(modelMatrix)*normal;
-       #include <project_vertex>`);
+       #include <project_vertex>
+       if(veil>.5)gl_Position=vec4(2.,2.,2.,1.);`);
     s.fragmentShader=`
       varying vec3 scanWorld; varying vec3 scanAxis;
       uniform sampler2D scanBase,scanNormal,scanSurface;

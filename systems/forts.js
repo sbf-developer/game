@@ -241,8 +241,9 @@ function townSquare(add,X,Z,k){
   function tree(x,z){
     const h=ground(x,z);
     box(x,h,z,1.42,.25,1.42,0x867263);
+    const begin=pos.length;
     maple(x,h,z,4.7,0x628042);
-    add("Linden",x,z,.48,4.7);
+    Object.assign(add("Linden",x,z,.48,4.7),{begin,end:pos.length});
   }
   function fountain(x,z){
     const y=ground(x,z);
