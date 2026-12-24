@@ -169,6 +169,20 @@ function horseClear(o,u,v){
 }
 function graze(o,dt){
   const body=o.body,head=body.children[0].children[0];
+  if(o.hooked>t){
+    // Fighting the wrist line: haunches down, head up, hooves skidding.
+    const v=o.haul||0,j=sin(t*8+o.phase);
+    o.stride=(o.stride||0)+dt*(2+v*1.4);
+    gaits.suffer(o,dt);
+    canter(body,o.stride,1,.5+v*.6,o);
+    body.position.set(o.x,o.y,o.z);
+    head.rotation.x=mix(head.rotation.x,-.42+.16*j,1-Math.exp(-dt*9));
+    head.rotation.y=.22*sin(t*5.3);
+    terrainStance(body,.66,.23,dt);
+    body.rotation.x+=-.10-.05*j;
+    o.pace=0;
+    return;
+  }
   const alarm=o.startled>t,listen=o.listenUntil>t;
   const phase=t*.3+o.phase;
   const moving=alarm?t>=(o.boltAt||0):!listen&&o!==parked&&hypot(o.x-x,o.z-z)>3.4&&sin(phase)>.16;

@@ -70,6 +70,17 @@ function animalFrame(o, c, dt) {
   const startX = o.x,
     startZ = o.z;
   if (wildlifeState(o, dt) && o.down) return;
+  if (o.hooked > t) {
+    // On the wrist line: hooves dig in while the winch wins.
+    m.position.set(o.x, o.y, o.z);
+    o.pose.z *= Math.exp(-dt * 8);
+    o.pose.w *= Math.exp(-dt * 8);
+    terrainStance(m, 0.485, stag ? 0.145 : 0.2, dt, 0, o.pose, 0);
+    m.rotation.x += 0.10 * sin(t * 9 + o.phase);
+    gaits.drive(o.pose, o.name, 0.5 + 0.7 * (o.haul || 0), dt, o);
+    o.velocity = 0;
+    return;
+  }
   const fleeing = o.flee > t;
   const chasing = !fleeing && threat(o, dt);
   const alarm = fleeing || chasing || hypot(o.x - x, o.z - z) < 2.6;
@@ -139,6 +150,9 @@ function animalFrame(o, c, dt) {
   }
   const speed = hypot(o.x - startX, o.z - startZ) / max(0.001, dt);
   if(speed>.24)meadowTouch(o,.47);
+  // Startled deer spring away before they settle into the run.
+  if (stag && fleeing && !o.bolted) o.leap = t;
+  o.bolted = fleeing;
   if (stag && !(o.limp > .3) && speed > 4.4 && t > (o.nextLeap || 0)) {
     o.leap = t;
     o.nextLeap = t + 1.6 + Math.random() * 3;
@@ -202,8 +216,13 @@ function terrainStance(
       // Planted feet stay at the body's own ground level; see gaits.js.
       p.set(i % 2 ? width : -width, 0, i < 2 ? length : -length);
     } else {
-      const leg = m.children[2 + i];
-      p.set(leg.position.x, -0.035, leg.position.z);
+      const leg = m.children[2 + i],
+        shin = leg.children[0];
+      p.set(0, -0.615, 0.069)
+        .applyQuaternion(shin.quaternion)
+        .add(shin.position)
+        .applyQuaternion(leg.quaternion)
+        .add(leg.position);
     }
     p.multiply(m.scale).applyQuaternion(m.quaternion);
     raise = max(raise, ground(u + p.x, v + p.z) - p.y - h);

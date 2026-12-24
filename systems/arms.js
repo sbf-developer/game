@@ -104,6 +104,7 @@ const arms = (() => {
       const punch = sin(PI * min(1, max(0, (yard.punch - t) / .34))), swing_ = k.step * .05 * k.move_;
       place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - k.low + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76];
     }
+    if (wristLine.aim() && !(d && wL > .5)) { wL = 0; place("L", V(-.160, -.158, -.36), V(.10, .16, -1), V(.72, -.62, .1)); L = figures.fist; }
     for (const [s, pose_] of [["R", R], ["L", L]]) { rig.curl(s, pose_, dt); for (let i = 1; i < 6; i++) for (let j = 1; j < 4; j++) { const n = figures.ix["f" + i + j + s]; rig.bones[n].quaternion.copy(rig.goal[n]); } }
     clasp.wrap(rig, "R", GR, wR); clasp.wrap(rig, "L", GL, wL);
     if (d?.kind === "gun" && wR > .5) { const s = .34 * hump(-.01, .01, .09, .18, k.age); if (s) rig.bones[figures.ix.f22R].quaternion.multiply(new Q().setFromAxisAngle(C.hand.R.curls.f22, s)); }

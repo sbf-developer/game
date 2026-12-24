@@ -589,6 +589,8 @@ const figures = (() => {
       const armed = !!(tool >= 3 && owned[tool] && readyPose()) || pickEquipped;
       for (const s of ["L", "R"]) r.curl(s, glide || climb || sailing || mounted ? hold : armed ? (s === "R" ? hold : relaxed) : swim ? open : relaxed, dt);
       r.express(dt, 0); r.settle(dt, on ? 18 : 24);
+      // The arm with the winch follows the line.
+      const line_ = wristLine.aim(); if (line_) { r.root.updateWorldMatrix(true, false); const S = r.at(ix.armL, new Vec()).clone(), q = r.root.worldToLocal(line_.clone()).sub(S); if (q.z > -.6) { const g = S.addScaledVector(q.normalize(), .50); r.reach(ix.armL, ix.foreL, ix.handL, g, new Vec(.7, -.7, .1), 1); r.globals(); } }
       if (on && !inside && !shelter && !passageDeck && abs(y - ground(x, z)) < .22) plant(r, hero, y, dt);
       if (typeof armory !== "undefined") armory.carry(r, dt, on);
     }

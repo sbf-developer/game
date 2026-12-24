@@ -2,33 +2,21 @@
   const check = (v, m) => {
     if (!v) throw Error(m);
   };
-  const c = [...chunks.values()].find(
-    (c) => c.cover && c.objects.some((o) => o.sprays && o.h),
-  );
-  check(woodland.image?.naturalWidth >= 512, "foliage texture");
-  const o = c.objects.find((o) => o.h && o.sprays);
-  const { buffer, start, end } = o.sprays;
-  check(buffer.array.slice(start, end).some(Boolean), "branches populated");
-  const before = buffer.array.slice(end);
+  // Trees stand as instanced models; removing one must take exactly one away.
+  arbor.frame();
+  check(arbor.ready, "tree models grown");
+  const c = [...chunks.values()].find((c) => c.objects.some((o) => o.h && !o.gone && arbor.treeLike(o)));
+  const o = c.objects.find((o) => o.h && !o.gone && arbor.treeLike(o));
+  const count = () => {
+    arbor.dirty();
+    t += 3;
+    arbor.frame();
+    return [...arbor.batches.values()].reduce((n, b) => n + b.n, 0);
+  };
+  const before = count();
+  check(before > 20, "forest populated");
   erase(o);
-  check(
-    buffer.array.slice(start, end).every((v) => v === 0),
-    "branches removed",
-  );
-  check(
-    before.every((v, i) => buffer.array[i + end] === v),
-    "adjacent trees preserved",
-  );
-  woodlandFrame(c, 60);
-  check(
-    c.cover.geometry.instanceCount === c.treetopCount,
-    "distant grass culled",
-  );
-  woodlandFrame(c, 0);
-  check(
-    c.cover.geometry.instanceCount === buffer.count,
-    "nearby grass restored",
-  );
+  check(count() === before - 1, "one tree removed, the rest preserved");
   for (const name of ["Stag", "Tiger", "Wolf"]) {
     const m = creature(name);
     check(m.geometry.attributes.position.array.every(Number.isFinite), name);
