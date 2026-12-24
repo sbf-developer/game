@@ -96,7 +96,9 @@ function plainGrade(u, v, h) {
   return h;
 }
 // Bridge ends and building plots stay clear of trees, houses and boulders.
-const plots = [[-4, 64, 9], [-98, 65, 4], [-64, 99, 4], [33, -89, 5], [5, -61, 5], [-7, -55, 4], [-7, -27, 4], [88, -36, 4], [64, -12, 4]];
+const plots = [[-4, 64, 9], [-98, 65, 4], [-64, 99, 4], [33, -89, 5], [5, -61, 5], [-7, -55, 4], [-7, -27, 4], [88, -36, 4], [64, -12, 4],
+  [-92, 71, 4], [-87, 76, 4], [-81, 82, 4], [-75, 88, 4], [-70, 93, 4], [27, -83, 4], [19, -75, 5], [11, -67, 4],
+  [-7, -48, 3], [-7, -41, 4], [-7, -34, 3], [82, -30, 4], [76, -24, 4], [70, -18, 4]];
 const onPlain = (u, v, wide = 2) => plains.some((o) => plainEdge(u, v, o) < wide) || plots.some((p) => Math.hypot(u - p[0], v - p[1]) < p[2] + wide * 0.5);
 // Cut, fill or leave the land alone: a tunnel keeps its mountain, a viaduct its valley.
 function railGrade(u, v, h) {
