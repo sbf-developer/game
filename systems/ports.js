@@ -424,7 +424,7 @@ function fleetFrame(dt, local) {
     p.y = min(
       140,
       max(
-        b.manual || b.soak > 0 ? -1.15 : 0,
+        b.manual || b.soak > 0 ? -0.55 : 0,
         ceiling(p.x, p.z),
         wharf(p.x, p.z),
         ground(p.x, p.z),

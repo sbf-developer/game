@@ -1349,7 +1349,7 @@ function frame(now) {
   updateLight();
   finish.update();
   previewMines();
-  if(active&&figures.loaded&&(!hero.visible||aiming)&&!inside&&!heldProp&&!carried&&!climb&&!glide&&!swim&&!sailing&&!helm.active&&!passageDeck&&!balloonRide&&!alps.kit&&!alps.ride){
+  if(active&&figures.loaded&&(!hero.visible||aiming)&&!inside&&!heldProp&&!carried&&!climb&&!glide&&!swim&&!sailing&&!helm.active&&!alps.kit&&!alps.ride){
     if(tool&&owned[tool])gear[tool].visible=false;
     if(pickEquipped)rockPick.visible=false;
   }

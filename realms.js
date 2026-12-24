@@ -196,7 +196,7 @@ sky.material.fragmentShader = sky.material.fragmentShader
   );
 sea.material.fragmentShader = sea.material.fragmentShader.replace(
   /}\s*$/,
-  "gl_FragColor.rgb*=mix(vec3(.13,.25,.39),vec3(1.),lightness);}",
+  "gl_FragColor.rgb*=mix(vec3(.13,.25,.39),vec3(1.),cameraPosition.y<0.?1.:lightness);}",
 );
 const daylightColor = new T.Color(),
   nightFog = new T.Color(0x203752);
