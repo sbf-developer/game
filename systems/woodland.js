@@ -208,6 +208,7 @@ function understory(c) {
       angle = seed * tau;
     const h = 0.27 + seed * 0.31;
     for (let j = 0; j < 3; j++) {
+      if (typeof sward !== "undefined" && !(j === 1 && seed > 0.94)) continue;
       const a = angle + j * 1.047;
       add(
         u + 0.16 * sin(a),

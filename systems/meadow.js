@@ -89,6 +89,7 @@ function makeMeadow() {
   scene.add(m);
   let oldX, oldZ;
   return function meadowFrame() {
+    if (typeof sward !== "undefined") { m.visible = false; return sward.frame(); }
     m.visible =
       prefs.grass && qualityIndex > 0 && !swim && !shelter && y < 22 && y - ground(x, z) < 8;
     if (!m.visible) return;

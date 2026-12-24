@@ -64,6 +64,7 @@ const finish=(()=>{
       float grainLight=clamp(dot(albedo,vec3(.25,.65,.1))*3.9,.27,1.9);
       vec3 worn=mix(paint*grainLight,albedo*clamp(lum*4.,.23,1.35),groundFace?.19:.36);
       diffuseColor.rgb=mix(paint,worn*mix(.58,1.13,ao),blend*.85)*(1.-.16*moisture);
+      if(groundFace&&green)diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.80,.66)*(.86+.28*sin(scanWorld.x*.19+sin(scanWorld.z*.13)*2.2)*cos(scanWorld.z*.17)),smoothstep(26.,16.,scanWorld.y));
       roughnessFactor=clamp(mix(roughnessFactor,packedScan.g,blend)-.44*moisture,.21,1.);
       `).replace("#include <normal_fragment_maps>",`
       #include <normal_fragment_maps>
