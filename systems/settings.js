@@ -1,6 +1,6 @@
 // The settings window. Every change applies at once and is kept in this browser.
 const settings = (() => {
-  const BUILD = "2026-12-25 a", panel = document.createElement("div"); panel.id = "settings"; panel.hidden = true; document.body.append(panel);
+  const BUILD = "2026-12-24 e", panel = document.createElement("div"); panel.id = "settings"; panel.hidden = true; document.body.append(panel);
   let tab = "Sound", waiting = null, wasActive = false;
   const pct = v => v + "%", R = (key, label, min_, max_, step, show = pct, note) => ({ key, label, type: "range", min: min_, max: max_, step, show, note }), S = (key, label, note) => ({ key, label, type: "switch", note }), C = (key, label, options, note) => ({ key, label, type: "choice", options, note });
   const actions = [["KeyW", "Forward"], ["KeyS", "Back"], ["KeyA", "Left"], ["KeyD", "Right"], ["Space", "Jump, climb up"], ["ShiftLeft", "Run"], ["KeyE", "Use, talk, enter"], ["KeyI", "Pack and trade"], ["KeyM", "Map"], ["KeyJ", "Journal"], ["KeyV", "Camera"], ["KeyG", "Glider"], ["KeyR", "Reload"], ["KeyF", "Grapple"], ["KeyC", "Descend"], ["KeyX", "Drop, jump off"], ["KeyZ", "Eat"], ["KeyH", "Guide"], ["Tab", "Free cursor"]];

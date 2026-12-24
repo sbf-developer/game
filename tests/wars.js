@@ -12,7 +12,12 @@
   const B = wars.battle, total = B.sides[0].n + B.sides[1].n;
   check(total > 100, "armies raised " + total);
   for (const S of B.sides) for (const r of S.regs) for (const q of r.men) check(Number.isFinite(q.x + q.z + q.y), "placed");
-  let peak = 0;
+  // A rifle shot finds a man in the ranks and drops him.
+  const q = B.sides[1].regs[0].men[0], o = new Vec(q.x + 4, q.y + 1.25, q.z), shot = impacts.trace(o, new Vec(-1, 0, 0), 20, {});
+  check(shot?.soldier, "shot meets the ranks " + shot?.kind + " " + shot?.dist);
+  impacts.respond(shot, { id: "rifle", speed: 1, dmg: 3, hole: 0.01, push: 3 }, new Vec(-1, 0, 0));
+  check(shot.soldier.dead && B.sides[1].hostile > t, "he falls and they know who did it");
+  B.sides[1].hostile = 0;
   for (let i = 0; i < 30 * 420 && !B.counted; i++) { t += 1 / 30; wars.frame(1 / 30); if (!wars.battle) break; }
   check(B.counted, "the battle is decided");
   const lost = B.sides[0].lost + B.sides[1].lost;

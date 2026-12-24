@@ -179,7 +179,7 @@ const kingdoms=(()=>{
 
   function declare(e,attacker,cause,stake){
     if(!cause||e.mode==="war"||e.cease>turn||states[e.a].owner!==e.a||states[e.b].owner!==e.b)return false;
-    Object.assign(e,{mode:"war",age:0,attacker,cause,stake,landClaim:0,pressure:0,trust:0});
+    Object.assign(e,{mode:"war",age:0,attacker,cause,stake,landClaim:0,pressure:0,trust:0,fought:false,wait:0});
     const defender=states[e.a===attacker?e.b:e.a];
     log(states[attacker],"War with "+defender.name+" · "+cause);
     return true;
