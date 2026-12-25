@@ -268,7 +268,7 @@ let soundscape = null,
   soundLevel = 2;
 const soundControl = document.getElementById("soundControl");
 function setMix() {
-  soundControl.textContent = "F8 · Sound " + ["off", "low", "on"][soundLevel];
+  soundControl.textContent = "Sound " + ["off", "low", "on"][soundLevel];
   soundscape?.volume(
     active && !document.hidden ? ([0, 0.24, 0.63][soundLevel] * prefs.master) / 100 : 0,
   );

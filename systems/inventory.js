@@ -21,46 +21,19 @@ const emblems = [
   '<circle cx="32" cy="32" r="20" fill="#284459"/><path d="M32 4V60M4 32H60"/><circle cx="32" cy="32" r="5" fill="#98dff9"/>',
   '<path d="M10 55L50 12" stroke="#cf9957" stroke-width="7"/><path d="M13 8Q46 18 55 50L13 8M23 41L13 8M23 41L55 50" stroke-width="3"/>',
 ];
-const itemTitle = (i) => (i < 4 ? goods[i] : i===8&&bladeAlt?"Knife":i===10&&gunAlt?gunTitle[gunName()]:tools[i - 4]);
-const heldCount = (i) => (i < 4 ? bag[goods[i]] : Number(owned[i - 4]));
+const itemTitle = (i) => (typeof i === "string" ? loadout.items[i].name : i < 4 ? goods[i] : loadout.items[loadout.idOf(i)]?.name ?? tools[i - 4]);
+const heldCount = (i) => (typeof i === "string" ? Number(loadout.has(i)) : i < 4 ? bag[goods[i]] : Number(owned[i - 4]));
 const icon = (i) =>
   '<svg aria-hidden="true" viewBox="0 0 64 64" stroke="#ffe2ad" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
   emblems[i] +
   "</svg>";
-// The pick borrows one shortcut. The original item remains owned and tradable.
-const pickGlyph='<svg viewBox="0 0 64 64"><path d="M12 56L41 17" stroke="#ba8048" stroke-width="6"/><path d="M11 9Q47 0 57 43L35 20Z" fill="#aec6cc"/></svg>';
-let pickSlot=null, choosingPick=false;
-function selectShortcut(i){
-  if(i===pickSlot && realm==="home")return equipPick();
-  if(!owned[i])return say("Recover your "+tools[i]+" with E");
-  pickEquipped=false;
-  tool=i;
-}
-function choosePickKey(k){
-  if(k==="Escape"||k==="Backspace"){
-    choosingPick=false;drawPack();
-  }else if(k==="KeyI")closePack();
-  else if(/^Digit[2-9]$/.test(k)){
-    const i=Number(k.at(-1))-1;
-    if(i>6 && !owned[i])return true;
-    pickSlot=i;
-    closePack();
-    equipPick();
-  }
-  return true;
-}
-function drawShortcuts(){
-  satchel.innerHTML='<header><strong>Assign pickaxe</strong><button data-key="Escape">Back</button></header>'+
-    '<p>Choose a shortcut. The replaced item stays in your pack. Equip it there to restore its shortcut.</p>'+
-    '<div class="slots">'+tools.map((label,i)=>{
-      if(!i||i>8||i>6&&!owned[i])return "";
-      const current=i===pickSlot;
-      return '<button data-key="Digit'+(i+1)+'" class="'+(current?"focus":"")+'"><kbd>'+(i+1)+'</kbd>'+
-        (current?pickGlyph:owned[i]?icon(i+4):"")+'<span>'+(current?"Pickaxe":owned[i]?label:"Empty")+'</span></button>';
-    }).join("")+'</div><p>Press a number or click a slot　·　Esc Back</p>';
+let pickSlot = null, packTab = "";
+function selectShortcut(i) {
+  if (!owned[i]) return say("Recover your " + tools[i] + " with E");
+  pickEquipped = false;
+  tool = i;
 }
 function closePack() {
-  choosingPick=false;
   freeCursor = false;
   satchel.hidden = true;
   if (active && !document.pointerLockElement) lock();
@@ -72,39 +45,34 @@ const itemFacts = {
   8: ["A forged blade. Hold right mouse to guard.", { Damage: 5, Reach: 3, Speed: 7 }], 9: ["Draw and loose. Arrows drop over distance.", { Damage: 4, Range: 4, Speed: 5, Accuracy: 6 }],
   10: ["Bolt-action service rifle, five rounds.", { Damage: 6, Range: 7, Speed: 5, Accuracy: 7 }], 11: ["Throws a burning arc. Sets cloth and gas alight.", { Damage: 7, Range: 5, Speed: 4, Accuracy: 5 }], 12: ["Fast energy bolts with little recoil.", { Damage: 4, Range: 5, Speed: 9, Accuracy: 5 }],
   13: ["Long-range rifle with a glass scope. Right mouse to look through it.", { Damage: 10, Range: 10, Speed: 2, Accuracy: 10 }], 14: ["Heavy bolts, quiet and accurate. Slow to wind.", { Damage: 6, Range: 5, Speed: 2, Accuracy: 7 }],
+  pick: ["Breaks rock and ore. Mines and side galleries need it.", { Damage: 4, Reach: 3 }], drone: ["Fly it through the goggles and set it off with a click. Bring it home and it keeps its charge. A new one takes two minutes to build.", { Damage: 10, Range: 8, Speed: 7 }],
+  frag: ["Three seconds, then iron splinters. Walls stop them.", { Damage: 9, Range: 3 }], fire: ["Bursts where it strikes and goes on burning.", { Damage: 7, Range: 3 }], smoke: ["A bank nobody sees through. Hunters lose you.", { Range: 3 }], powder: ["The old ball and match. Water puts it out.", { Damage: 8, Range: 3 }],
   knife: ["Short and quick. Best up close.", { Damage: 3, Reach: 1, Speed: 10 }], revolver: ["Six-shot sidearm, quick to draw.", { Damage: 4, Range: 4, Speed: 8, Accuracy: 5 }],
   shotgun: ["Pump-action trench gun. Nine pellets a shell, terrible up close. Fire at any time to stop loading.", { Damage: 10, Range: 2, Speed: 4, Accuracy: 2 }]
 };
-const factsOf = i => itemFacts[i === 8 && bladeAlt ? "knife" : i === 10 && gunAlt ? gunName() : i] || ["", null];
+const factsOf = i => itemFacts[i] || ["", null];
 let bulk = 1;
 function drawPack() {
-  if (choosingPick) return drawShortcuts();
-  wallet.textContent = "◈ " + crowns;
-  const i = selection, held = heldCount(i), trading = !!shop;
-  const button = (key, title, ok = true, cls = "") => '<button data-key="' + key + '" class="' + cls + '" ' + (ok ? "" : "disabled") + ">" + title + "</button>";
-  const cap = k => "<kbd>" + k + "</kbd>";
-  const inStock = k => trading && stockList().includes(k) && (k < 4 ? shop.stock[k] > 0 : !heldCount(k) && !drops.some(o => o.k === k - 4));
-  const tile = k => {
-    const n = heldCount(k), img = showcase.thumb(k), sellable = trading && n && k !== 4, buyable = inStock(k), equipped = k > 4 && tool === k - 4 && n && !pickEquipped;
-    const tag = trading ? (k < 4 ? "" : n ? '<b class="sell">Sell ◈ ' + max(1, floor(price(k) * .56)) + "</b>" : buyable ? '<b class="buy">◈ ' + price(k) + "</b>" : "<b>Not sold here</b>") : equipped ? '<b class="on">In hand</b>' : "";
-    return '<button data-index="' + k + '" aria-pressed="' + (k === i) + '" class="item' + (k === i ? " focus" : "") + (n || buyable ? "" : " absent") + '">' + (img ? '<img alt="" src="' + img + '">' : icon(k)) + "<span>" + itemTitle(k) + "</span>" + (k < 4 ? "<em>" + n + (trading ? " · shop " + shop.stock[k] : "") + "</em>" : n ? "<em>" + (k - 3 === 10 ? 0 : k - 3) + "</em>" : "") + tag + "</button>";
-  };
-  const group = (title, list, extra = "") => "<h4>" + title + '</h4><div class="items">' + list.map(tile).join("") + extra + "</div>";
-  const swap = (k, value, id, label) => '<button class="item small" data-variant="' + k + '" data-alt="' + value + '">' + (showcase.thumb(id) ? '<img alt="" src="' + showcase.thumb(id) + '">' : icon(k + 4)) + "<span>" + label + "</span><b>Swap into " + (k + 1) + "</b></button>";
-  const alt = trading || realm !== "home" ? "" : (owned[4] ? swap(4, bladeAlt ? 0 : 1, bladeAlt ? "sword" : "knife", bladeAlt ? "Sword" : "Knife") : "") + (owned[6] ? ["rifle", "revolver", "shotgun"].map((id, v) => id === gunName() ? "" : swap(6, v, id, gunTitle[id])).join("") : "");
-  const kit = trading || realm !== "home" ? "" : ["Skis", "Snowboard"].map((kind, j) => '<button class="item" data-winter="' + kind + '"><img alt="" src="' + showcase.thumb(j ? "board" : "skis") + '"><span>' + kind + "</span><b>" + (alps.kit === kind ? "Take off" : "Put on") + "</b></button>").join("") + '<button class="item" data-pick="true"><img alt="" src="' + showcase.thumb("pick") + '"><span>Pickaxe</span><b>' + (pickSlot === null ? "Choose a key" : "Key " + (pickSlot + 1)) + "</b></button>";
-  const available = inStock(i), cost = trading && i !== 4 ? price(i) : 0, gain = trading && i !== 4 ? max(1, floor(price(i) * .56)) : 0, n = i < 4 ? bulk : 1, room = i < 4 || equipmentCount() < capacity;
-  const [words, stats] = factsOf(i), mine = tool > 0 && tool + 4 !== i && !pickEquipped ? factsOf(tool + 4)[1] : null;
-  const bars = stats ? '<div class="stats">' + Object.entries(stats).map(([name, v]) => "<label>" + name + '<div class="bar"><u style="width:' + v * 10 + '%"></u>' + (mine?.[name] ? '<s title="' + itemTitle(tool + 4) + '" style="left:' + mine[name] * 10 + '%"></s>' : "") + "</div></label>").join("") + (mine && Object.keys(stats).some(k => mine[k]) ? "<small>Line marks your " + itemTitle(tool + 4).toLowerCase() + "</small>" : "") + "</div>" : "";
-  const why = !trading ? "" : !available && !held ? "Not sold here" : available && crowns < cost ? "You need " + (cost - crowns) + " more crowns" : available && !room ? "Pack is full. Sell or drop something first" : "";
-  satchel.innerHTML = '<header><strong>' + (trading ? shopName() : "Traveller’s pack") + "</strong><span>" + (trading ? '<small class="who">You are trading</small>' : "") + '<b class="purse">◈ ' + crowns + "</b> crowns　 " + equipmentCount() + "/" + capacity + " carried</span>" + button("KeyI", "Close " + cap("I")) + "</header><main><div class=\"shelf\">" +
-    group("Weapons", [8, 10, 13, 9, 14, 11, 12], alt) + group("Tools", [7, 5, 6], kit) + group("Supplies", [0, 1, 2, 3]) +
-    '</div><div class="detail"><div class="stage"></div><strong>' + itemTitle(i) + "</strong><p>" + words + "</p>" + bars +
-    '<span class="state">' + (i < 4 ? held + " in your pack" : held ? (pickSlot === i - 4 ? "Carried. Equip it to take back key " + (i - 3) % 10 : "Carried · key " + (i - 3) % 10) : "Not carried") + "</span>" + (why ? '<span class="why">' + why + "</span>" : "") +
-    (trading && i < 4 ? '<div class="bulk">' + [1, 5, 10].map(q => '<button data-bulk="' + q + '" class="' + (q === bulk ? "focus" : "") + '">×' + q + "</button>").join("") + "</div>" : "") +
-    '<div class="acts">' + (trading ? button("KeyB", "Buy " + (n > 1 ? n + " " : "") + "　◈ " + (cost ? (n > 1 ? "≈" + cost * n : cost) : "–") + cap("B"), available && crowns >= cost && room, "main") + button("KeyS", "Sell " + (n > 1 ? n + " " : "") + "　◈ " + (held ? (n > 1 ? "≈" + gain * n : gain) : "–") + cap("S"), !!held && i !== 4) : "") +
-    (i > 4 ? button("Enter", "Equip" + cap("Enter"), !!held, trading ? "" : "main") : i === 0 ? button("KeyZ", energy < 100 ? "Eat" + cap("Z") : "You are not hungry", !!held && energy < 100, trading ? "" : "main") : "") +
-    button("KeyX", receipt.startsWith("Confirm") ? "Confirm discard" : (i > 4 && realm === "home" ? "Drop" : "Discard") + cap("X"), !!held, "quiet") + "</div></div></main><footer aria-live=\"polite\"><b>" + (receipt || (trading ? "Pick an item, then buy or sell" : "Pick an item to see it")) + "</b><span>" + (trading ? "Double-click buys or sells" : "Double-click equips · Trade beside a merchant") + "　" + cap("↑") + cap("↓") + " Browse　" + cap("Esc") + " Close</span><small>" + mineLabel() + "</small></footer>";
+  wallet.textContent = "◈ " + crowns; loadout.settle();
+  const i = selection, held = heldCount(i), trading = !!shop, home = realm === "home", id = loadout.idOf(i), kit = loadout.items[id], pic = k => showcase.thumb(typeof k === "string" ? loadout.model(k) : k);
+  const button = (key, title, ok = true, cls = "") => '<button data-key="' + key + '" class="' + cls + '" ' + (ok ? "" : "disabled") + ">" + title + "</button>", cap = k => "<kbd>" + k + "</kbd>";
+  const inStock = k => trading && typeof k === "number" && stockList().includes(k) && (k < 4 ? shop.stock[k] > 0 : !heldCount(k) && !drops.some(o => o.k === k - 4)), on = k => { const q = loadout.idOf(k); return q && loadout.carried[loadout.items[q].slot] === q; };
+  const tile = k => { const n = heldCount(k), img = pic(k), sellable = trading && n && typeof k === "number", buyable = inStock(k), num = typeof k === "number" && k < 4, grenade = loadout.items[loadout.idOf(k)]?.slot === "grenade";
+    const tag = trading ? (num ? "" : sellable ? '<b class="sell">Sell ◈ ' + max(1, floor(price(k) * .56)) + "</b>" : buyable ? '<b class="buy">◈ ' + price(k) + "</b>" : "") : on(k) ? '<b class="on">Carried</b>' : "";
+    return '<button data-index="' + k + '" aria-pressed="' + (k === i) + '" class="item' + (k === i ? " focus" : "") + (on(k) && !trading ? " worn" : "") + (n || buyable ? "" : " absent") + '">' + (img ? '<img alt="" src="' + img + '">' : "") + "<span>" + itemTitle(k) + "</span>" + (num ? "<em>" + n + (trading ? " · shop " + shop.stock[k] : "") + "</em>" : grenade ? "<em>" + powder.have[k] + "</em>" : "") + tag + "</button>"; };
+  const keyOf = q => loadout.items[q].index ?? q, list = s => trading ? { blade: [8, 7], gun: [10, 13, 9, 14, 11, 12], tool: [5, 6] }[s] || [] : loadout.inSlot(s).map(keyOf), group = (title, l) => l.length ? "<h4>" + title + '</h4><div class="items">' + l.map(tile).join("") + "</div>" : "";
+  const names = { blade: "Blades", gun: "Guns and bows", grenade: "Grenades", drone: "Flying eye", tool: "Tools" };
+  const body = trading ? "" : '<div class="body">' + loadout.slots.map(([s, label], n) => { const q = loadout.carried[s], img = q && pic(q); return '<button data-tab="' + s + '" aria-pressed="' + (packTab === s) + '" class="' + (packTab === s ? "focus" : "") + '"><kbd>' + (n + 1) + "</kbd>" + (img ? '<img alt="" src="' + img + '">' : "") + "<small>" + label + "</small><span>" + (q ? itemTitle(q) : "Empty") + "</span></button>"; }).join("") + "</div>";
+  const shown = packTab && !trading ? [[packTab, names[packTab]]] : ["blade", "gun", "grenade", "drone", "tool"].map(s => [s, names[s]]);
+  const snow = trading || !home || packTab && packTab !== "tool" ? "" : '<h4>On your feet</h4><div class="items">' + ["Skis", "Snowboard"].map((kind, j) => '<button class="item" data-winter="' + kind + '"><img alt="" src="' + showcase.thumb(j ? "board" : "skis") + '"><span>' + kind + "</span><b>" + (alps.kit === kind ? "Take off" : "Put on") + "</b></button>").join("") + "</div>";
+  const shelf = shown.map(([s, title]) => group(title, list(s))).join("") + snow + (packTab && !trading ? "" : group("Supplies", [0, 1, 2, 3]));
+  const num = typeof i === "number", goods_ = num && i < 4, available = inStock(i), cost = trading && num ? price(i) : 0, gain = trading && num ? max(1, floor(price(i) * .56)) : 0, n = goods_ ? bulk : 1, room = goods_ || equipmentCount() < capacity;
+  const [words, stats] = factsOf(i), other = kit && loadout.carried[kit.slot], mine = other && other !== id ? factsOf(keyOf(other))[1] : null;
+  const bars = stats ? '<div class="stats">' + Object.entries(stats).map(([name, v]) => "<label>" + name + '<div class="bar"><u style="width:' + v * 10 + '%"></u>' + (mine?.[name] ? '<s title="' + itemTitle(other) + '" style="left:' + mine[name] * 10 + '%"></s>' : "") + "</div></label>").join("") + (mine && Object.keys(stats).some(k => mine[k]) ? "<small>The line marks your " + itemTitle(other).toLowerCase() + "</small>" : "") + "</div>" : "";
+  const why = !trading ? "" : !available && !held ? "Not sold here" : available && crowns < cost ? "You need " + (cost - crowns) + " more crowns" : available && !room ? "Pack is full. Sell or drop something first" : "", carriedNow = kit && other === id;
+  const main_ = trading ? button("KeyB", "Buy " + (n > 1 ? n + " " : "") + "　◈ " + (cost ? (n > 1 ? "≈" + cost * n : cost) : "–") + cap("B"), available && crowns >= cost && room, "main") + button("KeyS", "Sell " + (n > 1 ? n + " " : "") + "　◈ " + (held ? (n > 1 ? "≈" + gain * n : gain) : "–") + cap("S"), !!held && num) : kit ? (kit.slot === "drone" ? "" : button("Enter", (carriedNow ? (kit.slot === "grenade" ? "Carried" : "Draw it") : "Carry instead of " + (other ? itemTitle(other).toLowerCase() : "nothing")) + cap("Enter"), !!held && !(carriedNow && kit.slot === "grenade"), "main")) : i === 0 ? button("KeyZ", energy < 100 ? "Eat" + cap("Z") : "You are not hungry", !!held && energy < 100, "main") : "";
+  satchel.innerHTML = '<header><strong>' + (trading ? shopName() : "Pack") + "</strong><span>" + '<b class="purse">◈ ' + crowns + "</b> crowns</span>" + button("KeyI", "Close " + cap("I")) + "</header>" + body + '<main><div class="shelf">' + shelf + '</div><div class="detail"><div class="stage"></div><strong>' + itemTitle(i) + "</strong><p>" + words + "</p>" + bars + (goods_ ? '<span class="state">' + held + " in your pack</span>" : "") + (why ? '<span class="why">' + why + "</span>" : "") +
+    (trading && goods_ ? '<div class="bulk">' + [1, 5, 10].map(q => '<button data-bulk="' + q + '" class="' + (q === bulk ? "focus" : "") + '">×' + q + "</button>").join("") + "</div>" : "") + '<div class="acts">' + main_ + (num ? button("KeyX", receipt.startsWith("Confirm") ? "Confirm discard" : (i > 4 && home ? "Drop" : "Discard") + cap("X"), !!held, "quiet") : "") + "</div></div></main>" + '<footer aria-live="polite"><b>' + (receipt || (trading ? "Pick an item, then buy or sell" : packTab ? "Showing what fits this place. Click it again to see everything" : "Click a numbered place to see what fits it")) + "</b><small>" + (/[1-9]/.test(mineLabel()) ? mineLabel() : "") + "</small></footer>";
   satchel.querySelector(".stage").append(showcase.show(i));
 }
 function tradeBulk(buy) {
@@ -112,21 +80,17 @@ function tradeBulk(buy) {
   if (done) foley.play("coins", { gain: .8 }); return done > 1 ? (buy ? "Bought " : "Sold ") + done + " × " + itemTitle(selection) + " for " + abs(crowns - before) + " crowns" : done ? note + (buy ? " for " : " for ") + abs(crowns - before) + " crowns" : note;
 }
 satchel.addEventListener("dblclick", e => {
-  const b = e.target.closest("[data-index]"); if (!b) return; selection = +b.dataset.index; if (shop) packKey(heldCount(selection) && selection > 4 ? "KeyS" : "KeyB"); else packKey(selection === 0 ? "KeyZ" : "Enter");
+  const b = e.target.closest("[data-index]"); if (!b) return; selection = isNaN(+b.dataset.index) ? b.dataset.index : +b.dataset.index; if (shop) packKey(heldCount(selection) && selection > 4 ? "KeyS" : "KeyB"); else packKey(selection === 0 ? "KeyZ" : "Enter");
 });
 satchel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.bulk) { bulk = +button.dataset.bulk; return drawPack(); }
-  if(button.dataset.variant){const k=+button.dataset.variant,v=+button.dataset.alt;return variant(k,v===2?2:!!v);}
+  if (button.dataset.tab) { packTab = packTab === button.dataset.tab ? "" : button.dataset.tab; const q = loadout.carried[button.dataset.tab]; if (packTab && q) selection = loadout.items[q].index ?? q; receipt = ""; return drawPack(); }
   if(button.dataset.winter)return alps.wear(button.dataset.winter);
-  if (button.dataset.pick) {
-    choosingPick=true;drawPack();
-    return;
-  }
   if (button.dataset.key) packKey(button.dataset.key);
   else if (button.dataset.index) {
-    const next = Number(button.dataset.index);
+    const next = isNaN(+button.dataset.index) ? button.dataset.index : +button.dataset.index;
     if (next === selection && !receipt) return; // keep the tile alive for a double-click
     selection = next;
     receipt = "";

@@ -19,7 +19,7 @@ const dialogue = (() => {
   }
   function updateLevel() {
     document.getElementById("voiceControl").textContent =
-      "F9 · Voices " + (supported ? ["off","low","on"][level.value] : "unavailable");
+      "Voices " + (supported ? ["off","low","on"][level.value] : "unavailable");
     saved.level = +level.value;
     save();
   }

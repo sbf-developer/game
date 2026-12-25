@@ -16,7 +16,7 @@ const rehearsal = (() => {
   // Two passes: ask for every shader at once and let the driver work in parallel, then
   // draw a small frame with nothing hidden, which stores shapes and textures too.
   async function run() {
-    if (state !== "waiting") return; state = "building"; const note = document.createElement("small"), tell = s => { note.textContent = s; }; note.id = "getReady"; note.style.cssText = "display:block;margin-top:10px;opacity:.85"; start.after(note); tell("Preparing the world");
+    if (state !== "waiting") return; state = "building"; const note = document.createElement("small"), tell = s => { note.textContent = s; }; note.id = "getReady"; start.after(note); tell("Preparing the world");
     const begun = performance.now(), enough = () => active || performance.now() - begun > 30e3;
     try {
       await Promise.all([finish.ready, dynamics.ready, figures.ready, fauna.ready, craft.ready, typeof legion !== "undefined" && legion.ready]); for (const o of [foundry, ...annex.list]) if (!active) { try { o.raise?.(); } catch (e) { console.warn("Rehearsal", e); } await new Promise(r => setTimeout(r, 0)); }

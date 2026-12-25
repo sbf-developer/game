@@ -5,7 +5,7 @@ description: Design, implement, review and verify Evermere game features, fixes,
 
 # Evermere realism
 
-Aim for a world the player can reason about. Respect its established magic, technology, cultures and scale. Give a fantasy exception a recognizable cue, limits, and a consistent result for everyone subject to it. Preserve deliberate gameplay assists. Research unfamiliar mechanics or anatomy against credible references before choosing behavior. Distinguish observed facts, artistic choices and approximations.
+Aim for a world the player can reason about. Respect its established magic, technology, cultures and scale. Give a fantasy exception a recognizable cue, limits, and a consistent result for everyone subject to it. Preserve deliberate gameplay assists. Research unfamiliar mechanics or anatomy before choosing behavior; [research.md](references/research.md) shows how to write the brief and where to look. For craft, open the page that fits: [looks](references/looks.md), [motion](references/motion.md), [sound](references/sound.md), [interface](references/interface.md). Distinguish observed facts, artistic choices and approximations.
 
 ## Before editing
 

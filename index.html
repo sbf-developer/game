@@ -192,19 +192,7 @@
     outline: 1px solid #d5bc83;
     box-shadow: 0 12px 72px #082126aa;
   }
-  #guide {
-    position: absolute;
-    top: 15%;
-    left: 5%;
-    max-height: 68%;
-    width:min(430px,78vw); z-index:100; overscroll-behavior:contain; outline:1px solid #977b48;
-    overflow: auto;
-    background: #102e34ed;
-    padding: 22px;
-    text-align: left;
-    line-height: 1.75;
-    pointer-events: auto;
-  }
+
   #north {
     font-size: clamp(10px, 1vw, 12px);
     letter-spacing: 0.13em;
@@ -262,19 +250,20 @@
 <link rel="stylesheet" href="systems/interface.css" />
 <link rel="stylesheet" href="systems/pack.css" />
 <link rel="stylesheet" href="systems/settings.css" />
+  <link rel="stylesheet" href="systems/style.css" />
 <body>
   <section id="menu">
-    <b>✧　 The wandering atlas</b>
-    <h1>Evermere</h1>
-    <p id="intro">
-      Follow the coast. Find the hillfolk.<br />Record twelve discoveries in
-      your field journal.
-    </p>
-    <button id="start">Begin journey　 →</button
-    ><small id="quality" style="cursor: pointer">Q　 •　 Balanced</small>
-    <div class="audioOptions">
-      <button id="soundControl">F8 · Sound on</button>
-      <button id="voiceControl">F9 · Voices on</button>
+    <div class="title">
+      <h1>Evermere</h1>
+      <p id="intro">Four kingdoms, one railway, and a war nobody has won. Go where you like.</p>
+      <nav aria-label="Main menu">
+        <button id="start">Begin</button>
+        <button id="openSettings">Settings</button>
+        <button id="openGuide">How to play</button>
+        <button id="voiceControl">Voices on</button>
+        <button id="soundControl">Sound on</button>
+        <small id="quality" role="button" tabindex="0">Balanced</small>
+      </nav>
     </div>
     <dialog id="voicePanel" aria-labelledby="voiceTitle">
       <form method="dialog">
@@ -287,12 +276,7 @@
         <button>Done</button>
       </form>
     </dialog>
-    <footer>
-      WASD　 Move　　 Mouse　 Look　　 Space　 Jump　　 Shift　 Run　　 E
-      Interact　 V Camera · Right drag Look around　 G Glider　 Mouse + W Swim　 J
-      Journal　 X Drop　 1–9 Equip · I Pack　 Tab Cursor　 Click Use　 M Map　 H
-      Guide
-    </footer>
+    <footer><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Move</span><span><kbd>1–5</kbd>Draw or put away</span><span><kbd>I</kbd>Pack</span><span><kbd>E</kbd>Use</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Run</span><span><kbd>M</kbd>Map</span><span><kbd>H</kbd>Guide</span></footer>
   </section>
   <aside id="hud" hidden>
     <div id="constellation" hidden></div>
@@ -316,19 +300,7 @@
     <div id="hint"></div>
     <small id="belt"></small>
     <article id="book" hidden></article>
-    <div id="guide" tabindex="0" hidden><button style="float:right;cursor:pointer" aria-label="Close guide">×</button>
-      <b>Traveller’s guide · H</b><br />Practice yard · 4 W, 6 S · 1–6 Choose · E Cycle · Y Take / Place<br />Click Throw · F Pull · V View<br />E　 Mount or dismount · Shift Gallop<br />G
-      Fly · Space Rise · C Dive<br />Mouse Turn · Shift + A/D Roll<br />O　 Suit
-      above 145 m · Space Climb / C Descend<br />Aim · Shift + W Cruise · E
-      Land<br />Tab Mouse · I Pack / nearby merchant<br />C　 Crouch · Shift + C Slide · Double-tap A D S Dodge<br />Right mouse　 Guard, timed to parry · Shift while aiming Hold breath<br /><br />E　 Open doors
-      or speak · Walk into caves<br />F9　 Voices on / low / off · Pause for voice settings<br />M　 Explore map · + / − zoom<br />B　
-      Board nearby skiff · E Board ship<br />Orange squares · Sky ferries · E board or pilot<br />WASD steer · Space rise · C descend · X exit<br />Blue squares · Piers and ship<br />Hold F　 Wrist cable · G Glide<br />W S　 Sail · A D　 Turn<br />L　 Light
-      tree or build firepit (1 timber)<br />L　 Toggle a nearby firepit<br />N　
-      Build lodge (3 timber)<br />Gold · Zeppelin 1 W, 34 S · Cyan · Submarine pier 20 W, 18 N<br />E Board / take helm on bridge · L Return · X Exit<br />Space Rise · C Descend · G Glide from airship<br />I → Pickaxe · Equip, then click to dig<br />R / Click · Dig where you look, up or down<br />T　 Sleep indoors<br />J　 People & supplies · U　 Tent · T Dawn / Y Dusk<br />Space / C　
-      Rise / dive in flight<br />A D　 Bank · W S　 Speed<br />Z　 Eat · E　
-      Gather or lift log<br />P　 Process · X　 Set down<br />K　 Free build · [
-      ]　 Select part<br />R　 Rotate · Click　 Place · U　 Undo
-    </div>
+    <div id="guide" tabindex="0" hidden><header><h2>How to play</h2><button aria-label="Close guide">Close <kbd>H</kbd></button></header><div class="keys"><div class="part"><h3>On foot</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd><dt><kbd>Shift</kbd></dt><dd>Run</dd><dt><kbd>Space</kbd></dt><dd>Jump, climb</dd><dt><kbd>C</kbd></dt><dd>Crouch, slide while running</dd><dt><kbd>A</kbd><kbd>D</kbd><kbd>S</kbd></dt><dd>Tap twice to dodge</dd><dt><kbd>E</kbd></dt><dd>Use, talk, open, board</dd><dt><kbd>V</kbd></dt><dd>Camera</dd><dt><kbd>Tab</kbd></dt><dd>Free the mouse</dd></dl></div><div class="part"><h3>What you carry</h3><dl><dt><kbd>1</kbd></dt><dd>Blade</dd><dt><kbd>2</kbd></dt><dd>Gun or bow</dd><dt><kbd>3</kbd></dt><dd>Hold to ready a grenade, let go to throw</dd><dt><kbd>4</kbd></dt><dd>Flying eye</dd><dt><kbd>5</kbd></dt><dd>Tool</dd><dt><kbd>I</kbd></dt><dd>Pack, and trade by a merchant</dd><dt><kbd>Z</kbd></dt><dd>Eat</dd><dt><kbd>X</kbd></dt><dd>Drop</dd></dl></div><div class="part"><h3>Fighting</h3><dl><dt><kbd>Click</kbd></dt><dd>Strike or fire. Hold for a heavy blow</dd><dt><kbd>Right mouse</kbd></dt><dd>Aim, or guard with a blade</dd><dt><kbd>Shift</kbd></dt><dd>Hold your breath while aiming</dd><dt><kbd>R</kbd></dt><dd>Reload</dd><dt><kbd>O</kbd></dt><dd>White flag, or join a soldier's realm</dd></dl></div><div class="part"><h3>Flying eye</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Fly</dd><dt><kbd>Space</kbd><kbd>C</kbd></dt><dd>Climb, sink</dd><dt><kbd>Click</kbd></dt><dd>Blow it up</dd><dt><kbd>E</kbd></dt><dd>Bring it home</dd><dt><kbd>T</kbd></dt><dd>Goggles on or off</dd></dl></div><div class="part"><h3>In the air</h3><dl><dt><kbd>G</kbd></dt><dd>Open or fold the glider</dd><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Faster, slower</dd><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Bank</dd><dt><kbd>Space</kbd><kbd>C</kbd></dt><dd>Climb, dive</dd><dt><kbd>F</kbd></dt><dd>Hold to swing on the wire</dd><dt><kbd>O</kbd></dt><dd>Flight suit, above 145 m</dd></dl></div><div class="part"><h3>Horse, boat, train</h3><dl><dt><kbd>E</kbd></dt><dd>Mount, board, take the helm</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Ride and steer</dd><dt><kbd>Shift</kbd></dt><dd>Gallop</dd><dt><kbd>B</kbd></dt><dd>Small boat</dd><dt><kbd>X</kbd></dt><dd>Step off</dd></dl></div><div class="part"><h3>Building and camp</h3><dl><dt><kbd>K</kbd></dt><dd>Build. Click places, R turns, U undoes</dd><dt><kbd>[</kbd><kbd>]</kbd></dt><dd>Choose a part</dd><dt><kbd>L</kbd></dt><dd>Fire</dd><dt><kbd>N</kbd></dt><dd>Lodge, 3 timber</dd><dt><kbd>U</kbd></dt><dd>Tent</dd><dt><kbd>P</kbd></dt><dd>Work a log</dd></dl></div><div class="part"><h3>Finding your way</h3><dl><dt><kbd>M</kbd></dt><dd>Map</dd><dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Zoom</dd><dt><kbd>J</kbd></dt><dd>Journal, people, kingdoms</dd><dt><kbd>H</kbd></dt><dd>This page</dd><dt><kbd>,</kbd></dt><dd>Settings and keys</dd></dl></div></div></div>
     <canvas id="atlas" hidden width="780" height="560"></canvas>
   </aside>
   <script src="three.min.js"></script>
@@ -450,6 +422,7 @@
   <script src="systems/ropes.js"></script>
   <script src="systems/powder.js"></script>
   <script src="systems/drone.js"></script>
+  <script src="systems/loadout.js"></script>
   <script src="systems/annex.js"></script>
   <script src="systems/foundry.js"></script>
   <script src="systems/hotel.js"></script>

@@ -317,6 +317,7 @@ const armory = (() => {
   }
   function carry(r, dt, on) {
     drone.unpose(); if (drone.posing()) { if (held) held.visible = false; if (gear[tool]) gear[tool].visible = false; return drone.pose(r, dt); }
+    if (banner.pose(r, r.bones[0].position.y - r.cast.local[0].y)) { if (held) held.visible = false; return; }
     if (powder.hand) { const B = powder.hand, a = t - B.at, o_ = B.out >= 0 ? t - B.out : -1, back = ramp(.24, .44, a), go = o_ >= 0 ? ramp(0, .14, o_) : 0, end = o_ >= 0 ? ramp(.14, .42, o_) : 0, sunk = r.bones[0].position.y - r.cast.local[0].y; if (held) held.visible = false; if (gear[tool]) gear[tool].visible = false;
       const tw = -.55 * back * (1 - go) + .5 * go * (1 - end); r.setGlobal(figures.ix.chest, new T.Quaternion().setFromEuler(new T.Euler(.22 * go * (1 - end) - .16 * back * (1 - go), tw, 0)).multiply(r.g[figures.ix.chest])); r.globals();
       const P = V(-.10, 1.16 + sunk, .30).lerp(V(-.40, 1.66 + sunk, -.16), back).lerp(V(-.14, 1.70 + sunk, .52), go).lerp(V(.05, 1.02 + sunk, .36), end), f = V(.7, .1, .5).lerp(V(.25, -.2, 1), back).lerp(V(0, -.8, .6), go); r.grasp("R", P.clone(), V(0, .9, .3).lerp(V(0, .7, -.6), back).lerp(V(0, .5, .85), go), f, V(-.75, -.6, -.4), 1); r.grasp("L", V(.06, 1.22 + sunk, .32).lerp(V(.26, 1.42 + sunk, .46), back).lerp(V(.30, 1.0 + sunk, .10), go), V(-.4, .7, .4), V(-.8, 0, -.3), V(.75, -1, -.25), 1);

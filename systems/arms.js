@@ -124,6 +124,7 @@ const arms = (() => {
       place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - lowL + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76];
     }
     if (wristLine.aim() && !(d && wL > .5)) { wL = 0; place("L", V(-.160, -.158, -.36), V(.10, .16, -1), V(.72, -.62, .1)); L = figures.fist; }
+    { const f = banner.closeHand((s_, p, a, f_) => { wR = 0; place(s_, p, a, f_); }, stage); if (f) R = f; }
     const E = drone.closeHands((s, p, a, f, c) => { if (s === "R") { wR = 0; R = c; } else { wL = 0; L = c; } place(s, p, a, f); }); if (E) { if (E.goggles.parent !== stage) stage.add(E.goggles); E.goggles.visible = E.show; E.goggles.position.copy(E.p); E.goggles.quaternion.identity(); }
     const B = powder.hand; if (bombShown && bombShown !== B?.m) { bombShown.removeFromParent(); bombShown = null; } if (B) {
       // Fetch, arm with the other hand, wait beside the ear, then the whole arm goes through.

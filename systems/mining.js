@@ -59,7 +59,7 @@ function equipPick() {
   pickEquipped = true;
   excavation = null;
   tool = 0;
-  say("Pickaxe · Click to strike · Number keys switch tools");
+  say("Pickaxe · Click to strike");
 }
 function workPick() {
   if (t - swingAt < 0.39) return;

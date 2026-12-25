@@ -34,7 +34,7 @@
  x=c.cars[3].g.position.x;z=c.cars[3].g.position.z;y=c.cars[3].g.position.y+4.2;
  for(let i=0;i<20&&t<0;i++);t+=1;check(railway.land(y+.4),"glide onto roof");railway.release();
  // Swords and rifles come to hand on board.
- {const w=c.cars[3].g.localToWorld(new Vec(0,1.35,0));x=w.x;y=w.y;z=w.z;t+=1;check(railway.land(y+.3),"cabin floor");railway.key("Digit1");check(tool===0,"weapon keys");railway.release();}
+ {const w=c.cars[3].g.localToWorld(new Vec(0,1.35,0));x=w.x;y=w.y;z=w.z;t+=1;check(railway.land(y+.3),"cabin floor");railway.key("Digit1");check(tool===4||!tool,"weapon keys");railway.release();}
  // Stand between the rails.
  {c.at=250;c.speed=12;c.wait=0;c.stop=-1;c.next=2;const p=railPath.at(300,c.side);x=p.x;z=p.z;y=p.y+.1;energy=100;safeAfter=0;}
  for(let j=0;j<24&&energy;j++)tick(.5);

@@ -45,7 +45,9 @@ const settings = (() => {
     if ((e.code === "Comma" || e.code === "F10") && !e.repeat && !dialogue.panel.open) { e.preventDefault(); open(); return true; } return false; }
   const down = onkeydown, up = onkeyup, swap = e => { const to = prefs.keys[e.code]; return to ? { code: to, key: e.key, repeat: e.repeat, target: e.target, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, preventDefault: () => e.preventDefault?.(), stopPropagation: () => e.stopPropagation?.() } : e; };
   onkeydown = e => { if (press(e)) return; return down.call(window, swap(e)); }; onkeyup = e => up.call(window, swap(e));
-  const b = document.createElement("button"); b.id = "openSettings"; b.textContent = "Settings  ·  ,"; b.onclick = open; document.querySelector(".audioOptions").prepend(b); const v = document.createElement("small"); v.id = "build"; v.textContent = "Version " + BUILD; document.querySelector("#menu footer").after(v);
+  const v = document.createElement("small"); v.id = "build"; v.textContent = "Version " + BUILD; document.querySelector("#menu footer").after(v);
   apply(); figures.ready.then(dye).catch(() => {});
+  document.getElementById("openSettings").onclick = () => open();
+  document.getElementById("openGuide").onclick = () => { const home = guide.parentNode, x_ = guide.querySelector("button"), was = x_.onclick, end = () => { guide.hidden = true; home.append(guide); x_.onclick = was; removeEventListener("keydown", quit, true); }, quit = e => { if (["Escape", "KeyH", "Enter"].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); end(); } }; menu.append(guide); guide.hidden = false; guide.scrollTop = 0; guide.focus(); x_.onclick = end; addEventListener("keydown", quit, true); };
   return { open, close, apply, set, tick, physical, name, bind, press, get opened() { return !panel.hidden; }, BUILD, tabs };
 })();

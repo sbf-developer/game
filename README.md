@@ -121,7 +121,7 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 ## Exchange and diplomacy
 
-The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns and the Crown rifle in slot 7. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
+The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use the arrows to select, Enter to carry, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns and the Crown rifle. Materials stack separately. Reloading resets the session.
 
 Five kingdoms and four Lumen states update every 15 seconds of active play. Open **J → Kingdoms** to inspect each census, royal line, supplies, treaties and reasons for war. The first dispute concerns the western toll road. A shortage can lead to relief, trade, failed negotiations or a claim on a neighbour. Defence pacts can widen a war. Peace starts an eight-turn truce. Mercenary companies review bids every four turns.
 
@@ -163,7 +163,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | C | Crouch. While sprinting, slide |
 | E at a warship's stern | Take the helm. W/S sail, A/D steer, E lets go |
 | Axe on a mast | Cut it down: three strokes for a boat, six for a ship |
-| O beside a foreign knight | Swear to that realm |
+| O | Raise or lower a white flag on foreign ground. Beside a knight, or any soldier while the flag is up, ask to join |
 | Double-tap A, D or S | Dodge sideways or back. Blows miss while you are moving |
 | Right mouse with a blade | Guard. Raise it just before a blow lands to parry, then strike back harder |
 | Shift while aiming | Hold your breath to steady the sight |
@@ -183,11 +183,12 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | E | Open or close doors, ride lifts, interact, gather flowers, climb or recover equipment |
 | W/S and A/D while climbing | Climb and circle the trunk. Space jumps off, G launches |
 | I | Inventory or local trade |
-| 7–9 | Starter Crown rifle and two purchasable items |
-| R with slots 7–9 | Reload charges in the home world. Empty slots recharge automatically while equipped |
-| 6 then click | Begin a short draw. Release is automatic. Switching tools cancels the draw |
+| R | Reload |
 | Shift while swimming | Swim faster. Stop moving to tread water |
-| 1–6 | Select journal, spade, seeds, axe, sword or bow |
+| 1 / 2 / 5 | Blade / gun or bow / tool. The same key again puts it away |
+| 3 | Hold to ready a grenade, let go to throw |
+| 4 or T | The flying eye |
+| J | Journal |
 | Click / X | Use or drop selected equipment |
 | L | Ignite a selected tree, toggle a nearby pit or build a firepit for one timber |
 | N | Build a lodge on clear, level land for three timber |
@@ -254,7 +255,7 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 
 - **H** pauses the simulation and releases the cursor to scroll the guide. Close it with **H**, **Esc** or the close button.
 - At the practice crate, use **1–7** or **E** to select a watermelon, tin, bottle, pot, apple, bullseye or oak crate. **Y** lifts or places one. Click to throw. Tins dent and can be retrieved.
-- **I → Pickaxe** opens the shortcut chooser. Press 2–7 or click a slot. Equip the original item from your pack to reclaim its key. Slot 1 stays available for the journal. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **1** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
+- Carry the pickaxe as your tool from the pack (**I**), then draw it with **5**. Strike the same clear spot four times on soil or twice on a steep uphill face or high ground. Press **E** near the finished entrance to enter. **5** puts the pick away outdoors. In caves and crypts, equip with **R** and click to start or revisit a side gallery. Look up, level or down, then click or press **R** to extend the passage in the nearest cardinal direction. Walk forward to continue. **E** returns to the previous room or outdoors.
 - Each gallery uses one elevation per horizontal tile. Extend it in several directions and aim upward to break through at dry, open ground. Each doorway keeps its own map position and direction. There is no fixed tile or entrance count. Large excavations take more time to rebuild. Coal, iron ore and copper can appear near the start. Gold and diamonds become possible deeper down. The pack displays totals for the current session.
 - **E** facing a campfire or **L** near it toggles the flames. Look for fishing camps on the Polar Coast, caravans in the Sun Dunes and vine-covered groves in the Heartlands north of 110 N.
 
@@ -297,8 +298,10 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 
 - You begin as a freeman of **Alder Crown**. The banner under your health shows your realm and whether you stand on home, neutral or enemy ground.
 - Soldiers of a realm at war with yours attack on sight. They see you later if you crouch. Everyone else leaves you alone unless you wrong them.
-- To change sides, stand by a knight or captain of another realm and press **O** twice. Your old realm remembers.
-- Hurt your own people and you are outlawed. A knight of your realm will pardon you for 40 crowns.
+- Every realm holds you in some favour. The line under the banner shows it. Hurting its people lowers it, hunted is the bottom. Beating its enemies and trading in its markets raise it.
+- **To change sides**, press **O** on enemy ground to raise a white flag. Nobody attacks while it is up. Walk to a soldier, press **O**, read the terms, press **O** again. Without a flag, any knight or captain who isn't hostile will do. A realm that dislikes you asks 30 crowns.
+- Draw a weapon and the flag comes down. Strike somebody under it and every realm remembers.
+- Hurt your own people badly and you are outlawed. Raise the flag and a soldier of your realm will pardon you for 40 crowns.
 
 ### Fire
 
@@ -343,13 +346,17 @@ In winter, on the heights and in the frost realm the snow has depth. Boots, hoov
 
 A sword, axe, knife or shot parts a ship's ropes and both ends fall. Cut enough shrouds on one side and the mast goes.
 
+### What you carry
+
+One blade, one gun or bow, one kind of grenade, the flying eye and one tool, on keys `1` to `5`. The bar shows rounds, grenades left and the wait for a new flying eye. Open the pack with `I`, click a numbered place to see what fits it, and pick something to carry instead.
+
 ### Trench gun
 
-A pump-action shotgun. In the pack, swap it into key 7. Nine pellets land one by one, throw a man at arm's length and only sting across a field. Shells are loaded singly; fire at any time to stop loading.
+A pump-action shotgun. Carry it from the pack and draw it with **2**. Nine pellets land one by one, throw a man at arm's length and only sting across a field. Shells are loaded singly; fire at any time to stop loading.
 
 ### Grenades
 
-Hold `<` (left of Z) to take one out and pull the pin, let go to throw. `½` (left of 1) or a click on the belt picks the kind. New ones each morning. Both keys can be changed in the settings.
+Hold `3` (or `<`, left of Z) to take one out and pull the pin, let go to throw. Choose the kind in the pack, or with `½`, left of 1. New ones each morning. Both keys can be changed in the settings.
 
 - **Iron grenade:** three seconds, then splinters that walls stop.
 - **Incendiary:** bursts where it strikes. Burning drops stick, spread to hay, timber and trees, and set people alight. Water puts them out.
@@ -358,7 +365,7 @@ Hold `<` (left of Z) to take one out and pull the pin, let go to throw. `½` (le
 
 ### The flying eye
 
-`T` in the open sets it down and puts the goggles on. W A S D fly, Space and C climb and sink, Shift goes faster, click drops the grenade under it, or fly it into something. `E` calls it back. `T` or Escape takes the goggles off: it keeps the heading it had, or hangs still if it was hovering. You kneel in the open meanwhile, and a hard blow knocks the goggles off. It reaches 140 metres.
+`4` or `T` in the open sets it down and puts the goggles on. W A S D fly, Space and C climb and sink, Shift goes faster, a click blows it up with everything near it, but not within six metres of you. `E` calls it home: it lands beside you, safe, and you pack it up. After it is blown up or wrecked a new one takes two minutes, counted down on the bar. `T` or Escape takes the goggles off: it keeps the heading it had, or hangs still if it was hovering. You kneel in the open meanwhile, and a hard blow knocks the goggles off. It reaches 140 metres.
 
 ### Blades
 

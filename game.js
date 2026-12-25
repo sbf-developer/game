@@ -53,7 +53,7 @@ function resize() {
   renderer.shadowMap.enabled = qualityIndex > 0 && prefs.shadows;
   renderer.shadowMap.needsUpdate = true;
   scene.fog.density = [0.009, 0.0068, 0.0052][qualityIndex];
-  quality.textContent = "Q　 •　 " + levels[qualityIndex];
+  quality.textContent = "Graphics: " + levels[qualityIndex].toLowerCase();
 }
 onresize = resize;
 resize();
@@ -269,7 +269,7 @@ function pause() {
   keys = {};
   menu.hidden = false;
   hud.hidden = true;
-  start.textContent = "Resume journey　 →";
+  start.textContent = "Resume";
   if (document.pointerLockElement) document.exitPointerLock();
 }
 let mouseReady = 0;
@@ -474,7 +474,6 @@ onkeydown = (e) => {
 
   keys[k] = true;
   if (drone.watching) return drone.key(k);
-  if (/^Digit/.test(k)) pickEquipped = false;
   if (inside) {
     if (inside.keep && k === "KeyE" && speakAtCourt()) return;
     if (k === "KeyV") return cycleView();
@@ -607,11 +606,7 @@ onkeydown = (e) => {
     launch();
   }
   if (k === "KeyX") drop();
-  if (k === "Digit0" && owned[9]) tool = 9;
-  if (/^Digit[1-9]$/.test(k)) {
-    let n = +k.slice(-1) - 1;
-    selectShortcut(n);
-  }
+  if (loadout.key(k)) return;
   if (
     k === "Space" &&
     !glide &&
@@ -633,8 +628,7 @@ let travelX = 0,
 // Use the full body interval so the open space under an arch stays usable.
 // Weapons, reloading and food work the same on every deck and in every cabin.
 function gearKey(k) {
-  if (k === "Digit0" && owned[9]) { focusView(false); pickEquipped = false; tool = 9; return true; }
-  if (/^Digit[1-9]$/.test(k)) { focusView(false); selectShortcut(+k.slice(-1) - 1); return true; }
+  if (loadout.key(k)) return true;
   if (k === "KeyR" && tool >= 6) { refill(); return true; }
   if (k === "KeyZ") { eat(); return true; }
   return false;

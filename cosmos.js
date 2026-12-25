@@ -330,11 +330,7 @@ function spaceKey(k) {
     return;
   }
   if (k === "KeyV") spaceView = !spaceView;
-  if (/^Digit[1-9]$/.test(k) && owned[Number(k.slice(-1)) - 1]) {
-    tool = Number(k.slice(-1)) - 1;
-    say(tools[tool]);
-    return;
-  }
+  if (/^Digit[125]$/.test(k)) return loadout.key(k);
   if (realm !== "space") {
     if (k === "KeyO") orbitAgain();
     if (k === "KeyE" && realm === "city") cityTalk();
