@@ -192,6 +192,23 @@ weather.wind = (u, v, h, out = new Vec()) => {
   const up = ground(u - c * 13, v - s * 13), lee = max(0, min(1, (max(0, up) - H) / 6)), k = mix(1, rush * 1.32, .35 + .5 * air.gusty) * (1 - .72 * lee) * min(1.55, .82 + .05 * high ** .8), p = min(22, 5.2 * max(.05, windPower.value) * k), veer = .22 * sin(t * .63 + u * .021 + v * .017) * (.4 + air.gusty);
   return out.set(p * cos(a + veer), .10 * p * sin(t * .9 + u * .05), p * sin(a + veer));
 };
+// ---- Temperature, in degrees ----
+// Season and hour set it, cloud flattens day and night, height and land shift it.
+weather.temperature = (u = x, v = z, h) => {
+  const p = province(u, v), H = h ?? max(0, ground(u, v)), jungle_ = jungleness(u, v), C = air.cover, sunny = cos((hours - 14.5) / 24 * tau), season_ = [9, 19, 9, -3][day % 4];
+  let T_ = season_ + 6 * sunny * (1 - .6 * C) - 2.5 * C * max(0, sunny) - 2 * air.rain - .30 * max(0, H - 8);
+  if (p === 2) T_ = min(T_ - 17, -2.5 + 2 * sunny); if (p === 3) T_ += 13 + 4 * sunny * (1 - C) + (day % 4 === 3 ? 8 : 0);
+  return mix(T_, 25 + 3 * sunny, jungle_);
+};
+weather.damp = 0; weather.ice = 0; weather.drying = 0;
+// Rain fills the hollows. Sun, warmth and wind empty them; frost only locks them.
+function standingWater(dt) {
+  const T_ = weather.temperature(x, z), warm = max(0, min(1.6, (T_ + 1) / 20)), sun_ = sunLevel.value * (1 - .85 * weather.cover) * max(0, solar.value.y > 0 ? 1 : 0), raining = weather.rain > .12;
+  weather.drying = raining ? 0 : warm * (.22 + .95 * sun_ + .22 * min(2, windPower.value));
+  weather.pools = max(0, min(1, weather.pools + dt * (raining ? .003 + .021 * weather.rain ** 1.5 : -.0006 - .0050 * weather.drying)));
+  weather.damp = max(weather.pools, min(1, max(0, weather.damp + dt * (raining ? .012 + .05 * weather.rain : -.0004 - .0026 * weather.drying))));
+  weather.ice = max(0, min(1, weather.ice + dt * (T_ < -.5 ? .02 + .01 * min(6, -T_) : T_ > .5 ? -.02 - .01 * min(8, T_) : 0)));
+}
 const mistTint = new T.Color(), breath_ = new Vec(); let indoors = 0, roofRadius = 0, bore = 0, boreAt = -9, boreWant = 0, flakes = 0, dustAt = 0;
 function weatherFrame(dt) {
   if (prefs.weather !== prefWas) { prefWas = prefs.weather; hurry = t + 9; }
@@ -208,7 +225,7 @@ function weatherFrame(dt) {
       : 0;
   weather.rain = amount * (1 - snowfall.value);
   weather.wet = mix(weather.wet, min(1, weather.rain * 1.05), 1 - Math.exp(-dt * (weather.rain > weather.wet ? 0.28 * (.3 + .7 * weather.rain) : 0.028)));
-  weather.pools = max(0, min(1, weather.pools + dt * (weather.rain > .35 ? weather.rain * .022 : -.006))); if (snowfall.value) weather.pools = max(0, weather.pools - dt * .05);
+  if (dt) standingWater(dt);
   weather.cover = air.cover * height; weather.gloom = air.gloom * height; weather.thunder = air.thunder * height * (1 - snowfall.value); weather.dust = air.dust; weather.mist = air.mist; weather.fog = air.fog;
   rainAmount.value = amount; dampGround.value = weather.wet; coverSky.value = weather.cover; gloomSky.value = weather.gloom; poolLevel.value = weather.pools;
   windPower.value = max(.06, min(3.1, air.wind * (1 + air.gusty * (.34 * sin(t * .23) + .26 * sin(t * .79 + .4 * sin(t * .56)) + .16 * sin(t * 1.9)))));

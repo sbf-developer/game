@@ -222,6 +222,7 @@ const forts=(()=>{
 // Inlay streets on the same triangles used for terrain contact.
 function street(x,z,X,Z,width=2.3){
   const n=Math.ceil(hypot(X-x,Z-z)*3),angle=Math.atan2(Z-z,X-x);
+  streetWater.push([x,z,X,Z,width]); // scars.js lays rain on it
   function point(i,r){
     const u=mix(x,X,i/n)-r*sin(angle),v=mix(z,Z,i/n)+r*cos(angle);
     return [u,ground(u,v)+.085,v];

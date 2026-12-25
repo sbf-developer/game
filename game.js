@@ -1376,6 +1376,7 @@ function frame(now) {
   annex.frame(active ? dt : 0);
   blaze.frame(active ? dt : 0);
   drifts.frame(active ? dt : 0);
+  scars.frame(active ? dt : 0);
   ropes.frame(active ? dt : 0);
   powder.frame(active ? dt : 0);
   if (active) banner.frame();

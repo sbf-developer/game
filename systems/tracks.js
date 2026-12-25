@@ -44,6 +44,7 @@ const tracks = (() => {
     axis = new Vec(0, 0, 1),
     pose = new T.Object3D();
   function print(u, v, angle, life) {
+    if (scars.takes(u, v)) return; // the ground itself holds that print
     const h = ground(u, v);
     if (h < 0.08 || abs(h - y) > 0.4 || benchTop(u, v) > h || wharf(u, v) > h)
       return;

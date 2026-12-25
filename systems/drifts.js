@@ -17,13 +17,17 @@ const drifts = (() => {
     s.vertexShader = share + s.vertexShader.replace("#include <beginnormal_vertex>", `vec2 w_=(modelMatrix*vec4(position,1.)).xz;vec2 L=landAt(w_);{float q=0.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++)q+=landAt(w_+vec2(float(i),float(j))*${(CELL).toFixed(2)}).y;q/=25.;L.y=smoothstep(.34,.92,q+.22*(n1(w_*2.3)-.5)*step(q,.97));}float e=${CELL.toFixed(2)};vec3 objectNormal=normalize(vec3(landAt(w_-vec2(e*3.,0.)).x-landAt(w_+vec2(e*3.,0.)).x,e*6.,landAt(w_-vec2(0.,e*3.)).x-landAt(w_+vec2(0.,e*3.)).x));`)
       .replace("#include <begin_vertex>", "float c_=cover(w_,L.y);vC=c_;vec3 transformed=vec3(position.x,L.x+depthAt(w_,c_)-.045*(1.-smoothstep(0.,.25,c_)),position.z);vS=vec3(w_.x,transformed.y,w_.y);");
     s.fragmentShader = share + s.fragmentShader.replace("#include <color_fragment>", `if(vC<.05+.10*n1(vS.xz*9.))discard;float m0=mark(vS.xz),press_=max(0.,m0);float grain_=n1(vS.xz*31.)*.5+n1(vS.xz*73.)*.5;
-        diffuseColor.rgb=mix(vec3(.90,.93,.985),vec3(.62,.73,.90),press_*.75)*(.93+.10*grain_);diffuseColor.rgb*=1.-.22*press_*smoothstep(.3,1.,press_);`)
+        diffuseColor.rgb=mix(vec3(.90,.93,.985),vec3(.62,.73,.90),press_*.75)*(.93+.10*grain_);diffuseColor.rgb*=1.-.40*press_*smoothstep(.25,1.,press_);diffuseColor.rgb*=1.+.10*max(0.,-m0);`)
       .replace("#include <normal_fragment_maps>", `{float e=${(PX * 1.1).toFixed(4)},far=length(vS-cameraPosition),k=1.-smoothstep(9.,16.,far);vec2 g_=vec2(depthAt(vS.xz-vec2(e,0.),vC)-depthAt(vS.xz+vec2(e,0.),vC),depthAt(vS.xz-vec2(0.,e),vC)-depthAt(vS.xz+vec2(0.,e),vC))/(2.*e);
         g_+=k*.10*vec2(n1(vS.xz*17.+3.)-.5,n1(vS.xz*17.+41.)-.5)+.05*k*vec2(cos(vS.z*9.+vS.x*2.+3.*n1(vS.xz)),0.);vec3 wn=inverseTransformDirection(normal,viewMatrix);wn=normalize(wn+vec3(g_.x,0.,g_.y));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`)
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
         {float far=length(vS-cameraPosition);vec3 v_=normalize(cameraPosition-vS),wn=inverseTransformDirection(normal,viewMatrix);
          // Light scatters through the grains: shadows stay blue, and crystals flash as the eye moves.
-         reflectedLight.indirectDiffuse*=vec3(.94,1.,1.10)*(1.-.30*max(0.,mark(vS.xz)));
+         reflectedLight.indirectDiffuse*=vec3(.94,1.,1.10)*(1.-.38*max(0.,mark(vS.xz)));
+         #if NUM_DIR_LIGHTS>0
+         // The wall on the sunny side throws its shadow into the hole.
+         if(far<13.){vec3 s_=inverseTransformDirection(directionalLights[0].direction,viewMatrix);vec2 to_=s_.xz/max(.05,length(s_.xz));float h0=depthAt(vS.xz,vC),block=0.;for(int i=1;i<5;i++){float d_=float(i)*.055;block=max(block,depthAt(vS.xz+to_*d_,vC)-h0-d_*s_.y/max(.05,length(s_.xz)));}reflectedLight.directDiffuse*=1.-.80*smoothstep(.004,.05,block);}
+         #endif
          #if NUM_DIR_LIGHTS>0
          vec2 cell=floor(vS.xz*95.);float r=h1(cell);vec3 facet=normalize(wn+.9*(vec3(h1(cell+3.),h1(cell+7.),h1(cell+11.))-.5));vec3 l_=inverseTransformDirection(directionalLights[0].direction,viewMatrix);float glint=step(.93,r)*pow(max(0.,dot(facet,normalize(l_+v_))),90.);
          reflectedLight.directSpecular+=directionalLights[0].color*glint*2.6*(1.-smoothstep(5.,13.,far));
@@ -33,7 +37,7 @@ const drifts = (() => {
   const sheet = new T.Mesh(geo, mat); sheet.frustumCulled = false; sheet.receiveShadow = true; sheet.raycast = () => {}; sheet.visible = false; scene.add(sheet);
   // Where it can lie: open, not too steep, off the rails, floors, water and boulders.
   const snowy = (u, v, h) => { const p = province(u, v); if (p === 3 || jungleness(u, v) > .15) return 0; if (day % 4 === 3) return 1; if (h > 26) return min(1, (h - 26) / 3); if (p !== 2) return 0; let q = ((u + 144 + 24 * sin(v / 70)) / 288) % 1; q -= floor(q); return min(1, min(q, 1 - q) * 20); };
-  function lies(u, v, h) { if (h < .55) return 0; const full = snowy(u, v, h); if (full <= .02) return 0; const sx = ground(u + .5, v) - ground(u - .5, v), sz = ground(u, v + .5) - ground(u, v - .5), g = hypot(sx, sz); let c = 1 - smooth(max(0, min(1, (g - .62) / .5))); if (c <= 0) return 0; if (terraces.some(p => p.near(u, v, .3)) || civic.paved?.(u, v)) return 0; const q = railPath.near(u, v, spot_); if (q && q.d < 5.6) return 0; if (benchTop(u, v) > h || wharf(u, v) > h || spans.surface(u, v, h + 1) > h + .1 || works.surface(u, v, h + 1) > h + .1) return 0;
+  function lies(u, v, h) { if (h < .55 || scarDrop && scars.bowlAt(u, v, .5)) return 0; const full = snowy(u, v, h); if (full <= .02) return 0; const sx = ground(u + .5, v) - ground(u - .5, v), sz = ground(u, v + .5) - ground(u, v - .5), g = hypot(sx, sz); let c = 1 - smooth(max(0, min(1, (g - .62) / .5))); if (c <= 0) return 0; if (terraces.some(p => p.near(u, v, .3)) || civic.paved?.(u, v)) return 0; const q = railPath.near(u, v, spot_); if (q && q.d < 5.6) return 0; if (benchTop(u, v) > h || wharf(u, v) > h || spans.surface(u, v, h + 1) > h + .1 || works.surface(u, v, h + 1) > h + .1) return 0;
     for (const o of near_) { const d = hypot(o.x - u, o.z - v), r = o.solid ? 0 : o.hall ? 0 : o.r || 0; if (o.solid && abs(u - o.x) < o.solid.a + .2 && abs(v - o.z) < o.solid.b + .2) return 0; if ((o.open || o.door || o.keep) && d < 7) { if (o.hall ? abs(u - o.x) < (o.hall.width || 4) + .5 && v > o.z - (o.hall.back || 4) - .5 && v < o.z + 3.4 : d < (o.keep ? 6.4 : 3.2)) return 0; } if (r && d < r + .5) c *= .35 + .65 * min(1, max(0, (d - r) / .5)); } return c * full; }
   const spot_ = {}; let near_ = [];
   function cell(i, j) { const u = i * CELL, v = j * CELL, h = ground(u, v), k = (mod(j, N) * N + mod(i, N)) * 4; land[k] = h; land[k + 1] = lies(u, v, h); }
@@ -44,6 +48,8 @@ const drifts = (() => {
     else { if (ni !== ci) { const a = ni > ci ? ci + N : ni, b = ni > ci ? ni + N : ci; for (let i = a; i < b; i++) for (let j = 0; j < N; j++) cell(i, nj + j); wipe(a * CELL, b * CELL, nj * CELL, (nj + N) * CELL); } if (nj !== cj) { const a = nj > cj ? cj + N : nj, b = nj > cj ? nj + N : cj; for (let j = a; j < b; j++) for (let i = 0; i < N; i++) cell(ni + i, j); wipe(ni * CELL, (ni + N) * CELL, a * CELL, b * CELL); } }
     ci = ni; cj = nj; sheet.position.set(ni * CELL, 0, nj * CELL); own.midpoint.value.set((ni + N / 2) * CELL, 0, (nj + N / 2) * CELL); landT.needsUpdate = true; dirty = true;
   }
+  // After a blast the sheet is laid again over the new shape of the ground.
+  function refresh(u, v, r) { if (ci === null) return; for (let j = max(cj, floor((v - r) / CELL)); j <= min(cj + N - 1, (v + r) / CELL); j++) for (let i = max(ci, floor((u - r) / CELL)); i <= min(ci + N - 1, (u + r) / CELL); i++) cell(i, j); landT.needsUpdate = true; }
   const coverAt = (u, v) => { if (!sheet.visible || abs(u - own.midpoint.value.x) > SPAN / 2 - 1 || abs(v - own.midpoint.value.z) > SPAN / 2 - 1) return 0; return land[(mod(Math.round(v / CELL), N) * N + mod(Math.round(u / CELL), N)) * 4 + 1] * own.lie.value; };
   // Press an oval into the snow. What is pushed out stands up as a rim round it.
   function stamp(u, v, rx, rz, turn = 0, deep = 1, rim = .5) {
@@ -67,6 +73,6 @@ const drifts = (() => {
   // A boot of the traveller's own, called from the stride. Powder jumps from the toe.
   function boot(u, v, turn, fast) { if (!stamp(u, v, .068, .165, turn, 1, .55)) return false; if (typeof blaze !== "undefined" && fast > 2.5) for (let i = 0; i < 2; i++) blaze.puff(V(u, ground(u, v) + .16, v), V(-sin(yaw) * fast * .22 + (Math.random() - .5) * .5, .7 + Math.random() * .5, -cos(yaw) * fast * .22 + (Math.random() - .5) * .5), { from: .05, to: .32, life: .55, alpha: .5, rise: -1.6, drag: 2.2, tint: 0xf4f8ff, drift: .3 }); return true; }
   // Shot and falling things punch a hole and throw powder.
-  function hit(p, size = .06) { if (!stamp(p.x, p.z, size, size, 0, 1, .7)) return false; for (let i = 0; i < 4 + size * 40; i++) blaze.puff(p, V((Math.random() - .5) * 3 * (1 + size * 4), 1 + Math.random() * 3 * (1 + size * 2), (Math.random() - .5) * 3 * (1 + size * 4)), { from: .05 + size * .5, to: .3 + size * 2.4, life: .5 + Math.random() * .6, alpha: .7, rise: -2.2, drag: 2.4, tint: 0xf4f8ff, drift: .4 }); return true; }
-  return { frame, stamp, boot, hit, coverAt, sheet, marks, get lying() { return own.lie.value; }, depth: DEEP };
+  function hit(p, size = .06) { if (!stamp(p.x, p.z, size, size, 0, 1, .7)) return false; { const n = min(9, 2 + floor(size * 16)); impacts.chip(p, V(0, 1, 0), n, 0xeef4fb, { size: .018 + size * .05, speed: 2 + size * 5, spread: .9, bounce: 0, life: 5 }); for (let i = 0; i < n; i++) { const a = Math.random() * tau, d = size * (1.6 + 2.4 * Math.random()); stamp(p.x + cos(a) * d, p.z + sin(a) * d, .02 + size * .05, .02 + size * .05, a, .35, .4); } } for (let i = 0; i < 4 + size * 40; i++) blaze.puff(p, V((Math.random() - .5) * 3 * (1 + size * 4), 1 + Math.random() * 3 * (1 + size * 2), (Math.random() - .5) * 3 * (1 + size * 4)), { from: .05 + size * .5, to: .3 + size * 2.4, life: .5 + Math.random() * .6, alpha: .7, rise: -2.2, drag: 2.4, tint: 0xf4f8ff, drift: .4 }); return true; }
+  return { refresh, frame, stamp, boot, hit, coverAt, sheet, marks, get lying() { return own.lie.value; }, depth: DEEP };
 })();
