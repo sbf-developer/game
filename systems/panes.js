@@ -1,17 +1,118 @@
-// Window glass. A bullet stars it, a second shot, a blade, a fist or a cannon brings
-// the window down, and it stays down.
+// Every window in the world. One look: old drawn glass that reflects the sky, greens
+// at its edges, gathers grime and rain streaks, and glows when a lamp is lit behind it.
+// One behaviour: a tap cracks it, a bullet drills a hole with cracks running out, a
+// second shot, a heavy blow or a blast brings it down. Teeth stay in the frame, the
+// pieces bounce, lie on the floor and crunch, wind comes in, and a day later the
+// glazier has been.
 const panes = (() => {
-  const sheets = new Map(), V = (...a) => new Vec(...a);
-  function add(mesh_) {
-    const ix = mesh_.geometry.index, p = mesh_.geometry.attributes.position, up = Int32Array.from({ length: p.count }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
-    for (let k = 0; k < ix.count; k += 3) { const a = root(ix.getX(k)); up[root(ix.getX(k + 1))] = a; up[root(ix.getX(k + 2))] = a; }
-    const of = []; for (let k = 0; k < ix.count; k += 3) of.push(root(ix.getX(k))); mesh_.raycast = T.Mesh.prototype.raycast; sheets.set(mesh_, { of, hits: new Map(), down: new Set() }); return mesh_;
+  const V = (...a) => new Vec(...a), rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), sheets = new Map(), fallen = [], looks = new Set(), lamps = new Map(), HEAVY = new Set(["cannon", "axe", "sword", "pick", "spade", "splinter", "barb"]), a_ = V(), b_ = V(), c_ = V(), n_ = V(), now = () => day * 24 + hours;
+  // ---- The look ----
+  const HEAD = "varying vec4 vLeaf,vWound;varying vec3 vPane,vPn;\n";
+  const TOOLS = `uniform float lamp,stain,grime,damp;uniform vec3 lampTint;
+    float pr(float n){return fract(sin(n*12.9898+4.1)*43758.5453);}
+    float ph(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}
+    vec2 star(vec2 p,float code,float s,float fine){ // cracks and crushed glass; x below zero is a hole
+      float r=length(p),a=atan(p.y,p.x)/6.28318+.5,h=max(0.,code-3.),R=h>0.?.2+h*24.:.10+.8*(code-2.),k=a*(h>0.?15.:9.),i=floor(k);
+      if(h>0.&&r<h*(.75+.5*pn(vec2(a*13.,s))))return vec2(-1.,0.);
+      float c=i+.5+.5*(pr(i+s)-.5)+.24*(pn(vec2(r*11.,i+s))-.5),w=.0007+fine*.55,L=R*(.3+.95*pr(i*1.7+s)),d=abs(k-c)*6.28318/(h>0.?15.:9.)*r,l=(1.-smoothstep(w*.5,w*1.6,d))*(1.-smoothstep(L*.75,L,r));
+      for(float j=0.;j<3.;j++){float q=R*(.14+.17*j)*(.85+.3*pr(i+j*7.+s));l=max(l,(1.-smoothstep(w*.5,w*1.6,abs(r-q)))*step(.5,pr(i*3.1+j+s))*.8);}
+      return vec2(l*clamp(.005/fine,.12,1.),h>0.?exp(-(r-h)/h*.9):exp(-r*60.));}`;
+  function dress(m, o = {}) {
+    if (m.userData.pane) return m; const u = m.userData.pane = { lamp: { value: 0 }, lampTint: { value: new T.Color(o.lamp ?? 0xffb765) }, stain: { value: o.stain ?? 0 }, grime: { value: o.grime ?? 1 }, damp: { value: o.damp ?? 0 }, shine: o.shine ?? 2.1 };
+    m.forceSinglePass = true; m.customProgramCacheKey = () => "pane"; m.onBeforeCompile = s => { Object.assign(s.uniforms, { lamp: u.lamp, lampTint: u.lampTint, stain: u.stain, grime: u.grime, damp: u.damp });
+      s.vertexShader = "attribute vec4 leaf,wound;" + HEAD + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLeaf=leaf;vWound=wound;vPane=position;vPn=normal;");
+      s.fragmentShader = HEAD + TOOLS + "\n" + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+        vec3 pN=normalize(vPn),pU=normalize(cross(pN,abs(pN.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))),pW=cross(pN,pU);vec2 pq=vec2(dot(vPane,pU),dot(vPane,pW));
+        float fine=length(fwidth(vPane))+1e-5,known=step(1e-4,vLeaf.z),half_=mod(vLeaf.z,64.),seed=floor(vLeaf.z/64.)+.37,ex=half_*(1.-abs(vLeaf.x)),ey=vLeaf.w*(1.-abs(vLeaf.y)),rim=mix(9.,min(ex,ey),known);
+        if(vWound.w>8.){float along=(ex<ey?vLeaf.y*vLeaf.w:vLeaf.x*half_)*7.+seed*5.,f=fract(along),i=floor(along),big=min(half_,vLeaf.w)*.34;if(known<.5||rim>.006+min(big,.24)*step(.34,pr(i+seed))*pr(i*2.3+seed)*(1.-abs(f*2.-1.)))discard;}
+        vec2 hurt=vec2(0.);if(vWound.w>1.5&&vWound.w<8.){vec3 d=vPane-vWound.xyz;hurt=star(vec2(dot(d,pU),dot(d,pW)),vWound.w,fract(dot(vWound.xyz,vec3(3.7,5.1,2.3)))*40.,fine);if(hurt.x<0.)discard;}
+        float far=1./(1.+fine*40.),dirt=(.55*pn(pq*2.1+seed)+.3*pn(pq*7.3)+.15*pn(pq*27.)),soil=grime*(smoothstep(.42,.9,dirt)*.085+exp(-rim*13.)*(.03+.16*pn(pq*5.+seed))+.05*pow(pn(vec2(pq.x*26.+seed,pq.y*1.1)),4.)*far),edge=exp(-rim*70.)*known*far;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.31,.25),clamp(soil*3.,0.,.7)*(1.-stain));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.30,.24),edge*.8);
+        diffuseColor.a=clamp(diffuseColor.a+soil+edge*.34,0.,1.);if(damp>.01){float run_=step(.62,pr(floor(pq.x*17.+2.*pn(pq*3.))+seed*3.))*smoothstep(.35,.7,pn(vec2(pq.x*17.,pq.y*.8+seed))),fog_=damp*smoothstep(.25,.95,.62*pn(pq*1.4+seed)+.62*exp(-rim*2.4)+.25*damp)*(1.-.8*run_),bead=damp*far*step(.80,pn(pq*105.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.87),clamp(fog_*1.4,0.,.9));diffuseColor.a=clamp(diffuseColor.a+fog_*.5+bead*.10,0.,1.);}float bite=clamp(hurt.x*.85+hurt.y*.7,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.92,.94),bite);diffuseColor.a=max(diffuseColor.a,bite*.9);`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        {float e=.05;vec2 q=pq*1.7+seed*3.;normal=normalize(normal+(vec3(pn(q+vec2(e,0.))-pn(q),pn(q+vec2(0.,e))-pn(q),0.)*.55+vec3(pr(seed)-.5,pr(seed+3.)-.5,0.)*.03*known)*(1.-.5*stain));}`)
+        .replace("#include <opaque_fragment>", `{float fz=.04+.96*pow(1.-abs(dot(normalize(vViewPosition),normal)),5.),lit_=lamp*.62*(1.-bite),A=1.-(1.-min(1.,diffuseColor.a+lit_*(1.-stain)))*(1.-fz);
+        outgoingLight=(totalDiffuse*diffuseColor.a+totalSpecular+mix(lampTint,diffuseColor.rgb,stain)*lit_*(.75+.5*dirt))/max(.02,A);diffuseColor.a=A;}
+        #include <opaque_fragment>`); }; m.needsUpdate = true; looks.add(m); return m;
   }
+  function look(o = {}) { return dress(new T.MeshStandardMaterial({ color: o.tint ?? 0xcfe3e2, roughness: .045, metalness: 0, transparent: true, opacity: o.alpha ?? .10, side: T.DoubleSide, depthWrite: false, vertexColors: !!o.colours }), o); }
+  const clear = look(), stained = look({ colours: true, tint: 0xffffff, alpha: .80, stain: 1, grime: .5, shine: 1.2 });
+  // ---- Panes ----
+  const own = g => { const q = new T.BufferGeometry(); for (const k in g.attributes) if (k !== "wound") q.setAttribute(k, g.attributes[k]); if (g.index) q.setIndex(g.index); for (const s of g.groups) q.addGroup(s.start, s.count, s.materialIndex); q.boundingSphere = g.boundingSphere; return q; };
+  // o: size = vertices in each pane, weld = join by position, own = geometry is shared.
+  function add(mesh_, o = {}) {
+    const src = mesh_.material; if (src.isMeshBasicMaterial) { let m = lamps.get(src); if (!m) { m = look({ lamp: src.color.getHex() }); lamps.set(src, m); } mesh_.material = m; } if (o.own) mesh_.geometry = own(mesh_.geometry);
+    const g = mesh_.geometry, p = g.attributes.position, N = g.index ? g.index.count : p.count, X = g.index ? k => g.index.getX(k) : k => k, up = Int32Array.from({ length: p.count }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    if (o.size) for (let i = 0; i < p.count; i++) up[i] = i - i % o.size; else { if (o.weld || !g.index) { const seen = new Map(); for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 500) + "," + Math.round(p.getY(i) * 500) + "," + Math.round(p.getZ(i) * 500); if (seen.has(k)) up[i] = seen.get(k); else seen.set(k, i); } } for (let k = 0; k < N; k += 3) { const a = root(X(k)); up[root(X(k + 1))] = a; up[root(X(k + 2))] = a; } }
+    const s = { mesh: mesh_, of: new Int32Array(N / 3), hits: new Map(), down: new Set(), list: new Map(), o }; for (let k = 0; k < N; k += 3) { const id = o.size ? floor(root(X(k)) / o.size) : root(X(k)); s.of[k / 3] = id; let q = s.list.get(id); if (!q) s.list.set(id, q = { id, s, tris: [], area: 0, hits: 0 }); q.tris.push(k / 3); }
+    const leaf = new Float32Array(p.count * 4); for (const q of s.list.values()) {
+      let best = 0; q.n = V(0, 0, 1); for (const k of q.tris) { a_.fromBufferAttribute(p, X(k * 3)); b_.fromBufferAttribute(p, X(k * 3 + 1)).sub(a_); c_.fromBufferAttribute(p, X(k * 3 + 2)).sub(a_); n_.crossVectors(b_, c_); const A = n_.length() / 2; q.area += A; if (A > best) { best = A; q.n.copy(n_).normalize(); } }
+      q.u = V(...(abs(q.n.y) > .9 ? [1, 0, 0] : [0, 1, 0])).cross(q.n).normalize(); q.v = q.n.clone().cross(q.u); const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9], ax = [q.u, q.v, q.n], vs = new Set(q.tris.flatMap(k => [X(k * 3), X(k * 3 + 1), X(k * 3 + 2)])); for (const i of vs) { a_.fromBufferAttribute(p, i); ax.forEach((e, j) => { const d = a_.dot(e); lo[j] = min(lo[j], d); hi[j] = max(hi[j], d); }); }
+      q.c = V(); ax.forEach((e, j) => q.c.addScaledVector(e, (lo[j] + hi[j]) / 2)); q.w = min(31, max(.01, (hi[0] - lo[0]) / 2)); q.h = min(31, max(.01, (hi[1] - lo[1]) / 2)); if (hi[2] - lo[2] > .001) q.area = q.w * q.h * 4; q.vs = vs; const seed = floor(hash(q.id * .37 + 5, q.c.x * 3.1 + q.c.z) * 30) * 64; for (const i of vs) { a_.fromBufferAttribute(p, i); leaf.set([(a_.dot(q.u) - (lo[0] + hi[0]) / 2) / q.w, (a_.dot(q.v) - (lo[1] + hi[1]) / 2) / q.h, seed + q.w, q.h], i * 4); }
+    }
+    g.setAttribute("leaf", new T.BufferAttribute(leaf, 4)); mesh_.raycast = function (r, hits) { const n = hits.length; T.Mesh.prototype.raycast.call(this, r, hits); for (let i = hits.length - 1; i >= n; i--) if (s.down.has(s.of[hits[i].faceIndex])) hits.splice(i, 1); }; sheets.set(mesh_, s); return mesh_;
+  }
+  const seat = m => sheets.get(m) || (m && !Array.isArray(m.material) && m.material.userData.pane ? (add(m, { weld: true, own: true }), sheets.get(m)) : null);
+  const has = m => sheets.has(m) || !!(m && !Array.isArray(m.material) && m.material?.userData.pane);
+  // Painted and leaded glass is part of a larger casting. The first blow lifts that one light out of it.
+  const cut = new WeakMap(), dark = new T.MeshBasicMaterial({ color: 0x15120f, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }), bright = new T.MeshBasicMaterial({ color: 0xa9bfcc, side: T.DoubleSide });
+  function lift(h) {
+    const m = h.object, g = m?.geometry, A = g?.attributes; if (!A?.position || m.isInstancedMesh || h.faceIndex === undefined) return null; const X = g.index ? k => g.index.getX(k) : k => k, N = (g.index ? g.index.count : A.position.count) / 3, kit = A.aux?.itemSize === 4 && A.dye && Math.round(A.aux.getX(X(h.faceIndex * 3))) === craft.GLASS; if (!kit && !h.chunk) return null; const paint = kit ? A.dye : A.color;
+    let pool_; if (kit) { pool_ = cut.get(g); if (!pool_) { pool_ = []; for (let k = 0; k < N; k++) if (Math.round(A.aux.getX(X(k * 3))) === craft.GLASS) pool_.push(k); cut.set(g, pool_); } } else { pool_ = []; const i = X(h.faceIndex * 3), tone = [paint.getX(i), paint.getY(i), paint.getZ(i)]; for (let k = max(0, h.faceIndex - 60); k < min(N, h.faceIndex + 60); k++) { const j = X(k * 3); if (abs(paint.getX(j) - tone[0]) + abs(paint.getY(j) - tone[1]) + abs(paint.getZ(j) - tone[2]) < .02) pool_.push(k); } }
+    const at = i => Math.round(A.position.getX(i) * 400) + "," + Math.round(A.position.getY(i) * 400) + "," + Math.round(A.position.getZ(i) * 400), by = new Map(); for (const k of pool_) for (let j = 0; j < 3; j++) { const q = at(X(k * 3 + j)); (by.get(q) || by.set(q, []).get(q)).push(k); }
+    const got = new Set([h.faceIndex]), todo = [h.faceIndex]; while (todo.length) { const k = todo.pop(); for (let j = 0; j < 3; j++) for (const q of by.get(at(X(k * 3 + j))) || []) if (!got.has(q)) { got.add(q); todo.push(q); } } if (got.size > 9000) return null;
+    const P = [], NN = [], C = []; for (const k of got) for (let j = 0; j < 3; j++) { const i = X(k * 3 + j); P.push(A.position.getX(i), A.position.getY(i), A.position.getZ(i)); NN.push(A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i)); C.push(paint.getX(i), paint.getY(i), paint.getZ(i)); }
+    if (g.index) { const q = own(g); q.setIndex(new T.BufferAttribute(g.index.array.slice(), 1)); q.boundingBox = g.boundingBox; m.geometry = q; if (kit) cut.set(q, pool_.filter(k => !got.has(k))); for (const k of got) for (let j = 0; j < 3; j++) q.index.setX(k * 3 + j, 0); } else { for (const k of got) for (let j = 0; j < 3; j++) A.position.setXYZ(k * 3 + j, P[0], P[1], P[2]); A.position.needsUpdate = true; }
+    const q = new T.BufferGeometry(); q.setAttribute("position", new T.Float32BufferAttribute(P, 3)); q.setAttribute("normal", new T.Float32BufferAttribute(NN, 3)); q.setAttribute("color", new T.Float32BufferAttribute(C, 3)); const o = new T.Mesh(q, stained); o.renderOrder = 3; m.add(o); add(o, { size: P.length / 3 }); const back = new T.Mesh(q, inside || shelter ? bright : dark), n = V().fromBufferAttribute(q.attributes.normal, 0); back.position.copy(h.normal).transformDirection(m.matrixWorld.clone().invert()).multiplyScalar(-.012); back.raycast = () => {}; m.add(back); o.updateWorldMatrix(true, false); return sheets.get(o);
+  }
+  // ---- Breaking ----
+  function mark(q, w) { const g = q.s.mesh.geometry; let a = g.attributes.wound; if (!a) g.setAttribute("wound", a = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4).fill(0), 4)); for (const i of q.vs) a.setXYZW(i, w.x, w.y, w.z, w.w); a.needsUpdate = true; }
   function strike(h, w, dir) {
-    const s = sheets.get(h.object); if (!s || h.faceIndex === undefined) return false; const id = s.of[h.faceIndex]; if (s.down.has(id)) return true; const n = (s.hits.get(id) || 0) + (!w.speed || w.id === "cannon" ? 2 : 1); s.hits.set(id, n); if (n < 2) return false;
-    s.down.add(id); const g = h.object.geometry, ix = g.index, p = g.attributes.position, a = V(), b = V(), c = V(), tris = []; s.of.forEach((q, k) => { if (q === id) tris.push(k); });
-    for (const k of tris) { a.fromBufferAttribute(p, ix.getX(k * 3)); b.fromBufferAttribute(p, ix.getX(k * 3 + 1)); c.fromBufferAttribute(p, ix.getX(k * 3 + 2)); for (let j = 0; j < 3; j++) { let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const q = a.clone().multiplyScalar(1 - u - v).addScaledVector(b, u).addScaledVector(c, v).applyMatrix4(h.object.matrixWorld), near_ = Math.exp(-q.distanceTo(h.point)); impacts.chip(q, dir.clone().multiplyScalar(.2 + near_).setY(-.1), 1, 0xd8eff6, { size: .05, speed: 1 + 4 * near_, bounce: .22, life: 14 }); } }
-    for (const k of tris) for (let j = 0; j < 3; j++) ix.setX(k * 3 + j, 0); ix.needsUpdate = true; foley.play("glass", { at: h.point, gain: 1, rate: .85 }); foley.play("glass", { at: h.point, gain: .6, rate: 1.1, delay: .12 }); return true;
+    let s = seat(h.object), id; if (s) id = s.of[h.faceIndex]; else { s = lift(h); if (!s) return false; id = 0; } if (id === undefined) return false; const q = s.list.get(id); if (s.down.has(id)) return true;
+    const heavy = HEAVY.has(w.id) || !w.speed && w.id !== "fist" && w.id !== "knife"; q.hits += heavy ? 2 : 1; s.hits.set(id, q.hits); if (q.hits < 2) { const l = s.mesh.worldToLocal(h.point.clone()); mark(q, new T.Vector4(l.x, l.y, l.z, w.speed ? 3 + clampHole(w.hole) : 2.3)); return false; }
+    fall(q, h.point, dir, heavy ? 1.3 : 1); return true;
   }
-  return { add, strike, sheets };
+  const clampHole = r => min(.09, max(.011, (r || .012) * 1.1));
+  function fall(q, point, dir, power = 1, quiet = false) {
+    const s = q.s; if (s.down.has(q.id)) return; s.down.add(q.id); q.at = now(); fallen.push(q); mark(q, new T.Vector4(0, 0, 0, 9)); const m = s.mesh; m.updateWorldMatrix(true, false); q.world = q.c.clone().applyMatrix4(m.matrixWorld); s.o.onFall?.(q); if (quiet) return; point ||= q.world; dir ||= V(0, -1, 0);
+    const n = min(46, max(6, floor(q.area * 24))), U = q.u.clone().transformDirection(m.matrixWorld), W = q.v.clone().transformDirection(m.matrixWorld), size = min(.17, Math.sqrt(q.area / n) * .95); for (let i = 0; i < n; i++) { const k = q.tris[floor(Math.random() * q.tris.length)], g = m.geometry, X = j => g.index ? g.index.getX(j) : j; let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } a_.fromBufferAttribute(g.attributes.position, X(k * 3)); b_.fromBufferAttribute(g.attributes.position, X(k * 3 + 1)); c_.fromBufferAttribute(g.attributes.position, X(k * 3 + 2)); a_.multiplyScalar(1 - u - v).addScaledVector(b_, u).addScaledVector(c_, v).applyMatrix4(m.matrixWorld); const near_ = Math.exp(-a_.distanceTo(point) * 1.4); shed(a_, dir.clone().multiplyScalar(power * (.25 + 2.6 * near_) * rnd(-.3, 1)).addScaledVector(U, rnd(-.5, .5)).addScaledVector(W, rnd(-.4, .4)), size * rnd(.45, 1.25), m.material === stained ? 0xb9a884 : 0xd5e9e6); }
+    foley.play("glass", { at: point, gain: min(1, .55 + q.area * .12), rate: .86 }); foley.play("glassFall", { at: point, gain: .7, delay: .22 + min(.5, max(0, point.y - y) * .05) }); touch.noise?.(point, .5);
+  }
+  function smash(mesh_, point, dir, power = 1) { const s = seat(mesh_); if (!s) return 0; let n = 0; for (const q of s.list.values()) if (!s.down.has(q.id)) { fall(q, point, dir, power); n++; } return n; }
+  // A shock wave takes out what is near and stars what is farther off.
+  let boomAt = -9; const boomed = V(); function blast(p, R = 8) {
+    if (t - boomAt < .4 && t >= boomAt && boomed.distanceTo(p) < 1) return 0; boomAt = t; boomed.copy(p); let n = 0; const met = [];
+    for (const s of sheets.values()) { const m = s.mesh; let o = m; while (o && o.visible && o !== scene) o = o.parent; if (o !== scene) continue; m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); a_.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld); if (a_.distanceTo(p) > R + m.geometry.boundingSphere.radius * 1.5) continue; for (const q of s.list.values()) if (!s.down.has(q.id)) { const c = q.c.clone().applyMatrix4(m.matrixWorld), d = c.distanceTo(p); if (d < R) met.push([d, q, c]); } }
+    met.sort((a, b) => a[0] - b[0]); for (const [d, q, c] of met) if (d < R * .7 && n < 60) { fall(q, c, c.clone().sub(p).normalize(), 2.4 * (1 - d / R)); n++; } else if (!q.hits) { q.hits = 1; q.s.hits.set(q.id, 1); mark(q, new T.Vector4(q.c.x + q.u.x * rnd(-.3, .3) * q.w, q.c.y, q.c.z + q.u.z * rnd(-.3, .3) * q.w, 2.3 + rnd(0, .4))); } return n;
+  }
+  function mend(q) { const i = fallen.indexOf(q); if (i >= 0) fallen.splice(i, 1); q.s.down.delete(q.id); q.s.hits.delete(q.id); q.hits = 0; mark(q, new T.Vector4()); q.s.o.onMend?.(q); }
+  // ---- Pieces ----
+  const NS = 340, bits = Array.from({ length: NS }, () => ({ on: false, rest: false, p: V(), v: V(), w: V(), q: new T.Quaternion(), s: V(), floor: 0, fx: 1e9, fz: 1e9 })), ob = new T.Object3D(), spin = new T.Quaternion(); let next = 0, moved = false, crunches = 0, stepAt = 0, tickAt = 0;
+  const bitShape = (() => { const g = new T.BufferGeometry(), P = [], ring = [[-.62, -.30], [.10, -.52], [.66, -.12], [.30, .50], [-.34, .34]], f = (a, b, c) => P.push(...a, ...b, ...c); for (let i = 1; i < 4; i++) for (const s of [1, -1]) { const q = k => [ring[k][0], .5 * s, ring[k][1]]; s > 0 ? f(q(0), q(i + 1), q(i)) : f(q(0), q(i), q(i + 1)); } for (let i = 0; i < 5; i++) { const a = ring[i], b = ring[(i + 1) % 5]; f([a[0], .5, a[1]], [b[0], .5, b[1]], [a[0], -.5, a[1]]); f([b[0], .5, b[1]], [b[0], -.5, b[1]], [a[0], -.5, a[1]]); } g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; })();
+  const bitMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .06, metalness: 0, transparent: true, opacity: .52, side: T.DoubleSide, depthWrite: false }); bitMat.forceSinglePass = true; const heap = new T.InstancedMesh(bitShape, bitMat, NS); heap.setColorAt(0, new T.Color(1, 1, 1)); heap.count = 0; heap.visible = false; heap.frustumCulled = false; heap.raycast = () => {}; heap.renderOrder = 3; heap.receiveShadow = true; scene.add(heap); const tint = new T.Color();
+  const under = (u, v, h) => { let f = max(ground(u, v), spans.surface(u, v, h), works.surface(u, v, h), foundry.surface(u, v, h), annex.surface(u, v, h), wharf(u, v), railway.surface?.(u, v, h) ?? -Infinity); if (shelter) f = max(f, shelter.deck ?? -Infinity); return f <= h + .3 ? f : ground(u, v); };
+  function shed(p, v, size, hue) { const b = bits[next]; b.i = next; next = (next + 1) % NS; b.on = true; b.rest = false; b.p.copy(p); b.v.copy(v); b.w.set(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)); b.q.setFromEuler(new T.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6))); b.s.set(size * rnd(.8, 1.5), .0045, size * rnd(.6, 1.1)); b.fx = 1e9; b.born = now(); heap.setColorAt(b.i, tint.set(hue).multiplyScalar(rnd(.8, 1.1))); heap.instanceColor.needsUpdate = true; moved = true; heap.count = max(heap.count, b.i + 1); heap.visible = true; }
+  function pieces(dt) {
+    const near_ = []; for (let i = 0; i < heap.count; i++) { const b = bits[i]; if (!b.on) continue; if (b.rest) { if (abs(b.p.x - x) < .42 && abs(b.p.z - z) < .42 && abs(b.p.y - y) < .4) near_.push(b); continue; }
+      moved = true; b.v.y -= 9.81 * dt; b.v.multiplyScalar(1 - .25 * dt); b.p.addScaledVector(b.v, dt); const s = b.w.length(); if (s > .1) b.q.premultiply(spin.setFromAxisAngle(a_.copy(b.w).divideScalar(s), min(1.2, s * dt)));
+      if (hypot(b.p.x - b.fx, b.p.z - b.fz) > .5) { b.fx = b.p.x; b.fz = b.p.z; b.floor = under(b.p.x, b.p.z, b.p.y); } if (b.floor < -.05 && b.p.y < 0) { b.v.multiplyScalar(.9); b.v.y = max(-.5, b.v.y); if (b.p.y < -4) b.on = false; }
+      if (b.p.y < b.floor + .006) { b.p.y = b.floor + .006; if (b.v.y < -1.1) { b.v.y *= -rnd(.16, .34); b.v.x *= .6; b.v.z *= .6; b.w.multiplyScalar(.6); if (t > tickAt) { tickAt = t + .09; foley.play("glassFall", { at: b.p, gain: .16, rate: rnd(1.1, 1.5) }); } if (b.s.x > .09 && Math.random() < .5) { const S = b.s.x; b.s.multiplyScalar(.62); b.s.y = .0045; shed(b.p, V(b.v.x + rnd(-.7, .7), b.v.y * .8, b.v.z + rnd(-.7, .7)), S * .4, 0xd5e9e6); } } else { b.rest = true; b.q.setFromEuler(new T.Euler(rnd(-.05, .05), rnd(0, 6), rnd(-.05, .05))); b.p.y += rnd(0, .008); } } }
+    const speed_ = hypot(x - was.x, z - was.z); was.set(x, y, z); if (near_.length && speed_ > .01 && speed_ < 1 && t > stepAt) { stepAt = t + (speed_ > .07 ? .26 : .42); crunches++; foley.play("glassCrunch", { gain: min(.34, .14 + .03 * near_.length), at: near_[0].p }); for (const b of near_) { b.rest = false; b.v.set(rnd(-.5, .5), rnd(.1, .5), rnd(-.5, .5)); if (b.s.x > .03) { b.s.x *= .8; b.s.z *= .85; } } }
+    if (moved) { moved = false; for (let i = 0; i < heap.count; i++) { const b = bits[i]; ob.position.copy(b.p); ob.quaternion.copy(b.q); b.on ? ob.scale.copy(b.s) : ob.scale.setScalar(0); ob.updateMatrix(); heap.setMatrixAt(i, ob.matrix); } heap.instanceMatrix.needsUpdate = true; }
+  } const was = V();
+  // ---- Weather through a broken window, and the glazier ----
+  let draught = 0, lookAt = 0, env = null; const away = V();
+  function frame(dt) {
+    const e = finish.architecture.envMap, k = finish.architecture.envMapIntensity, near_ = max(foundry.within || 0, annex.within || 0); for (const m of looks) { if (e && m.envMap !== e && !(m === craft.glass)) { m.envMap = e; m.needsUpdate = true; } m.envMapIntensity = k * m.userData.pane.shine * (1 - .45 * near_); } if (e && bitMat.envMap !== e) { bitMat.envMap = e; bitMat.needsUpdate = true; } bitMat.envMapIntensity = k * 2.4; const night = 1 - sunLevel.value; stained.userData.pane.lamp.value = .25 + .55 * night; for (const [src, m] of lamps) m.userData.pane.lamp.value = max(0, min(1, (src.opacity - .07) / .55)) * (1 - .8 * near_);
+    if (!dt) return; if (heap.count) pieces(dt); if (t > lookAt || t < lookAt - 2) { lookAt = t + .3; draught = 0; const clock = now(); for (let i = fallen.length - 1; i >= 0; i--) { const q = fallen[i], m = q.s.mesh; let o = m; while (o && o !== scene) o = o.parent; if (!o) { fallen.splice(i, 1); sheets.delete(m); continue; } q.world.copy(q.c).applyMatrix4(m.matrixWorld); const d = away.set(x, y + 1.5, z).distanceTo(q.world), age = clock - q.at; if (d < 9) draught += min(1.5, q.area) * (1 - d / 9) ** 1.5; if (age > 30 || age > 24 && d > 16) mend(q); } draught = min(1, draught); if (!fallen.length && heap.count && bits.every(b => !b.on || clock - b.born > 24)) { for (const b of bits) b.on = false; heap.count = 0; heap.visible = false; } }
+    // The gale that the walls kept out is felt and heard again.
+    if (draught > .02 && weather.indoors > .3) { weather.wind(x, z, y + 1.6, away); weather.gale = max(weather.gale, away.length() * .75 * draught); }
+  }
+  { const g = new T.PlaneGeometry(.1, .1); g.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); for (const m of [stained, dark]) { const o = new T.Mesh(g, m); o.visible = false; o.position.y = -9; scene.add(o); } } // ready before it is needed
+  // ---- Glass that was hung before this file loads ----
+  dress(craft.glass, { shine: 1.6 }); craft.glass.opacity = .12; dress(civic.glass); dress(glaze);
+  for (const roof of railway.roofs) { roof.material = clear; roof.renderOrder = 3; add(roof, { size: 6 }); roof.userData.broken = sheets.get(roof).down; } for (const c of railway.panes) { c.material = clear; add(c, { own: true, weld: true }); }
+  for (const c of liners) c.g.traverse(m => { if (m.isMesh && m.material === craft.glass) add(m, { weld: true, own: true }); });
+  return { add, strike, sheets, look, dress, has, fall, smash, blast, mend, fallen, seat, clear, stained, bits, heap, frame, surface: under, get draught() { return draught; }, get crunches() { return crunches; } };
 })();

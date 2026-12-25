@@ -90,8 +90,8 @@ const craft = (() => {
       }
       const I = (s, f) => at[s.join() + "," + f], face = (a, b_, c, d_, want) => { const A = pts[a], B = pts[b_], C = pts[c], nx = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]), ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]), nz = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); nx * want[0] + ny * want[1] + nz * want[2] > 0 ? idx.push(a, b_, c, a, c, d_) : idx.push(a, c, b_, a, d_, c); };
       for (let f = 0; f < 3; f++) for (const s of [-1, 1]) { const [g, c] = [0, 1, 2].filter(k => k !== f), q = (i, j) => { const v = []; v[f] = s; v[g] = i; v[c] = j; return I(v, f); }, w_ = [0, 0, 0]; w_[f] = s; face(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), w_); }
-      for (let e = 0; e < 3; e++) { const [f, g] = [0, 1, 2].filter(k => k !== e); for (const s of [-1, 1]) for (const r of [-1, 1]) { const q = (l, k) => { const v = []; v[e] = l; v[f] = s; v[g] = r; return I(v, k); }, w_ = [0, 0, 0]; w_[f] = s; w_[g] = r; face(q(-1, f), q(1, f), q(1, g), q(-1, g), w_); } }
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const a = I([sx, sy, sz], 0), b_ = I([sx, sy, sz], 1), c = I([sx, sy, sz], 2); sx * sy * sz > 0 ? idx.push(a, b_, c) : idx.push(a, c, b_); }
+      if (b) for (let e = 0; e < 3; e++) { const [f, g] = [0, 1, 2].filter(k => k !== e); for (const s of [-1, 1]) for (const r of [-1, 1]) { const q = (l, k) => { const v = []; v[e] = l; v[f] = s; v[g] = r; return I(v, k); }, w_ = [0, 0, 0]; w_[f] = s; w_[g] = r; face(q(-1, f), q(1, f), q(1, g), q(-1, g), w_); } }
+      if (b) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const a = I([sx, sy, sz], 0), b_ = I([sx, sy, sz], 1), c = I([sx, sy, sz], 2); sx * sy * sz > 0 ? idx.push(a, b_, c) : idx.push(a, c, b_); }
       return this.patch(pts, idx, uv, layer, col, o.metal ?? +(layer === L.METAL), N);
     }
     // Round section along a smoothed path. Radius may vary with 0..1 progress.

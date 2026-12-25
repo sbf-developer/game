@@ -210,7 +210,7 @@ const jungle = (() => {
   }
   function drop(k, d) { if (d.mesh) { scene.remove(d.mesh); d.mesh.traverse(m => { if (m.isMesh && !m.userData.strand) m.geometry.dispose(); }); } props.delete(k); }
   rehearsal_(); function rehearsal_() { addEventListener("load", () => { if (typeof rehearsal !== "undefined") rehearsal.call(() => { for (const n of [...quads, ...limbed]) { const m = specimen(n); rehearsal.keep(m); } for (const k in beds) for (const b of beds[k]) for (const m of [b.l, b.w]) if (m) { const q = new T.InstancedMesh(m.geometry, m.material, 1); q.setMatrixAt(0, new T.Matrix4()); rehearsal.keep(q); } rehearsal.keep(new T.Mesh(new T.PlaneGeometry(.01, .01), mossy())); }); }); }
-  return { site, build, populate, grow, frame, has: n => quads.has(n) || limbed.has(n), quads, limbed, specimen, animal: (o, dt) => animal(o, dt), ready: opened, props, beds, seat, treesNear, fall: fallAt, get water() { return water; }, get shafts() { return shafts; }, get deep() { return deep(); }, alarm(u, v) { alarmAt = t; alarmFrom.set(u, 0, v); } };
+  return { site, build, populate, grow, get maps() { grow(); return maps; }, frame, has: n => quads.has(n) || limbed.has(n), quads, limbed, specimen, animal: (o, dt) => animal(o, dt), ready: opened, props, beds, seat, treesNear, fall: fallAt, get water() { return water; }, get shafts() { return shafts; }, get deep() { return deep(); }, alarm(u, v) { alarmAt = t; alarmFrom.set(u, 0, v); } };
 })();
 // The air under the canopy keeps its own weather: warm mist, and showers that come and go.
 weather.region((u, v) => { const k = jungleness(u, v); return k > .05 ? weather.tropic(k) : null; });

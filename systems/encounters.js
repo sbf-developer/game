@@ -84,10 +84,11 @@ function council(){kingdoms.council(inside.region);}
 const broken = new Set(),
   windowPanes = new Map(),
   lootProps = [],
-  glaze = new T.MeshPhongMaterial({
-    color: 0x92d6ed,
+  glaze = new T.MeshStandardMaterial({
+    color: 0xcfe3e2,
+    roughness: 0.05,
     transparent: true,
-    opacity: 0.37,
+    opacity: 0.12,
     side: T.DoubleSide,
     depthWrite: false,
   });
@@ -103,7 +104,6 @@ function paneFrame(local) {
       }
       for (const s of [-1, 1]) {
         const key = o.id + ":" + s;
-        if (broken.has(key)) continue;
         live.add(key);
         if (!windowPanes.has(key)) {
           box(0, 0, 0, 0.043, 1.23, 1.84, 0x82c9dc);
@@ -111,12 +111,15 @@ function paneFrame(local) {
           scene.add(p);
           windowPanes.set(key, p);
           p.position.set(o.x + s * 2.025, o.deck + 0.96, o.z);
+          panes.add(p, { weld: true, onFall: () => broken.add(key), onMend: () => broken.delete(key) });
+          if (broken.has(key)) for (const q of panes.sheets.get(p).list.values()) panes.fall(q, null, null, 1, true);
         }
       }
     }
   for (const [key, p] of windowPanes)
     if (!live.has(key)) {
       remove(p);
+      panes.sheets.delete(p);
       windowPanes.delete(key);
     }
 }
@@ -136,6 +139,7 @@ function vault() {
   const key = sideWindow();
   if (!key) return false;
   if (!broken.has(key)) {
+    if (windowPanes.has(key)) panes.smash(windowPanes.get(key), null, new Vec(Math.sign(windowPanes.get(key).position.x - x), 0.1, 0), 1.6);
     broken.add(key);
     company.alarm(null,shelter);
     say("Window broken · Space to vault");
