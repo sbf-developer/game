@@ -49,7 +49,9 @@ const blaze = (() => {
     while (f.smoke > 1) { f.smoke--; puff(V(o.x + rnd(-r, r) * .5, o.y + h + .9 + .5 * r, o.z + rnd(-r, r) * .5), V(0, rnd(.6, 1.4), 0), { from: .5 + .5 * r, to: 1.9 + 2.0 * r, life: rnd(3, 6), alpha: .42 * power, drag: .9, rise: 1.5, drift: 1.3, tint: 0x3a3532 }); }
     if (Math.random() < dt * 5 * power) impacts.spark(V(o.x + rnd(-r, r), o.y + h * .7, o.z + rnd(-r, r)), V(0, 1, 0), 3, 0xffa040, 2.4);
   }
+  let stacked = false;
   function frame(dt) {
+    if (!stacked && typeof farm !== "undefined" && farm.hay?.length) { stacked = true; for (const q of farm.hay) add(Object.assign(q, { h: q.h || 1.3, life: q.life || 32 })); }
     own.px.value = renderer.domElement.height * .5 / Math.tan(cam.fov * PI / 360); own.fogC.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b); own.fogD.value = scene.fog.density; if (!dt) return;
     glowUp *= Math.exp(-dt * 15); flash.intensity = glowUp > .1 ? glowUp : 0; const near_ = [];
     for (let i = lit.length - 1; i >= 0; i--) { const f = lit[i], o = f.o; f.age += dt; const power = min(1, f.age / 3) * clamp01((f.life - f.age) / 5) * (1 - .6 * (weather.wet || 0)), d = hypot(o.x - x, o.z - z); if (d < 130) flamesAt(o, power, dt, f); near_.push([d, o, power]);

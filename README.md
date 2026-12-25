@@ -161,6 +161,9 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | WASD / mouse | Move / look |
 | Left Shift / Space | Sprint / jump |
 | C | Crouch. While sprinting, slide |
+| E at a warship's stern | Take the helm. W/S sail, A/D steer, E lets go |
+| Axe on a mast | Cut it down: three strokes for a boat, six for a ship |
+| O beside a foreign knight | Swear to that realm |
 | Double-tap A, D or S | Dodge sideways or back. Blows miss while you are moving |
 | Right mouse with a blade | Guard. Raise it just before a blow lands to parry, then strike back harder |
 | Shift while aiming | Hold your breath to steady the sight |
@@ -290,6 +293,17 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 - **Heron gorge** has a rope bridge that sags and swings under your steps. **Kings' bridge** is stone. **Mill lock** is a drawbridge: press **E** at the windlass.
 - A timber house south of the start, a trestle by the mill and a breach in the Crown wall are built piece by piece. Walk on whatever is finished. **E** beside the stack or the working joint lends a hand for 2 crowns.
 
+### Whose side you are on
+
+- You begin as a freeman of **Alder Crown**. The banner under your health shows your realm and whether you stand on home, neutral or enemy ground.
+- Soldiers of a realm at war with yours attack on sight. They see you later if you crouch. Everyone else leaves you alone unless you wrong them.
+- To change sides, stand by a knight or captain of another realm and press **O** twice. Your old realm remembers.
+- Hurt your own people and you are outlawed. A knight of your realm will pardon you for 40 crowns.
+
+### Fire
+
+- **L** beside hay, a tree or a camp fire sets it alight. Fire spreads on the wind, dies down in the rain, burns you if you stand in it, and leaves ash. Heat weapons light what they hit.
+
 ### Emberfall Foundry
 
 ![Iron being poured at Emberfall Foundry](docs/foundry.jpg)
@@ -299,6 +313,17 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 - Walk in at the front gate, the cart track or the boiler room. A stair leads to the iron gallery and the foreman's office.
 - **E** at the gauge post starts, slows or stops the engine. **E** at the grindstone sharpens your blade for seven minutes, so it cuts half as deep again. **E** at the ingot stack buys iron ore. **E** inside the gate pulls the whistle.
 - Molten iron burns. Stand clear of the runner, the ladle and fresh moulds.
+
+### Grand hotel and spa
+
+- At **163 E, 20 N**, beside the foundry. A great hall and stair, reception, a dining room and bar, a hot pool you can walk down into, and eight furnished bedrooms upstairs.
+- Six guests keep their own hours: breakfast, the pool, a walk on the terrace, the bar, and back to their rooms at night.
+- **E** at the desk rents a room for 10 crowns. **E** by your bed sleeps until morning. Standing in the pool restores health.
+
+### The farm
+
+- At **110 E, 190 S**. Cows, sheep, pigs and hens graze, peck, shy away from you and lie down at night. A ploughman turns the field behind a horse while a farmhand forks hay.
+- **E** collects eggs, milks a cow or fills the trough. The hay burns.
 
 ### Wrist line (F or middle click)
 

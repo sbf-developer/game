@@ -8,7 +8,7 @@ const foundry = (() => {
   const vary = (c, i, j, k = .10) => new T.Color(c).multiplyScalar(1 - k + 2 * k * hash(i, j)).getHex();
   const g = new T.Group(), core = new T.Group(), crew = []; g.position.set(X, BASE, Z); g.add(core); g.visible = false; scene.add(g);
   const at = (a, h, b) => V(X + a, BASE + h, Z + b);
-  let built = false, throttle = 1, speed = 0, turn = 0, line = 0, cycle = 0, within = 0, on = false, keen = 0, wares = 0;
+  let foundry_glass = null, built = false, throttle = 1, speed = 0, turn = 0, line = 0, cycle = 0, within = 0, on = false, keen = 0, wares = 0;
 
   // ---- Light ----
   // Fires and lamps are worked out in the surface shader of the building alone, so a
@@ -89,7 +89,7 @@ const foundry = (() => {
     const S = new craft.Kit(); S.at(-10.5, 0, -4.5).lathe([[2.25, 0], [2.25, .9], [2.25, .9], [2.05, 1.0], [1.95, 3.4], [1.72, 5.4], [1.72, 5.4], [1.86, 5.5], [1.86, 5.9], [1.86, 5.9], [1.25, 6.6], [1.12, 10], [.96, 15.4], [.96, 15.4], [1.16, 15.55], [1.16, 16.1], [1.0, 16.2], [.7, 16.2], [.7, 14]], PAINT, (u, h) => vary(h > 13 ? 0x4c4640 : 0x7a6f62, floor(u * 16 + floor(h * 2.3) % 2 * .5), floor(h * 2.3), .16), { n: 32 }).pop(); const stack = palace.carved(S); stack.material = stoneMat; g.add(stack);
     M.at(-10.5, 0, -4.5); for (const [r, h] of [[2.11, 1.6], [2.03, 2.9], [1.86, 4.4], [1.14, 9.2], [1.06, 12]]) M.ringAt(0, h, 0, r, .045, METAL, IRON, { seg: 34, n: 6 }); M.pop(); M.at(17.4, 0, -6.2).lathe([[.42, 2.6], [.42, 4.4], [.42, 4.4], [.62, 4.45], [.62, 4.6], [.38, 4.75], [.36, 11.6], [.36, 11.6], [.48, 11.7], [.50, 12], [.36, 12], [.32, 11]], METAL, (u, h) => vary(0x3a3634, floor(u * 9), floor(h * 1.2), .2), { n: 22 }).pop(); for (const s of [-1, 1]) M.tube([[17.4, 9.6, -6.2], [17.4 + s * 2.8, 3.95, -4.6]], .012, METAL, IRON, { n: 4 });
     M.at(12.6, 0, -6.6).lathe([[.12, 0], [.12, 8.9], [.12, 8.9], [.2, 9], [.2, 9.15], [.1, 9.2]], METAL, 0x6b4a33, { n: 12 }).pop();
-    kit(g, K); const m = kit(g, M); m.userData.iron = true; const p = new T.Mesh(G.geometry(), paneMat); p.raycast = () => {}; p.renderOrder = 3; g.add(p);
+    kit(g, K); const m = kit(g, M); m.userData.iron = true; const p = panes.add(new T.Mesh(G.geometry(), paneMat)); p.renderOrder = 3; g.add(p); foundry_glass = p;
   }
   // Raised letters on a five by seven grid.
   function letters(K, text, x_, y_, z_, h) {
@@ -321,5 +321,5 @@ const foundry = (() => {
     if (within > .01) { ambient.intensity *= 1 - .52 * within; const L = railway.lamp; if (L) { let best = 0, k = 0; for (let i = 0; i < HOT; i++) { const q = hotAt.value[i], c = hotCol.value[i], w = c.x / (1 + (q.x - x) ** 2 + (q.z - z) ** 2 + (q.y - y) ** 2 * .5) ; if (w > best) { best = w; k = i; } } const q = hotAt.value[k], c = hotCol.value[k]; L.position.set(q.x, q.y + .3, q.z); L.color.setRGB(1, c.y / max(.01, c.x), c.z / max(.01, c.x)); L.intensity = within * (5 + c.x * 1.5); lent = true; } } else if (lent) { railway.lamp.color.set(0xffc987); railway.lamp.intensity = 0; lent = false; }
   }
   let lent = false;
-  return { frame, surface, wall, use, crew, loc, at, plot: foundryPlot, hint: () => { const s = spot(); return s ? "E · " + s[3]() : ""; }, get on() { return on; }, get within() { return within; }, get keen() { return t < keen; }, get cycle() { return cycle; }, set cycle(v) { cycle = v; }, get speed() { return speed; }, set throttle(v) { throttle = v; }, get mv() { return mv; }, get built() { return built; }, raise: () => built || raise() };
+  return { frame, surface, wall, use, crew, loc, at, plot: foundryPlot, hint: () => { const s = spot(); return s ? "E · " + s[3]() : ""; }, get on() { return on; }, get within() { return within; }, get keen() { return t < keen; }, get cycle() { return cycle; }, set cycle(v) { cycle = v; }, get speed() { return speed; }, set throttle(v) { throttle = v; }, get mv() { return mv; }, get glass() { return foundry_glass; }, get built() { return built; }, raise: () => built || raise() };
 })();

@@ -95,7 +95,7 @@ const gridX = new Float64Array(65536).fill(NaN),
 const foundryPlot = { x: 122, z: -18, h: 3, a: 21, b: 14, near(u, v, r = 0) { return Math.abs(u - this.x) < this.a + r && Math.abs(v - this.z) < this.b + r; } };
 // Made ground for buildings and fields: level inside a by b, eased into the land around it.
 const plotOf = (x, z, h, a, b) => ({ x, z, h, a, b, near: foundryPlot.near });
-const hotelPlot = plotOf(168, -20, 3.2, 19, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), terraces = [foundryPlot, hotelPlot, farmPlot];
+const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), terraces = [foundryPlot, hotelPlot, farmPlot];
 function railReserve(u, v, wide = 9) {
   if (terraces.some((p) => p.near(u, v, 1.2))) return true;
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
@@ -114,14 +114,18 @@ function plainEdge(u, v, o) {
   const a = Math.abs(u - o.x) - o.w + 12, b = Math.abs(v - o.z) - o.d + 12;
   return Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - 12;
 }
-function plainGrade(u, v, h) {
-  // The building plot was levelled before the masons came.
-  const pad = Math.hypot(u + 4, v - 64);
-  if (pad < 21) h = mix(16.7, h, smooth(Math.max(0, (pad - 10.5) / 10.5)));
+// Levelled last of all, so no bank, valley or meadow runs through a floor.
+function terraced(u, v, h) {
   for (const p of terraces) {
     const edge = Math.max(Math.abs(u - p.x) - p.a, Math.abs(v - p.z) - p.b);
     if (edge < 10) h = mix(p.h, h, smooth(Math.max(0, edge / 10)));
   }
+  return h;
+}
+function plainGrade(u, v, h) {
+  // The building plot was levelled before the masons came.
+  const pad = Math.hypot(u + 4, v - 64);
+  if (pad < 21) h = mix(16.7, h, smooth(Math.max(0, (pad - 10.5) / 10.5)));
   for (const o of plains) {
     const e = plainEdge(u, v, o);
     if (e > 30) continue;
@@ -185,7 +189,7 @@ function height(x, z) {
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  const h=civic.level(x,z,valleyLevel(x,z,railGrade(x,z,plainGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z)))))));
+  const h=terraced(x,z,civic.level(x,z,valleyLevel(x,z,railGrade(x,z,plainGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z))))))));
   const base=typeof kingdoms==="undefined"?h:forts.grade(x,z,kingdoms.level(x,z,h));
   return gridY[slot]=soilCuts.size?base-min(.24,soilCuts.get(x+","+z)||0):base;
 }

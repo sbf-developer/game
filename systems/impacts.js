@@ -130,6 +130,7 @@ const impacts = (() => {
   // ---- The response to a hit ----
   const weight = { rifle: 1, sniper: 1.5, revolver: .75, arrow: .35, bolt: .45, caster: .9, carbine: .6, sword: .6, knife: .3, axe: .9, pick: 1, fist: .15, spade: .4, barb: .35 };
   function respond(h, w, dir) {
+    if (h.kind === "glass" && typeof panes !== "undefined" && panes.strike(h, w, dir)) return;
     const p = h.point, n = h.normal, k = weight[w.id] ?? .6, back = n.clone().lerp(dir.clone().reflect(n), .4).normalize(), sharp = ["sword", "knife", "axe"].includes(w.id), shot = !!w.speed, spin = sharp ? rnd(-.9, .9) + (w.angle || 0) : undefined, hole = w.heat ? "scorch" : null, size = w.hole ? w.hole * 7.5 : .12;
     if (h.kind === "water") return splash(p, .45 + k * .7);
     if (w.heat) { if (typeof blaze !== "undefined") blaze.heat(p); spark(p, back, 14, w.tint, 5); puff(p, n, 3, 0x6c6460, .3); foley.play("sizzle", { at: p, gain: .7 }); }

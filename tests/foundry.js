@@ -20,5 +20,7 @@
   put(11.4, -.6); st(2); 
   check(/throttle|engine|steam/i.test(F.hint()) || F.hint() === "", "throttle hint");
   put(3, 3.0 + .3); put(2.2, 2.9); check(/blade/i.test(F.hint()), "no whetstone " + F.hint()); st(120, 33); F.use(); check(F.keen, "blade not sharpened");
+  // A window stars, then falls, and stays down.
+  F.glass.updateWorldMatrix(true, false); const from = new Vec(X + 4, F.plot.h + 3, Z + 6), dir = new Vec(0, 0, 1), hit = () => { const r = new T.Raycaster(from, dir, 0, 8), q = r.intersectObject(F.glass)[0]; return q && Object.assign(q, { kind: "glass", normal: new Vec(0, 0, -1) }); }; const h1 = hit(); check(h1, "no glass in the window"); check(!panes.strike(h1, { speed: 400, id: "rifle" }, dir), "one bullet brings it all down"); check(panes.strike(hit(), { speed: 400, id: "rifle" }, dir), "second shot does nothing"); check(!hit(), "broken glass still in the frame");
   renderer.render = draw;
 }
