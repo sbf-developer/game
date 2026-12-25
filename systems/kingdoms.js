@@ -469,18 +469,21 @@ const kingdoms=(()=>{
     const s=states[o.kingdom],hired=o.role==="Mercenary";
     o.body.visible=!!(hired?s.mercenaries:s.roles[o.role]);
     if(!o.body.visible)return;
-    const close=hypot(x-o.x,z-o.z)<2.5;
-    const guard=["Archer","Knight","Warrior","Mercenary"].includes(o.role);
-    const pace=guard&&fronts(s).length?1.9:1;
+    const met=manners.met(o,2.5),guard=["Archer","Knight","Warrior","Mercenary"].includes(o.role);
     const reach=guard?.88:o.role==="Noble"?.72:1.38;
-    const target=o.ox+reach*sin(t*.58+o.phase);
-    const moving=!close&&!(o.wait>t)&&abs(target-o.x)>.04;
-    if(moving)o.x+=Math.sign(target-o.x)*min(pace*dt,abs(target-o.x));
-    faceTraveller(o,close?x-o.x:moving?target-o.x:0,close?z-o.z:moving?0:1,dt);
+    // Walk the beat end to end, stand a while, and turn. The old target swung back and
+    // forth faster than a stride and slower than a step, so they stuttered along it.
+    if(!o.beat){o.beat=o.phase<PI?1:-1;o.standUntil=t+hash(o.ox,o.oz)*3;}
+    const goal=o.ox+o.beat*reach;
+    if(abs(goal-o.x)<.07&&!(o.standUntil>t)){o.beat*=-1;o.standUntil=t+1.6+3*hash(o.ox+floor(t),o.oz);}
+    const moving=!met&&!(o.standUntil>t)&&manners.walk(o,o.ox+o.beat*reach,o.oz,dt,guard&&fronts(s).length?1.35:.95,clearBeat);
+    if(!moving){manners.halt(o);faceTraveller(o,met?x-o.x:0,met?z-o.z:1,dt*.5);}
     march??=characterMaterial(animatedMaterial("Wayfarer"));
     o.body.material=moving?march:restingCloth(o.region);
-    o.body.position.set(o.x,o.y+(moving?.032*abs(sin(t*6)):0),o.z);
+    o.body.position.set(o.x,o.y,o.z);
   }
+  // Beats lie on paved ground that was checked when the tile was built.
+  function clearBeat(o,u,v){return abs(u-o.ox)<1.6&&abs(v-o.oz)<.5;}
   function talk(o){
     const s=states[o.kingdom],r=s.roles;
     remember(o);

@@ -569,7 +569,7 @@ const figures = (() => {
   function crowd(b, dt, stage) {
     const u = b.userData, motion = b.material?.userData?.motion; if (u.pose === "ski" || motion === "Sky rider" || u.act) return plainly(b);
     b.getWorldPosition(away); b.getWorldQuaternion(spun); ey.setFromQuaternion(spun, "YXZ"); let c = strides.get(b); if (!c) strides.set(b, c = { p: away.clone(), pace: 0, time: hash(b.id, 5) * 20, clip: "idle", from: null, k: 1 }); const o = owners.get(b);
-    const host = b.parent !== scene && b.parent !== room, sp = dt > 0 ? (host ? 0 : hypot(away.x - c.p.x, away.z - c.p.z) / dt) : c.pace; c.p.copy(away); c.pace = mix(c.pace, sp > 9 ? 0 : sp, 1 - Math.exp(-dt * 8));
+    const P_ = b.position, sp = dt > 0 && c.host === b.parent ? hypot(P_.x - c.p.x, P_.z - c.p.z) / dt : c.host === b.parent ? c.pace : 0; c.p.copy(P_); c.host = b.parent; c.pace = mix(c.pace, sp > 9 ? 0 : sp, 1 - Math.exp(-dt * 8));
     const down = u.limp || u.defeated || o?.down, clip = down ? "dieBack" : u.pose === "sit" ? "sit" : c.pace > 2.5 ? "run" : c.pace > 1.8 ? "jog" : c.pace > .22 ? (u.feminine ? "stroll" : "walk") : o && (o.flee > t || o.afraid > t) ? "scared" : o?.plan === "Tending crops" ? "work" : o?.peer && o.chatEnd > t ? "talk" : "idle";
     if (clip !== c.clip) { c.from = c.clip; c.fromTime = c.time; c.clip = clip; c.k = 0; } c.k = min(1, c.k + dt * 4); const rate = clip === "walk" ? c.pace / 1.371 : clip === "stroll" ? c.pace / 1.6 : clip === "jog" ? c.pace / 2.947 : clip === "run" ? c.pace / 3.335 : 1; c.time += dt * rate; if (down) c.time = 9;
     const f = u.fit || [1, 1, 1], col = b.material?.color, q = u.hue ??= [0, 1, 2].map(i => .80 + .34 * hash(b.id, 31 + i)), dye = (v, i) => mix(1, (v ?? 1) * 1.55, .8) * q[i];
