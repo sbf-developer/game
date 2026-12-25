@@ -128,33 +128,7 @@ function hudFrame() {
   belt.hidden =
     !local || (glide && realm === "home") || (sailing && realm === "home");
   if (belt.hidden) return;
-  const state = [realm, powder.kind, powder.left, bladeAlt,gunAlt,tool, pickSlot, pickEquipped, ...owned].join();
-  if (belt.dataset.state === state) return;
-  belt.dataset.state = state;
-  belt.innerHTML =
-    tools
-      .map((label, i) =>
-        i===pickSlot && realm==="home"
-          ? '<button title="Pickaxe" data-slot="'+i+'" class="'+(pickEquipped?"chosen":"")+'">'+pickGlyph+'<kbd>'+(i+1)+'</kbd></button>'
-          : owned[i]
-          ? '<button title="' +
-            (i===4&&bladeAlt?"Knife":i===6&&gunAlt?gunTitle[gunName()]:label) +
-            '" data-slot="' +
-            i +
-            '" class="' +
-            (!pickEquipped && i === tool ? "chosen" : "") +
-            '">' +
-            (i ? icon(i + 4) : journalGlyph) +
-            "<kbd>" +
-            (i < 9 ? i + 1 : i === 9 ? "0" : "–") +
-            "</kbd></button>"
-          : "",
-      )
-      .join("") +
-    (realm === "home" ? '<button title="' + powder.kinds[powder.kind].name + ' · click to change" data-slot="bomb">' + (showcase.thumb(powder.kinds[powder.kind].model) ? '<img alt="" src="' + showcase.thumb(powder.kinds[powder.kind].model) + '" style="width:34px;height:26px;object-fit:contain">' : "") + "<kbd>" + powder.left + "</kbd></button>" : "") +
-    '<button title="Inventory" data-slot="pack">' +
-    packGlyph +
-    "<kbd>I</kbd></button>";
+  loadout.bar();
 }
 function cursorMode(on) {
   freeCursor = on;
@@ -165,13 +139,7 @@ function cursorMode(on) {
 belt.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.slot === "bomb") powder.choose();
-  else if (b.dataset.slot === "pack") packKey("KeyI");
-  else if (!carried) {
-    focusView(false);
-    selectShortcut(Number(b.dataset.slot));
-    if (!pickEquipped && !tool && realm === "home") {
-      toggleJournal();
-    }
-  }
+  if (b.dataset.slot === "pack") packKey("KeyI");
+  else if (b.dataset.slot === "journal") { if (realm === "home") toggleJournal(); }
+  else if (!carried) loadout.use(Number(b.dataset.slot));
 };

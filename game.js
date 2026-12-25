@@ -53,7 +53,7 @@ function resize() {
   renderer.shadowMap.enabled = qualityIndex > 0 && prefs.shadows;
   renderer.shadowMap.needsUpdate = true;
   scene.fog.density = [0.009, 0.0068, 0.0052][qualityIndex];
-  quality.textContent = "Q　 •　 " + levels[qualityIndex];
+  quality.textContent = "Graphics: " + levels[qualityIndex].toLowerCase();
 }
 onresize = resize;
 resize();
@@ -269,7 +269,7 @@ function pause() {
   keys = {};
   menu.hidden = false;
   hud.hidden = true;
-  start.textContent = "Resume journey　 →";
+  start.textContent = "Resume";
   if (document.pointerLockElement) document.exitPointerLock();
 }
 let mouseReady = 0;
@@ -474,7 +474,6 @@ onkeydown = (e) => {
 
   keys[k] = true;
   if (drone.watching) return drone.key(k);
-  if (/^Digit/.test(k)) pickEquipped = false;
   if (inside) {
     if (inside.keep && k === "KeyE" && speakAtCourt()) return;
     if (k === "KeyV") return cycleView();
@@ -607,11 +606,7 @@ onkeydown = (e) => {
     launch();
   }
   if (k === "KeyX") drop();
-  if (k === "Digit0" && owned[9]) tool = 9;
-  if (/^Digit[1-9]$/.test(k)) {
-    let n = +k.slice(-1) - 1;
-    selectShortcut(n);
-  }
+  if (loadout.key(k)) return;
   if (
     k === "Space" &&
     !glide &&
@@ -633,8 +628,7 @@ let travelX = 0,
 // Use the full body interval so the open space under an arch stays usable.
 // Weapons, reloading and food work the same on every deck and in every cabin.
 function gearKey(k) {
-  if (k === "Digit0" && owned[9]) { focusView(false); pickEquipped = false; tool = 9; return true; }
-  if (/^Digit[1-9]$/.test(k)) { focusView(false); selectShortcut(+k.slice(-1) - 1); return true; }
+  if (loadout.key(k)) return true;
   if (k === "KeyR" && tool >= 6) { refill(); return true; }
   if (k === "KeyZ") { eat(); return true; }
   return false;
@@ -914,7 +908,7 @@ function wildlife(c, dt) {
         }
         continue;
       }
-      if(!(o.hostile>t)&&!o.guild&&!o.cafe&&hypot(x-o.x,y-o.y,z-o.z)<2.1){
+      if(!(o.hostile>t)&&!o.guild&&!o.cafe&&manners.met(o)){
         o.body.material=restingCloth(o.loyalty??o.region);
         const a=Math.atan2(o.x-x,o.z-z)-o.body.rotation.y;
         o.body.rotation.y+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-dt*7));
@@ -949,10 +943,8 @@ function wildlife(c, dt) {
       o.prevZ = o.z;
       o.stepPhase = (o.stepPhase ?? o.phase) + min(0.5,moved*5.45);
       o.body.material = restingCloth(o.loyalty ?? o.region);
-      if (
-        o.wait > t ||
-        (!o.work && !glide && hypot(x - o.x, y - o.y, z - o.z) < 2.95)
-      ) {
+      if (o.wait > t || (!o.work && manners.met(o, 2.6))) {
+        manners.halt(o);
         faceTraveller(o, x - o.x, z - o.z, dt);
         o.body.position.set(o.x, o.y, o.z);
         continue;
@@ -968,7 +960,8 @@ function wildlife(c, dt) {
       let dx = o.goalX - o.x,
         dz = o.goalZ - o.z,
         d = hypot(dx, dz);
-      if (d > 0.15 && !(o.pauseUntil > t)) {
+      if (d <= 0.15 || o.pauseUntil > t) manners.halt(o);
+      else {
         const previous = o.bestDistance ?? Infinity;
         if (
           o.routeX !== o.goalX ||
@@ -985,17 +978,8 @@ function wildlife(c, dt) {
           o.bestDistance = Infinity;
           continue;
         }
-        // Slide around stalls and trunks, keeping the chosen side at corners.
-        const heading = Math.atan2(dx, dz),
-          side = o.phase < PI ? 1 : -1;
-        for (const offset of [0, 0.82, -0.82, 1.56, -1.56]) {
-          const a = heading + side * offset,
-            u = o.x + sin(a) * dt,
-            v = o.z + cos(a) * dt;
-          if(!groundTravel.clear(o,u,v,groundTravel.foot))continue;
-          faceTraveller(o, u - o.x, v - o.z, dt);
-          o.x = u;
-          o.z = v;
+        // Ease round stalls and trunks, keeping the chosen side at corners.
+        if (manners.walk(o, o.goalX, o.goalZ, dt)) {
           const id = o.loyalty ?? o.region;
           if (!o.walkPose) {
             o.walkPose = new T.Vector4();
@@ -1004,7 +988,6 @@ function wildlife(c, dt) {
           o.walkPose.set(o.stepPhase,1,0,0);
           o.walkCloth.color.set(regionColors[id]);
           o.body.material = o.walkCloth;
-          break;
         }
       }
       o.y = ground(o.x, o.z);
@@ -1037,6 +1020,7 @@ function frame(now) {
   redraw = false;
   dt = feel.time(dt);
   disasters.restore();
+  manners.begin();
   t += dt;
   if (active && realm === "home" && !inside) drone.begin();
   dialogue.frame();
@@ -1379,13 +1363,17 @@ function frame(now) {
   annex.frame(active ? dt : 0);
   blaze.frame(active ? dt : 0);
   drifts.frame(active ? dt : 0);
+  scars.frame(active ? dt : 0);
   ropes.frame(active ? dt : 0);
   powder.frame(active ? dt : 0);
   if (active) banner.frame();
+  banter.frame(active ? dt : 0);
+  firstSteps.frame(active ? dt : 0);
   jungle.frame(active ? dt : 0);
   arbor.frame();
   craft.frame();
   shipwright.frame(active ? dt : 0);
+  manners.apply(active ? dt : 0);
   figures.frame(active ? dt : 0);
   sealife.view(active ? dt : 0);
   grounding.frame();

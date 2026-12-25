@@ -1,0 +1,7 @@
+() => {
+  // Choices follow the hour, the sky and what has already been done.
+  const check = (c, m) => { if (!c) throw Error(m); }, home = { x: 0, z: 0, open: true, r: 2, name: "House" }, objects = [home, { x: 9, z: 4, r: 1.4, name: "Market" }, { x: -9, z: 6, r: 2, name: "Sun chapel" }, { x: 5, z: 9, crop: true, name: "Wheat" }]; const c = { objects, actors: [] }, who = (role, i) => ({ role, home, ox: i * 1.7, oz: i * .9, x: 1, z: 2, id: "t" + i });
+  const kept = [hours, day, weather.rain], tally = (role, h, rain = 0) => { hours = h; day = 2; weather.rain = rain; const q = {}; for (let i = 0; i < 60; i++) { const k = agenda.choose(who(role, i), c).need; q[k] = (q[k] || 0) + 1; } return q; };
+  try { check(tally("Farmer", 23).rest === 60, "abroad at midnight"); const noon = tally("Farmer", 10); check(noon.work > 20, "idle farmers " + JSON.stringify(noon)); check((tally("Farmer", 10, .9).work || 0) < noon.work / 3, "farming in a downpour"); check(tally("Monk", 9).faith > 45, "monks away from prayer"); const eve = tally("Bard", 18.5); check(eve.food > 20, "nobody hungry at supper " + JSON.stringify(eve));
+    hours = 12.5; const o = who("Traveller", 3); agenda.mind(o).food.met = 20; check(agenda.choose(o, c).need === "food", "hunger ignored"); agenda.met(o); check(agenda.choose(o, c).need !== "food", "eats twice running"); const a = performance.now(); for (let i = 0; i < 2000; i++) agenda.choose(o, c); check((performance.now() - a) / 2000 < .1, "slow choice"); } finally { [hours, day, weather.rain] = kept; }
+}

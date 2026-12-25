@@ -97,6 +97,14 @@ const foundryPlot = { x: 376, z: 89, h: 11.4, a: 21, b: 14, near(u, v, r = 0) { 
 // Made ground for buildings and fields: level inside a by b, eased into the land around it.
 const plotOf = (x, z, h, a, b) => ({ x, z, h, a, b, near: foundryPlot.near });
 const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), museumPlot = plotOf(166, 130, 8.4, 22, 14), millPlot = plotOf(-54, 40, 3.4, 8, 8), gardenPlot = plotOf(122, -18, 3, 21, 14), towerPlot = plotOf(279, 38, 9.1, 11, 10), terraces = [foundryPlot, hotelPlot, farmPlot, museumPlot, millPlot, gardenPlot, towerPlot];
+// The bathing beach below the hotel: a dry berm, a gentle foreshore and a long shallow.
+const beachPlot = { x: 163, z: -52, a: 17, b: 16, near: foundryPlot.near, profile: (v) => { const s = -36 - v; return s < 15 ? mix(1.7, 0.5, Math.max(-0.4, s / 15)) : s < 22 ? mix(0.5, -0.62, (s - 15) / 7) : mix(-0.62, -2.6, (s - 22) / 12); } };
+function beachGrade(u, v, h) {
+  const edge = Math.max(Math.abs(u - beachPlot.x) - beachPlot.a, Math.abs(v - beachPlot.z) - beachPlot.b);
+  if (edge >= 10) return h;
+  const sand = Math.max(-3.4, beachPlot.profile(v)) + 0.05 * Math.sin(u * 0.9 + 0.6 * Math.sin(v * 0.4));
+  return mix(sand, h, smooth(Math.max(0, edge / 10)));
+}
 // A warm hollow on the southern shore where the forest never loses its leaves.
 // A brook drops off a low bluff into a pool, and a creek carries it west to the sea.
 const junglePlot = { x: 120, z: 345, r: 82, pool: { x: 130, z: 337, a: 11, b: 8 } };
@@ -124,7 +132,7 @@ function jungleGrade(u, v, h) {
   return h;
 }
 function railReserve(u, v, wide = 9) {
-  if (terraces.some((p) => p.near(u, v, 1.2))) return true;
+  if (terraces.some((p) => p.near(u, v, 1.2)) || beachPlot.near(u, v, 1.2)) return true;
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
   const q = railPath.near(u, v, railSpot);
   if (!q || railPath.inBore(q.s)) return false;
@@ -143,6 +151,7 @@ function plainEdge(u, v, o) {
 }
 // Levelled last of all, so no bank, valley or meadow runs through a floor.
 function terraced(u, v, h) {
+  h = beachGrade(u, v, h);
   for (const p of terraces) {
     const edge = Math.max(Math.abs(u - p.x) - p.a, Math.abs(v - p.z) - p.b);
     if (edge < 10) h = mix(p.h, h, smooth(Math.max(0, edge / 10)));
@@ -249,7 +258,11 @@ function sampleHeight(x, z) {
   );
 }
 // Match the diagonal of each rendered terrain cell.
+let scarDrop = null; // set by scars.js while a blast bowl lies open
 function ground(x, z) {
+  const h = groundRaw(x, z); return scarDrop ? h + scarDrop(x, z) : h;
+}
+function groundRaw(x, z) {
   if (boreOpen) { const f = boreFloor(x, z); if (f !== null) return f; }
   let a = floor(x / 2) * 2,
     b = floor(z / 2) * 2,

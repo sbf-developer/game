@@ -149,13 +149,13 @@ function trade(i, buy) {
       if (tool === k) tool = 0;
     }
   }
+  if (realm === "home") { trade.done = (trade.done || 0) + 1; if (trade.done % 4 === 0) banner.favour(province(x, z), 1, "good trade"); }
   return (buy ? "Bought " : "Sold ") + (supply ? goods[i] : tools[k]);
 }
 function packKey(k) {
-  if(choosingPick&&!satchel.hidden)return choosePickKey(k);
   if (satchel.hidden) {
     if (k !== "KeyI" || !atlas.hidden) return false;
-    shop = merchant();
+    shop = merchant(); packTab = ""; if (shop && typeof selection === "string") selection = 10;
     keys = {};
     receipt = "";
     book.hidden = guide.hidden = true;
@@ -168,18 +168,19 @@ function packKey(k) {
     eat();
     receipt = "Health · " + Math.round(energy) + "%";
   } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) {
-    const order = [8, 10, 13, 9, 14, 11, 12, 7, 5, 6, 0, 1, 2, 3], at = max(0, order.indexOf(selection));
+    const order = [...satchel.querySelectorAll("[data-index]")].map(b => isNaN(+b.dataset.index) ? b.dataset.index : +b.dataset.index), at = max(0, order.indexOf(selection));
     selection = order[(at + (k === "ArrowUp" || k === "ArrowLeft" ? -1 : 1) + order.length) % order.length];
     receipt = "";
   } else if (k === "KeyB" || k === "KeyS")
     receipt = tradeBulk(k === "KeyB") || "Find a merchant";
-  else if (k === "Enter" && selection > 4 && owned[selection - 4]) {
-    tool = selection - 4;
-    pickEquipped=false;
-    if(pickSlot===tool)pickSlot=null;
+  else if (k === "Enter") {
+    const id = typeof selection === "string" ? selection : selection > 4 && loadout.idOf(selection - 4);
+    if (!id || !loadout.has(id)) return true;
+    loadout.carry(id);
     closePack();
     return true;
   } else if (k === "KeyX") {
+    if (typeof selection === "string") return true;
     if (selection < 4)
       bag[goods[selection]] = max(0, bag[goods[selection]] - 1);
     else if (owned[selection - 4]) {

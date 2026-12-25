@@ -196,14 +196,14 @@ function memorialGarden(add,u,y,v,k){
     }
   }
   function routine(o,dt){
-    const pause=o.wait>t||hypot(o.x-x,o.z-z)<2.1;
-    const dest=o.oz+(o.role==="Server"?1.73*sin(t*.71):0);
-    const move=!pause&&abs(dest-o.z)>.036;
-    if(move)o.z+=Math.sign(dest-o.z)*min(abs(dest-o.z),1.27*dt);
-    faceTraveller(o,pause?x-o.x:0,pause?z-o.z:move?dest-o.z:1,dt);
+    const pause=manners.met(o),serves=o.role==="Server";
+    if(serves&&!o.beat){o.beat=1;o.standUntil=t+2;}
+    if(serves&&abs(o.oz+o.beat*1.73-o.z)<.07&&!(o.standUntil>t)){o.beat*=-1;o.standUntil=t+2.5+3*hash(floor(t),o.ox);}
+    const move=serves&&!pause&&!(o.standUntil>t)&&manners.walk(o,o.ox,o.oz+o.beat*1.73,dt,1.1,(q,u,v)=>abs(u-q.ox)<.3&&abs(v-q.oz)<1.8);
+    if(!move){manners.halt(o);faceTraveller(o,pause?x-o.x:0,pause?z-o.z:1,dt*.5);}
     serverMat??=characterMaterial(animatedMaterial("Wayfarer"));
     o.body.material=move?serverMat:restingCloth(o.region);
-    o.body.position.set(o.x,o.y+(move?.034*abs(sin(t*6)):0),o.z);
+    o.body.position.set(o.x,o.y,o.z);
   }
   function talk(o){
     const replies={Barista:["The house roast is ready. Two crowns for a cup.","I can pour you a coffee, if you like."],

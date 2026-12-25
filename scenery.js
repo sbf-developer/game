@@ -13,6 +13,8 @@ grain.needsUpdate = true;
 const field = `uniform sampler2D grain;
 float n(vec2 q){return texture2D(grain,q/256.).r;}
 float fb(vec2 q){return n(q)*.52+n(q*2.08)*.26+n(q*4.25)*.14+n(q*8.15)*.08;}`;
+// What scars.js presses into the ground near the traveller, read by the land's shader.
+const groundMarks = { map: { value: null }, mid: { value: new T.Vector3() }, count: { value: 0 }, ice: { value: 0 }, damp: { value: 0 }, bowls: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, rings: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -99, 0)) } };
 const rainAmount = { value: 0 },
   dampGround = { value: 0 };
 sky.material.uniforms = { rain: rainAmount, grain: { value: grain }, t: time };
@@ -193,6 +195,7 @@ const landscape = new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSid
 const brushPoint = {value:new T.Vector4(0,0,0,-10)};
 landscape.onBeforeCompile = (s) => {
   s.uniforms.brushPoint = brushPoint;
+  Object.assign(s.uniforms, { scarMap: groundMarks.map, scarMid: groundMarks.mid, bowlCount: groundMarks.count, bowls: groundMarks.bowls, rings: groundMarks.rings, frozen: groundMarks.ice, dampSoil: groundMarks.damp });
   s.uniforms.wetness = dampGround; s.uniforms.pools = poolLevel; s.uniforms.falling = rainAmount; s.uniforms.poolSky = { value: scene.fog.color };
   s.uniforms.sunUnder = underSun;
   s.uniforms.portals = railPortals;
@@ -206,11 +209,11 @@ landscape.onBeforeCompile = (s) => {
   s.uniforms.season = seasonTint;
   s.vertexShader =
     windField +
-    "uniform vec4 brushPoint;uniform float windPower;uniform vec4 gust;uniform float clock;attribute float flex;attribute float built; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
+    "uniform vec4 brushPoint;uniform float windPower;uniform vec4 gust;uniform float clock;attribute float flex;attribute float built;attribute float hollow;varying float well; varying vec2 kind; varying vec3 slope;varying vec3 loc;\n" +
     s.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
- kind=vec2(flex,built); slope=abs(normal); loc=(modelMatrix*vec4(position,1.)).xyz;
+ well=hollow;kind=vec2(flex,built); slope=abs(normal); loc=(modelMatrix*vec4(position,1.)).xyz;
  if(flex>.001){
  vec3 delta=loc-gust.xyz;
  float push=gust.w*(1.-smoothstep(1.,8.,length(delta)));
@@ -229,6 +232,8 @@ landscape.onBeforeCompile = (s) => {
     field +
     `uniform float sunUnder;uniform vec4 portals[2];
     float seaWeb(vec2 p,float k){vec2 q=p*.62;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.7+k*.9+float(i)*2.1),cos(q.x*1.5-k*.8+float(i)))*.55;a+=1./(1.+abs(sin(q.x+q.y*.4)+cos(q.y-q.x*.3))*9.);}return a*.62;}
+    uniform sampler2D scarMap;uniform vec3 scarMid;uniform float bowlCount,frozen,dampSoil;uniform vec4 bowls[6],rings[6];varying float well;
+    float dentAt(vec2 p){return (texture2D(scarMap,p/25.6).r-.50196)*2.;}
     uniform float wetness,pools,falling;uniform vec3 poolSky;uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
     float n3(vec3 p){float k=floor(p.z),f=p.z-k;f=f*f*(3.-2.*f);return mix(n(p.xy+k*vec2(37.,17.)),n(p.xy+(k+1.)*vec2(37.,17.)),f);}
@@ -244,7 +249,9 @@ landscape.onBeforeCompile = (s) => {
       `#include <color_fragment>
  for(int i=0;i<2;i++){vec2 d=loc.xz-portals[i].xy;vec2 into=vec2(cos(portals[i].z),sin(portals[i].z));float along=dot(d,into),across=abs(d.x*into.y-d.y*into.x);if(along>-2.6&&along<9.&&across<5.15&&loc.y<portals[i].w+7.3-max(0.,across-3.6)*1.2&&loc.y>portals[i].w+.35)discard;}
  if(distance(loc.xz,trunk)<4. && distance(cameraPosition,loc)<2.7 && distance(loc.xz,trunk)>.38)discard;
+ if(bowlCount>.5&&kind.y<.5&&kind.x<.08)for(int i=0;i<6;i++){vec2 e_=loc.xz-bowls[i].xy;if(bowls[i].z>0.&&dot(e_,e_)<bowls[i].z*bowls[i].z)discard;}
  vec2 q=loc.xz+loc.y*vec2(.62,.95);
+ float scarNear=0.,press=0.,torn=0.;
  float pat=fb(q*2.),cragH=0.;
  if(kind.y>.5 && slope.y<.96){
  vec2 wall=vec2(slope.x>slope.z?loc.z:loc.x,loc.y);
@@ -353,6 +360,26 @@ landscape.onBeforeCompile = (s) => {
        diffuseColor.rgb=mix(diffuseColor.rgb,litter,wood_);
      }
    }
+ // Clean sand on the bathing beach, rippled when dry and dark where the swell reaches.
+   vec2 bay_=abs(loc.xz-vec2(163.,-53.))-vec2(16.5,15.);float shore_=max(bay_.x,bay_.y);
+   if(shore_<10.){
+     float k_=(1.-smoothstep(-1.,6.,shore_+5.*(n(loc.xz*.33)-.5)+2.*(n(loc.xz*1.9)-.5)))*smoothstep(-1.4,-.1,loc.y);
+     float grain_=n(loc.xz*46.),comb_=.5+.5*sin(loc.z*7.+2.6*n(loc.xz*.9)+loc.x*.8);
+     vec3 sand_=mix(vec3(.66,.53,.33),vec3(.88,.75,.52),.45*pat+.35*grain_+.2*comb_);
+     sand_*=mix(.60,1.,smoothstep(.08,.50,loc.y+.12*(n(loc.xz*.6)-.5)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,sand_,k_);
+   }
+ }
+ // Pressed and broken ground: turf gone, bare soil below, the hole darker than its rim.
+ if(kind.y<.5&&kind.x<.08&&scarMid.z>.5&&loc.y>0.){
+   vec2 out_=abs(loc.xz-scarMid.xy);scarNear=(1.-smoothstep(9.6,11.8,max(out_.x,out_.y)))*(1.-smoothstep(8.,12.,length(cameraPosition-loc)));
+   if(scarNear>.01){
+     vec2 m_=texture2D(scarMap,loc.xz/25.6).rg;press=(m_.r-.50196)*2.*scarNear;torn=m_.g*scarNear;
+     float sandy=smoothstep(1.35,1.7,diffuseColor.r/max(.01,diffuseColor.b))*smoothstep(.22,.40,diffuseColor.r);
+     vec3 soil_=mix(vec3(.175,.118,.066)*(.55+.9*n(loc.xz*21.)),diffuseColor.rgb*.86,sandy);
+     diffuseColor.rgb=mix(diffuseColor.rgb,soil_,smoothstep(.12,.62,torn));
+     diffuseColor.rgb*=1.-.52*max(0.,press)*max(0.,press)-.16*max(0.,press)+.24*max(0.,-press);
+   }
  }
  // Moving cloud shadow and wet sand along the tide line.
  float shade=smoothstep(.31,.63,n(loc.xz*.037+clock*.027)+.19*n(loc.xz*.082));
@@ -388,6 +415,7 @@ landscape.onBeforeCompile = (s) => {
  float det=dot(dx,a);
  vec3 shift=sign(det)*(dFdx(relief)*a+dFdy(relief)*b)/max(abs(det),.0000001);
  normal=normalize(normal+.052*shift/(1.+.094*length(shift))*(1.-smoothstep(12.,39.,length(vViewPosition))));
+ if(scarNear>.01){vec2 e_=vec2(.055,0.);vec2 g_=vec2(dentAt(loc.xz+e_)-dentAt(loc.xz-e_),dentAt(loc.xz+e_.yx)-dentAt(loc.xz-e_.yx))*scarNear;normal=normalize(normal+(viewMatrix*vec4(g_.x,0.,g_.y,0.)).xyz*.62);}
  if(kind.y<.5&&kind.x<.08){vec3 lift_=sign(det)*(dFdx(cragH)*a+dFdy(cragH)*b)/max(abs(det),.0000001);normal=normalize(normal-.9*lift_/(1.+.55*length(lift_)));}
  `,
     )
@@ -400,15 +428,23 @@ landscape.onBeforeCompile = (s) => {
  if(diffuseColor.g>diffuseColor.b*1.6)wet*=.27;
  float sheen=pow(max(0.,dot(normal,normalize(lightView+eye))),32.);
  outgoingLight=outgoingLight*(1.-.33*wet)+vec3(.29,.36,.44)*wet*(sheen+.41*pow(1.-abs(dot(normal,eye)),3.));
- if(pools>.02&&kind.y<.5&&kind.x<.08&&slope.y>.985&&loc.y>.5&&loc.y<26.){
+ if((pools>.02||dampSoil>.02)&&kind.y<.5&&kind.x<.08&&slope.y>.984&&loc.y>.5&&loc.y<26.){
    // Rain gathers in the hollows of level ground and gives back the sky, broken by rings while it falls.
-   float far_=length(cameraPosition-loc),dip=.62*n(loc.xz*.33+5.)+.27*n(loc.xz*1.05)+.11*n(loc.xz*4.1),edge=mix(.86,.60,pools);
-   float pool=smoothstep(edge,edge+.035,dip)*smoothstep(.987,.997,slope.y)*(1.-smoothstep(26.,60.,far_));
+   float far_=length(cameraPosition-loc),dip=.62*n(loc.xz*.33+5.)+.27*n(loc.xz*1.05)+.11*n(loc.xz*4.1)+well+.10*max(0.,press),edge=mix(.90,.58,pools);
+   // Ground that lately stood under water stays dark, and dries inwards from its edges.
+   float soak=smoothstep(.0,.10,dip-mix(.92,.52,dampSoil))*smoothstep(0.,.25,dampSoil)*(1.-smoothstep(26.,60.,far_));outgoingLight*=1.-.40*soak;
+   float pool=step(.02,pools)*smoothstep(edge,edge+.035,dip)*smoothstep(.985,.993,slope.y)*(1.-smoothstep(26.,60.,far_));
    if(pool>.01){vec3 v_=normalize(cameraPosition-loc);vec2 wob=vec2(0.);
      if(falling>.02&&far_<14.)for(int i=0;i<2;i++){vec2 g=loc.xz*(2.6+float(i)*1.3),id=floor(g);float s_=n(id*3.1+float(i)*9.),age=fract(clock*(1.1+s_)+s_*17.);vec2 r_=fract(g)-.5;float l_=length(r_);wob+=r_/max(l_,.02)*(1.-smoothstep(.0,.07,abs(l_-.45*age)))*(1.-age)*falling;}
-     vec3 nn=normalize(vec3(wob.x*.55+.03*(n(loc.xz*3.+clock*.9)-.5),1.,wob.y*.55));float fres=.06+.94*pow(1.-max(0.,dot(v_,nn)),4.);vec3 r=reflect(-v_,nn);
+     for(int i=0;i<6;i++){vec2 e_=loc.xz-rings[i].xy;float a_=clock-rings[i].z,l_=length(e_);if(a_<1.6&&l_<2.2)wob+=e_/max(l_,.03)*sin((l_-a_*1.15)*34.)*(1.-smoothstep(.0,.20,abs(l_-a_*1.15)))*(1.-a_/1.6)*rings[i].w;}
+     float gust_=.5+.5*n(loc.xz*.4+clock*.8);wob+=gust_*.10*vec2(n(loc.xz*6.+vec2(clock*2.2,0.))-.5,n(loc.xz*6.+vec2(9.,clock*2.))-.5);wob*=1.-frozen;
+     vec3 nn=normalize(vec3(wob.x*.55+.03*(n(loc.xz*3.+clock*.9*(1.-frozen))-.5),1.,wob.y*.55));float fres=.06+.94*pow(1.-max(0.,dot(v_,nn)),4.);vec3 r=reflect(-v_,nn);
      vec3 sky_=poolSky*mix(1.05,.72,max(0.,r.y))+vec3(1.,.86,.62)*pow(max(0.,dot(r,normalize(sunVector))),180.)*.9;
-     outgoingLight=mix(outgoingLight,mix(outgoingLight*.38,sky_,min(1.,fres*1.15)),pool);}
+     outgoingLight=mix(outgoingLight,mix(outgoingLight*.38,sky_, min(1.,fres*1.15)),pool);
+     if(frozen>.01){ // Thin ice: milky at the rim, a few long cracks, stars where a foot went through.
+       float vein=1.-smoothstep(.0,.030,abs(fb(loc.xz*.9+4.)-.5)),bub=smoothstep(.70,.9,n(loc.xz*13.)),rim_=1.-smoothstep(edge,edge+.10,dip),hit_=max(0.,press),star=hit_*(1.-smoothstep(.0,.10,abs(fract(atan(n(loc.xz*3.)-.5,n(loc.xz*3.+7.)-.5)*2.6+n(loc.xz*9.)*2.)-.5)));
+       vec3 ice_=poolSky*(.34+.22*rim_+.08*bub+.26*vein+.45*star)+vec3(1.,.9,.75)*pow(max(0.,dot(r,normalize(sunVector))),40.)*.25;
+       outgoingLight=mix(outgoingLight,mix(ice_,outgoingLight*.55,smoothstep(.55,.95,hit_)*.75),pool*frozen*(.50+.30*rim_));}}
  }
  float backlight=max(0.,dot(normalize(loc-cameraPosition),normalize(sunVector)));
  outgoingLight+=vec3(.25,.135,.054)*pow(backlight,5.)*smoothstep(.02,.4,sunVector.y)*(smoothstep(8.,95.,length(vViewPosition))+.65*kind.x);

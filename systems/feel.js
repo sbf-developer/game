@@ -4,23 +4,23 @@ const feel = (() => {
   const V = (...a) => new Vec(...a), wob = (s, k) => sin(t * s + k) * .6 + sin(t * s * 1.73 + k * 2.1) * .4;
   const kick = { p: 0, y: 0, r: 0, vp: 0, vy: 0, vr: 0 }; let trauma = 0, rumble = 0, stress = 0, freeze = 0, slack = 0, breath = 1, hold = 0, run_ = 0, tilt = 0, dip = 0;
   // ---- Stance ----
-  let crouched = false, low = 0, slide = null, dash = null, dashAt = -9, lastTap = {}, sprintAt = -9;
+  let crouched = false, prone = false, lie = 0, tapAt = -9, held = false, low = 0, slide = null, dash = null, dashAt = -9, lastTap = {}, sprintAt = -9;
   const afoot = () => active && realm === "home" && !inside && !swim && !glide && !falling && !climb && !mounted && !sailing && !balloonRide && !helm.active && !civic.sitting && !wyrm.riding && !wyrm.walking && !alps.ride && !alps.kit && !carried && !ascend && !passageDeck && !combat.fallen && !wristLine.active;
   function key(k) {
     if (!afoot()) return false; const speed = hypot(travelX, travelZ);
-    if (k === "KeyC") { if (speed > 6.4 && vy === 0 && !railway.aboard) { slide = { u: travelX / speed, v: travelZ / speed, s: min(12, speed + 3.2), at: t, next: 0 }; focusView(false); foley.play("cloth", { gain: .9, rate: .8 }); foley.step(foley.ground(), 1.4); shake(.10); } else crouched = !crouched; return true; }
-    if (k === "KeyA" || k === "KeyD" || k === "KeyS") { const fresh = t - (lastTap[k] ?? -9) < .27; lastTap[k] = t; if (fresh && t - dashAt > .75 && vy === 0 && !railway.aboard && energy > 5) { const s = k === "KeyD" ? 1 : k === "KeyA" ? -1 : 0, f = k === "KeyS" ? -1 : 0; dash = { u: s * cos(yaw) - f * sin(yaw), v: -f * cos(yaw) - s * sin(yaw), at: t, s, f }; dashAt = t; lastTap[k] = -9; crouched = false; foley.play("cloth", { gain: 1, rate: 1.1 }); foley.play("whoosh", { gain: .18, rate: .8 }); foley.step(foley.ground(), 1.2); } }
-    if (k === "Space" && (crouched || slide)) { const was = slide; crouched = false; slide = null; return !was; }
+    if (k === "KeyC") { if (speed > 6.4 && vy === 0 && !railway.aboard) { slide = { u: travelX / speed, v: travelZ / speed, s: min(12, speed + 3.2), at: t, next: 0 }; focusView(false); foley.play("cloth", { gain: .9, rate: .8 }); foley.step(foley.ground(), 1.4); shake(.10); } else if (prone) { prone = false; crouched = true; held = true; tapAt = -9; foley.play("cloth", { gain: .6 }); } else if (t - tapAt < .34 && vy === 0 && !railway.aboard) { prone = true; crouched = true; held = false; tapAt = -9; foley.play("cloth", { gain: .9, rate: .75 }); foley.step(foley.ground(), .9); } else { tapAt = t; if (prefs.holdCrouch) { crouched = true; held = true; } else crouched = !crouched; } return true; }
+    if (k === "KeyA" || k === "KeyD" || k === "KeyS") { const fresh = t - (lastTap[k] ?? -9) < .27; lastTap[k] = t; if (fresh && t - dashAt > .75 && vy === 0 && !railway.aboard && energy > 5) { const s = k === "KeyD" ? 1 : k === "KeyA" ? -1 : 0, f = k === "KeyS" ? -1 : 0; dash = { u: s * cos(yaw) - f * sin(yaw), v: -f * cos(yaw) - s * sin(yaw), at: t, s, f }; dashAt = t; lastTap[k] = -9; crouched = prone = false; foley.play("cloth", { gain: 1, rate: 1.1 }); foley.play("whoosh", { gain: .18, rate: .8 }); foley.step(foley.ground(), 1.2); } }
+    if (k === "Space" && (crouched || slide)) { const was = slide; crouched = prone = held = false; slide = null; return !was; }
     return false;
   }
   // Walking speed by stance; sliding and dodging set the motion themselves.
-  const pace_ = base => crouched ? min(base, keys.ShiftLeft ? 3.4 : 2.3) : aiming && base > 3.2 ? 3.2 : base;
+  const pace_ = base => prone ? min(base, keys.ShiftLeft ? 1.5 : .95) : crouched ? min(base, keys.ShiftLeft ? 3.4 : 2.3) : aiming && base > 3.2 ? 3.2 : base;
   function drive(dt) {
     if (slide) {
       const g = 1.1, fall = (ground(x - slide.u * .6, z - slide.v * .6) - ground(x + slide.u * .6, z + slide.v * .6)) / 1.2, wet = weather.wet || 0, ice = foley.ground() === "stepSnow" ? .55 : 1;
       slide.s += dt * (fall * 9.8 * g - (6.2 + slide.s * .32) * ice * (1 - .3 * wet)); const st = (+!!keys.KeyD - !!keys.KeyA) * dt * 1.1, a = Math.atan2(slide.u, slide.v) - st; slide.u = sin(a); slide.v = cos(a);
       if (t > slide.next) { slide.next = t + .07; const G = foley.ground(), tint = { stepSnow: 0xf4f8ff, stepSand: 0xdcc79a, stepStone: 0x9a948c, stepGravel: 0x8d867c }[G] || 0x6d5a3e; if (G !== "stepWood") impacts.puff(V(x - slide.u * .3, y + .06, z - slide.v * .3), V(-slide.u * .5, .8, -slide.v * .5), 2, tint, .24, .8); if (floor(t * 5) % 2) foley.step(G, .5); }
-      if (slide.s < 2.6 || t - slide.at > 2.6 || !afoot() || vy > 0) { crouched = !!keys.KeyC || slide.s < 2.6; slide = null; return false; } travelX = slide.u * slide.s; travelZ = slide.v * slide.s; return true;
+      if (slide.s < 2.6 || t - slide.at > 2.6 || !afoot() || vy > 0) { crouched = held = !!keys.KeyC; if (!prefs.holdCrouch) crouched = keys.KeyC || slide.s < 2.6; slide = null; return false; } travelX = slide.u * slide.s; travelZ = slide.v * slide.s; return true;
     }
     if (dash) { const u = (t - dash.at) / .24; if (u >= 1 || !afoot()) { dash = null; travelX *= .45; travelZ *= .45; return false; } const s = 12.5 * (1 - u * u * .75); travelX = dash.u * s; travelZ = dash.v * s; return true; }
     return false;
@@ -51,13 +51,13 @@ const feel = (() => {
   function camera(dt) {
     barrel(dt);
     const S = prefs.shake / 100, B = prefs.bob / 100, speed = hypot(forwardPace, sidePace), foot = afoot(), k9 = 1 - Math.exp(-dt * 9);
-    low = mix(low, slide ? 1.35 : crouched && foot ? 1 : 0, 1 - Math.exp(-dt * (slide ? 13 : 10))); if (!foot) { crouched = false; slide = dash = null; }
+    if (held && !keys.KeyC) { held = false; if (!prone) crouched = false; } if (prone && (!foot || vy > 0)) prone = false; lie = mix(lie, prone ? 1 : 0, 1 - Math.exp(-dt * 6.5)); if (lie < .002) lie = 0; low = mix(low, slide ? 1.35 : crouched && foot ? 1 : 0, 1 - Math.exp(-dt * (slide ? 13 : 10))); if (!foot) { crouched = prone = held = false; slide = dash = null; }
     // Spring: the shoulder throws the view up, muscle brings it back a little low, then level.
     for (let n = 0, h = min(dt, .05) / 3; n < 3; n++) for (const [a, w, c] of [["p", 15, .62], ["y", 13, .7], ["r", 17, .55]]) { const v = "v" + a; kick[v] += (-w * w * kick[a] - 2 * c * w * kick[v]) * h; kick[a] += kick[v] * h; }
     let near_ = 0; for (const c of railway.trains) { const q = c.cars[0].g.position, d = hypot(q.x - x, q.z - z, q.y - y); if (d < 26 && !railway.aboard) near_ = max(near_, (1 - d / 26) * min(1, abs(c.speed) / 12) * .34); } rumble = mix(rumble, near_, k9);
     const tr = min(1, trauma * trauma + rumble * rumble) * S; trauma = max(0, trauma - dt * 1.7); stress = max(0, stress - dt * .42);
     const first = !third || aiming, run = max(0, min(1, (speed - 5.4) / 3)), aim_ = aiming && tool >= 5, steady = aim_ && keys.ShiftLeft && breath > .02; breath = steady ? max(0, breath - dt * .22) : min(1, breath + dt * .16); hold = mix(hold, steady ? 1 : 0, 1 - Math.exp(-dt * 6));
-    const sway = aim_ ? (tool === 9 ? .0052 : .0030) * (1 - .45 * low) * (1 - .88 * hold) * (1 + 1.6 * stress + .9 * min(1, speed / 3) + (energy < 35 ? .8 : 0)) : 0; tilt = mix(tilt, foot && first ? -sidePace * .0052 : 0, 1 - Math.exp(-dt * 7)); run_ = mix(run_, foot && first ? run : 0, 1 - Math.exp(-dt * 6)); dip = mix(dip, slide ? 1 : 0, k9);
+    const sway = aim_ ? (tool === 9 ? .0052 : .0030) * (1 - .45 * low) * (1 - .5 * lie) * (1 - .88 * hold) * (1 + 1.6 * stress + .9 * min(1, speed / 3) + (energy < 35 ? .8 : 0)) : 0; tilt = mix(tilt, foot && first ? -sidePace * .0052 : 0, 1 - Math.exp(-dt * 7)); run_ = mix(run_, foot && first ? run : 0, 1 - Math.exp(-dt * 6)); dip = mix(dip, slide ? 1 : 0, k9);
     cam.rotation.x += kick.p * .1 + tr * .050 * wob(31, 1) + sway * wob(1.15, 4) + run_ * B * .0075 * sin(strideClock * 2 + .6);
     cam.rotation.y += kick.y * .1 + tr * .045 * wob(27, 2) + sway * wob(.83, 7) + run_ * B * .0085 * sin(strideClock);
     cam.rotation.z += kick.r * .06 + tr * .050 * wob(23, 3) + tilt + run_ * B * .0095 * sin(strideClock) + dip * .055 + (dash ? -dash.s * .075 * sin(PI * min(1, (t - dash.at) / .24)) : 0);
@@ -69,8 +69,10 @@ const feel = (() => {
   const veil = document.createElement("div"); veil.id = "stressVeil"; document.body.append(veil);
   // The traveller's own body, seen from outside.
   function pose(r) {
+    if (lie > .01) { // Flat on the belly, propped on the elbows; one knee drawn up at a time to crawl.
+      const k = smooth(min(1, lie)), c = hypot(travelX, travelZ) > .15 ? sin(strideClock * 1.0) : 0; r.hips.y -= .82 * k; r.hips.z -= .35 * k; r.turn("hips", 1.50 * k, 0, 0); r.turn("spine", -.16 * k, 0, .05 * c * k); r.turn("chest", -.34 * k, 0, .06 * c * k); r.turn("neck", -.42 * k, 0, 0); r.turn("head", -.40 * k, 0, 0); for (const [s, g] of [["L", 1], ["R", -1]]) { const u = max(0, c * g); r.turn("thigh" + s, (-.05 - .35 * u) * k, 0, g * (.16 + .55 * u) * k); r.turn("shin" + s, (.10 + 1.0 * u) * k, 0, 0); r.turn("foot" + s, .75 * k, 0, 0); } return; }
     if (low > .01) { const k = min(1, low), s = max(0, low - 1) / .35; r.hips.y -= .40 * k + .22 * s; r.turn("spine", .34 * k - .75 * s, 0, 0); r.turn("chest", .16 * k, 0, 0); r.turn("neck", -.32 * k + .3 * s, 0, 0); r.turn("thighL", -1.15 * k - .25 * s, 0, .10 * k); r.turn("shinL", 1.75 * k - 1.35 * s, 0, 0); r.turn("footL", -.35 * k, 0, 0); r.turn("thighR", -.62 * k - .75 * s, 0, -.12 * k); r.turn("shinR", 1.55 * k + .35 * s, 0, 0); r.turn("footR", -.25 * k, 0, 0); if (s) { r.turn("armR", .5 * s, 0, -.6 * s); r.turn("armL", -.5 * s, 0, .4 * s); } }
     if (dash) { const u = sin(PI * min(1, (t - dash.at) / .24)); r.hips.y -= .20 * u; r.turn("hips", dash.f * -.30 * u, 0, dash.s * .34 * u); r.turn("thighL", -.5 * u, 0, .25 * u * (dash.s < 0 ? 1.6 : .6)); r.turn("thighR", -.5 * u, 0, -.25 * u * (dash.s > 0 ? 1.6 : .6)); r.turn("shinL", .8 * u, 0, 0); r.turn("shinR", .8 * u, 0, 0); }
   }
-  return { get bloom() { return bloom_(); }, struck, key, pace: pace_, drive, shake, recoil, whip, hit, parry, time, camera, pose, get low() { return low; }, get drop() { return .58 * min(1, low) + .75 * max(0, low - 1); }, get dodging() { return !!dash || t - dashAt < .28; }, get sliding() { return !!slide; }, get crouched() { return crouched; }, get stress() { return stress; }, reset() { crouched = false; slide = dash = null; trauma = stress = freeze = 0; } };
+  return { get bloom() { return bloom_(); }, struck, key, pace: pace_, drive, shake, recoil, whip, hit, parry, time, camera, pose, get low() { return low; }, get drop() { return .58 * min(1, low) + .75 * max(0, low - 1) + .68 * lie; }, get prone() { return prone; }, get lie() { return lie; }, get dodging() { return !!dash || t - dashAt < .28; }, get sliding() { return !!slide; }, get crouched() { return crouched; }, get stress() { return stress; }, reset() { crouched = prone = held = false; lie = 0; slide = dash = null; trauma = stress = freeze = 0; } };
 })();
