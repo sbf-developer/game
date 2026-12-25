@@ -18,7 +18,7 @@
   soundLevel=0;
   dialogue.stop();
   talk(npc);
-  check(!caption.hidden && caption.textContent.includes("battlements"),"muted subtitles");
+  check(!caption.hidden && caption.children[1].textContent.length > 12,"muted subtitles");
   check(!speakingFace.value.w,"silent mouth");
   t+=10;
   dialogue.frame();

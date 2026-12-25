@@ -983,6 +983,7 @@ function talk(o) {
     return dialogue.speak(o, relation.partner ? "I missed you, my love."
       : relation.pledge ? "Our house stands with you."
       : "Good to see you again, friend.");
+  const told = banter.tell(o); if (told) return dialogue.speak(o,told);
   if (greetings[o.role]) return dialogue.speak(o,greetings[o.role]);
   const lines = [
     "Bring a flower and I’ll trade for timber.",

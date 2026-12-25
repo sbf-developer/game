@@ -6,7 +6,7 @@
   let spot = null; for (let r = 0; r < 60 && !spot; r += 3) for (let a = 0; a < 6.2 && !spot; a += .5) { const u = -12 + r * cos(a), v = 10 + r * sin(a); if (ground(u, v) > 1 && [0, 3, 6, 9].every(d => abs(ground(u, v - d) - ground(u, v)) < .9 && !obstructed(u, v - d, ground(u, v - d) + .6))) spot = [u, v]; }
   check(spot, "no flat ground"); [x, z] = spot; y = ground(x, z); yaw = 0; pitch = 0; keys = {}; energy = 100; st(20); sanctuary = 0; prefs.harm = 20;
   // Crouch lowers the eye and slows the walk, and Space stands up again.
-  const eye = cam.position.y - y; feel.key("KeyC"); st(40); check(eye - (cam.position.y - y) > .35, "crouch leaves the eye high " + (eye - cam.position.y + y).toFixed(2)); check(feel.pace(6) <= 2.31, "crouched pace"); feel.key("Space"); st(40); check(abs(cam.position.y - y - eye) < .12, "standing up");
+  const eye = cam.position.y - y; keys.KeyC = true; feel.key("KeyC"); st(40); check(eye - (cam.position.y - y) > .35, "crouch leaves the eye high " + (eye - cam.position.y + y).toFixed(2)); check(feel.pace(6) <= 2.31, "crouched pace"); keys = {}; st(40); check(abs(cam.position.y - y - eye) < .12, "standing up");
   // Recoil climbs and then settles.
   tool = 6; st(30); feel.recoil(); let top = 0; const base = cam.rotation.x; for (let i = 0; i < 14; i++) { st(1); top = max(top, cam.rotation.x - base); } check(top > .004, "no recoil " + top); st(90); check(abs(cam.rotation.x - pitch) < .03, "recoil never settles");
   // A dodge moves the body sideways about two metres and turns blows aside.

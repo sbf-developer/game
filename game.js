@@ -1373,6 +1373,8 @@ function frame(now) {
   ropes.frame(active ? dt : 0);
   powder.frame(active ? dt : 0);
   if (active) banner.frame();
+  banter.frame(active ? dt : 0);
+  firstSteps.frame(active ? dt : 0);
   jungle.frame(active ? dt : 0);
   arbor.frame();
   craft.frame();

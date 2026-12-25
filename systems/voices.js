@@ -9,7 +9,7 @@ const dialogue = (() => {
   const synth = window.speechSynthesis;
   const supported = !!(synth && window.SpeechSynthesisUtterance);
   const position = new T.Vector3();
-  let voices = [], current, nextChat = 18, followUp, captionUntil = 0;
+  let voices = [], current, captionUntil = 0, owner = null;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("evermere.voices")) || {}; } catch {}
   level.value = saved.level ?? 2;
@@ -71,7 +71,7 @@ const dialogue = (() => {
   }
   function stop(clear = true) {
     const prior = current;
-    current = followUp = null;
+    current = null;
     if (prior) {
       clearTimeout(prior.timer);
       synth.cancel();
@@ -86,21 +86,22 @@ const dialogue = (() => {
       hypot(position.x-x,position.y-y,position.z-z);
   }
   function speak(actor,line,options={}) {
-    const {ambient=false,preview=false,note=""} = options;
+    const {ambient=false,preview=false,note="",near=false,muffled=false} = options;
     if (!preview && (!active || document.hidden)) return;
     stop();
     const d = distance(actor);
     if (!preview) {
       if (!ambient) {
-        nextChat = t+18;
         if (actor.id) actor.wait = max(actor.wait || 0,t+5);
       }
-      caption.children[0].textContent = actor.label || personalName(actor) +
+      owner = {};
+      caption.children[0].textContent = actor.plain ? actor.label : actor.label || personalName(actor) +
         (actor.role ? " · "+actor.role : "");
+      caption.classList.toggle("overheard", ambient && !near);
       caption.children[1].textContent = line;
       caption.children[2].textContent = note;
       caption.hidden = false;
-      captionUntil = t + max(4,line.length/12);
+      captionUntil = t + max(ambient ? 1.9 : 4,line.length/(ambient ? 15 : 12));
     }
     if (!supported || !soundLevel || !+level.value || document.hidden) {
       if (preview) status.textContent = supported ? "Turn on both sound and voices to preview." : "Speech unavailable.";
@@ -113,8 +114,8 @@ const dialogue = (() => {
     u.rate = rate;
     u.pitch = pitch;
     u.volume = (prefs.master * prefs.voices) / 1e4 * (soundLevel === 1 ? 0.42 : 1) * (+level.value === 1 ? 0.38 : 1) *
-      (ambient ? 0.48 : 1) * max(0.12,1-max(0,d-1.6)/8);
-    const state = current = {actor,preview,ambient,room:inside,u,playing:false};
+      (near ? 0.85 : ambient ? 0.6 : 1) * (muffled ? 0.4 : 1) * max(0.08,1-max(0,d-1.6)/11);
+    const state = current = {actor,preview,ambient,room:inside,u,playing:false,since:t};
     const finish = error => {
       if (current !== state) return;
       clearTimeout(state.timer);
@@ -122,10 +123,9 @@ const dialogue = (() => {
       speakingFace.value.w = 0;
       if (error) {
         status.textContent = "Speech unavailable ("+error+"). Subtitles remain on.";
-        followUp = null;
       } else if (preview) {
         status.textContent = "Preview · "+(voice?.name || "Browser default");
-      } else if (followUp) followUp.at = t+0.38;
+      }
     };
     u.onstart = () => {
       if (current !== state) return;
@@ -148,28 +148,14 @@ const dialogue = (() => {
     if (current) {
       const {actor,room,ambient,playing} = current;
       if (room!==inside || actor.gone || actor.down || !actor.body?.visible ||
-          distance(actor) > (ambient ? 6 : 8)) return stop();
+          distance(actor) > (ambient ? 14 : 8)) return stop();
+      // Some machines list voices and never speak. The subtitles then keep the time.
+      if (!playing && t > captionUntil) caption.hidden = true;
       if (playing) speakingFace.value.set(position.x,position.y,position.z,
         0.55+0.28*sin(t*31)+0.17*sin(t*19));
     } else if (t>captionUntil) caption.hidden = true;
-    if (followUp && t>=followUp.at) {
-      const {actor,line,peer} = followUp;
-      followUp = null;
-      if (actor.peer===peer && !inside && !actor.down && !actor.gone && distance(actor)<5)
-        speak(actor,line,{ambient:true});
-    }
   }
-  function chat(a,b) {
-    if (!supported || !chatter.checked || !+level.value || !soundLevel ||
-        !active || inside || current || t<nextChat || distance(a)>4.8 || distance(b)>5) return;
-    nextChat = t+36;
-    const pair = hours>=19 || hours<6 ? ["Still awake?", "Just watching the stars."] :
-      [["Any news from the harbour?","A ship came in at dawn."],
-       ["Heading home soon?","After the market closes."],
-       ["How’s the road?","Clear beyond the bridge."]][floor(hash(day,floor(t))*3)];
-    speak(a,pair[0],{ambient:true});
-    if (current) followUp = {at:Infinity,actor:b,peer:a,line:pair[1]};
-  }
+  const chat = (a, b) => banter.pair(a, b);
   function cycle() {
     stop(false);
     level.value = (+level.value+2)%3;
@@ -197,5 +183,5 @@ const dialogue = (() => {
   synth?.addEventListener?.("voiceschanged",refresh);
   refresh();
   updateLevel();
-  return {speak,frame,chat,cycle,stop,profile,panel};
+  return {speak,frame,chat,cycle,stop,profile,panel, get busy() { return !!current && (current.playing || t < current.since + 3) || !caption.hidden && t < captionUntil; }, get owner() { return owner; }, hush(o) { if (o && o === owner) stop(); } };
 })();
