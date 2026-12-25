@@ -91,11 +91,12 @@ function noise(x, z, s) {
 const gridX = new Float64Array(65536).fill(NaN),
   gridZ = new Float64Array(65536),
   gridY = new Float64Array(65536);
-// The foundry stands on a made terrace between the railway and the sea.
-const foundryPlot = { x: 122, z: -18, h: 3, a: 21, b: 14, near(u, v, r = 0) { return Math.abs(u - this.x) < this.a + r && Math.abs(v - this.z) < this.b + r; } };
+// The foundry stands on a made terrace inside the eastern loop of the railway, downwind of
+// every town, so its smoke blows out over the lake.
+const foundryPlot = { x: 376, z: 89, h: 11.4, a: 21, b: 14, near(u, v, r = 0) { return Math.abs(u - this.x) < this.a + r && Math.abs(v - this.z) < this.b + r; } };
 // Made ground for buildings and fields: level inside a by b, eased into the land around it.
 const plotOf = (x, z, h, a, b) => ({ x, z, h, a, b, near: foundryPlot.near });
-const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), museumPlot = plotOf(166, 130, 8.4, 22, 14), millPlot = plotOf(-54, 40, 3.4, 8, 8), terraces = [foundryPlot, hotelPlot, farmPlot, museumPlot, millPlot];
+const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), museumPlot = plotOf(166, 130, 8.4, 22, 14), millPlot = plotOf(-54, 40, 3.4, 8, 8), gardenPlot = plotOf(122, -18, 3, 21, 14), towerPlot = plotOf(279, 38, 9.1, 11, 10), terraces = [foundryPlot, hotelPlot, farmPlot, museumPlot, millPlot, gardenPlot, towerPlot];
 // The bathing beach below the hotel: a dry berm, a gentle foreshore and a long shallow.
 const beachPlot = { x: 163, z: -52, a: 17, b: 16, near: foundryPlot.near, profile: (v) => { const s = -36 - v; return s < 15 ? mix(1.7, 0.5, Math.max(-0.4, s / 15)) : s < 22 ? mix(0.5, -0.62, (s - 15) / 7) : mix(-0.62, -2.6, (s - 22) / 12); } };
 function beachGrade(u, v, h) {

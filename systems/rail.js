@@ -18,7 +18,7 @@ const railway = (() => {
     const m=new T.Mesh(new T.PlaneGeometry(5.5,.8),new T.MeshBasicMaterial({map}));
     m.position.set(u,h,v);m.rotation.y=side<0?PI:0;g.add(m);
   }
-  const roofs=[],panes=new Map(),hands=[];
+  const roofs=[],coachGlass=[],hands=[];
   const glazing=new T.MeshStandardMaterial({color:0x9fd2de,metalness:.18,roughness:.13,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
   function vault(u,v){
     const i=stations.findIndex(a=>abs(a.x-u)<24&&abs(a.z-v)<10);
@@ -36,15 +36,7 @@ const railway = (() => {
     for(const roof of roofs)roof.updateWorldMatrix(true,false);
     const hit=new T.Raycaster(ray.origin,ray.direction,0,range).intersectObjects(roofs,false)[0];
     if(!hit)return false;
-    const m=hit.object,k=floor(hit.faceIndex/2),p=m.geometry.attributes.position;
-    const key=m.id+":"+k,n=(panes.get(key)||0)+(shot?2:1);
-    panes.set(key,n);
-    if(n>=2){
-      m.userData.broken.add(k);
-      p.array.fill(0,k*18,k*18+18);p.needsUpdate=true;
-      strokeEffects.burst(...hit.point.toArray(),0xaeeeff,24,true);
-      foley.play("glass", { at: hit.point, gain: .7 });
-    }else foley.play("arrowHit", { at: hit.point, gain: .3 });
+    if(!panes.strike(hit,{id:shot?"pick":"fist"},ray.direction))foley.play("arrowHit",{at:hit.point,gain:.3});
     return true;
   }
   // Glass stops a body from beneath as well as from above. Enough speed goes through it.
@@ -56,8 +48,7 @@ const railway = (() => {
   }
   function shatter(u,v){
     const i=stations.findIndex(a=>abs(a.x-u)<24&&abs(a.z-v)<10);if(i<0)return;const roof=roofs[i],j=min(19,floor(Math.acos((v-stations[i].z)/10)*20/PI)),k=j*8+floor((u-stations[i].x+24)/6);
-    if(roof.userData.broken.has(k))return;roof.userData.broken.add(k);const p=roof.geometry.attributes.position;p.array.fill(0,k*18,k*18+18);p.needsUpdate=true;
-    const at=new Vec(u,stations[i].y+7.2+5.6*sin(PI*(j+.5)/20),v);impacts.chip(at,new Vec(0,-1,0),60,0xcfeef4,{size:.05,long:2.4,speed:3,spread:3,life:9,bounce:.3});foley.play("glass",{at,gain:1});foley.play("glass",{at,gain:.7,rate:.7});touch.noise(at,.5);
+    if(roof.userData.broken.has(k))return;const at=new Vec(u,stations[i].y+7.2+5.6*sin(PI*(j+.5)/20),v);panes.fall(panes.sheets.get(roof).list.get(k),at,new Vec(0,-1,0),1.6);
   }
   function station(i) {
     const g=new T.Group();g.position.set(stations[i].x,stations[i].y,stations[i].z);
@@ -216,7 +207,7 @@ const railway = (() => {
       const axle = (u, r, n, host = g, y_ = 0) => { for (const s of sides) { const m = wheelMesh(r, n); m.position.set(u, .27 + r + y_, s * .80); if (s > 0) m.rotation.x = PI; m.rotation.order = "YXZ"; host.add(m); car.spin.push({ m, r, s }); } };
       if (p.type === "engine") { const K = engineKit(paint); put(K.body); for (const u of [-1.7, 0, 1.7]) axle(u - .35, .80, 14); for (const u of [2.75, 3.85]) axle(u, .42, 9); car.rods = sides.map(s => { const a = put(K.rod), b = put(K.main), d = put(K.piston); return { s, a, b, d }; }); }
       else if (p.type === "tender") { put(tenderKit(paint).body); for (const u of [-1.7, 0, 1.7]) axle(u, .50, 10); }
-      else { const K = coachKit(p.type, paint); put(K.body); const w = put(K.glass, glassSkin); w.renderOrder = 3; w.userData.window = true; car.bogies = sides.map(e => { const b = put(K.bogie); b.position.x = e * p.bogie; for (const u of [-.78, .78]) axle(u, .42, 8, b); return b; }); car.doors = sides.map(e => { const k = new craft.Kit(); k.box(.42, 1.06, 0, .82, 2.12, .055, PLANK, 0x8a5a34, { along: 1 }); k.box(.42, 1.52, 0, .58, .80, .07, GLASS, 0xe8d6a0); k.ball(.74, 1.0, .06, .035, METAL, 0xc79a45, { n: 10, m: 7 }); k.ball(.74, 1.0, -.06, .035, METAL, 0xc79a45, { n: 10, m: 7 }); const m = put(k.geometry()); m.position.set(e * 4.1, 1.41, -.42); m.rotation.y = -PI / 2; return { m, e, open: 0 }; }); car.gates = sides.flatMap(e => sides.map(s => { const k = new craft.Kit(); k.tube([[0, .9, 0], [.88, .9, 0]], .02, METAL, 0xc79a45); k.tube([[0, .12, 0], [.88, .12, 0]], .016, METAL, 0x2e3236); for (let q = 0; q < 7; q++) k.tube([[.06 + q * .127, .12, 0], [.06 + q * .127, .9, 0]], .010, METAL, 0x2e3236, { n: 6 }); const m = put(k.geometry()); m.position.set(e * 4.22, 1.40, s * 1.36); m.scale.x = e; return { m, e, s }; })); } });
+      else { const K = coachKit(p.type, paint); put(K.body); const w = put(K.glass, glassSkin); w.renderOrder = 3; w.userData.window = true; coachGlass.push(w); car.bogies = sides.map(e => { const b = put(K.bogie); b.position.x = e * p.bogie; for (const u of [-.78, .78]) axle(u, .42, 8, b); return b; }); car.doors = sides.map(e => { const k = new craft.Kit(); k.box(.42, 1.06, 0, .82, 2.12, .055, PLANK, 0x8a5a34, { along: 1 }); k.box(.42, 1.52, 0, .58, .80, .07, GLASS, 0xe8d6a0); k.ball(.74, 1.0, .06, .035, METAL, 0xc79a45, { n: 10, m: 7 }); k.ball(.74, 1.0, -.06, .035, METAL, 0xc79a45, { n: 10, m: 7 }); const m = put(k.geometry()); m.position.set(e * 4.1, 1.41, -.42); m.rotation.y = -PI / 2; return { m, e, open: 0 }; }); car.gates = sides.flatMap(e => sides.map(s => { const k = new craft.Kit(); k.tube([[0, .9, 0], [.88, .9, 0]], .02, METAL, 0xc79a45); k.tube([[0, .12, 0], [.88, .12, 0]], .016, METAL, 0x2e3236); for (let q = 0; q < 7; q++) k.tube([[.06 + q * .127, .12, 0], [.06 + q * .127, .9, 0]], .010, METAL, 0x2e3236, { n: 6 }); const m = put(k.geometry()); m.position.set(e * 4.22, 1.40, s * 1.36); m.scale.x = e; return { m, e, s }; })); } });
     const [E, D, B, S, Z_] = c.cars; c.driver = person(E.g, -3.55, .92, "Driver", { r: -PI / 2 }); c.stoker = person(E.g, -3.75, -.62, "Fireman", { r: -PI / 2 }); const sk = new craft.Kit(); sk.tube([[0, 0, 0], [0, 0, -1.05]], .017, TIMBER, 0x9a6a3c, { n: 8 }); sk.tube([[-.07, 0, .02], [.07, 0, .02]], .016, TIMBER, 0x9a6a3c, { n: 8 }); sk.grid((u, v) => [(u - .5) * .27, .05 * abs(u - .5) * 2 - .01, -1.02 - .32 * v], 6, 4, METAL, 0x8d9196); c.stoker.userData.pose = "stoke"; c.shovel = sk.mesh(); c.stoker.add(c.shovel); c.shovel.userData.costume = false; c.shovel.position.set(-.05, .95, -.30);
     c.bar = person(B.g, 1.7, 1.08, "Bartender", { r: 0 }); c.server = person(B.g, -2.2, 0, "Steward", { r: PI / 2, dress: true }); for (const [car, u, v, r, dress] of [[B, -3.78, .95, 1, 0], [B, -.62, -.95, -1, 1], [S, -3.72, -.95, 1, 1], [S, -2.68, -.95, -1, 0], [S, .53, .95, 1, 0], [S, 3.72, .95, -1, 1]]) person(car.g, u, v, "Traveller", { r: r > 0 ? -PI / 2 : PI / 2, dress: !!dress, sit: true });
     for (const [car, u] of [[B, -4.6], [S, 4.6], [S, -4.6]]) { const m = person(car.g, u - Math.sign(u) * 1.1, 0, "Traveller", { r: 0, dress: u > 0 }); c.guests.push({ m, car, u, walk: characterMaterial(animatedMaterial("Wayfarer")), changed: false }); } pose(c, 0);
@@ -357,5 +348,5 @@ const railway = (() => {
     place(); if (!r.grounded && base === -Infinity) { const w = surface(x, z); if (abs(r.v) > 1.5 || y < w + .5 || r.u > 22.6 || r.u < -24.9) leave(); } return true;
   }
   function hud() { if (ride) { const { c } = ride, speed = Math.round(abs(c.speed) * 3.6) + " km/h", where = c.wait ? names[c.stop] + " · leaves in " + Math.ceil(c.wait) + " s" : "Next stop " + names[c.next]; north.textContent = "Crown & Skeld Railway · " + speed; hint.textContent = where + " · " + (c.manual ? "W/S Drive, reverse · Space Brake · F Whistle · E Release" : ride.ladder ? "W Climb" : ride.h > 2.6 ? "Roof · G Glide" : inCab() ? "E Drive" : atBar() ? "T Tea · C Coffee · 2 crowns" : inCar() ? "Walk through the end doors" : abs(ride.v) < 1.6 && ride.car.doors ? "W Climb the ladder · Push a gate to step or jump off" : "Follow the gangway past the coal"); } else if (near()?.wait) hint.textContent = "Walk aboard by the end platforms · leaves in " + Math.ceil(near().wait) + " s"; else if (hypot(x + 12, z - 10) < 5 && t < 24) hint.textContent = "Crown Central · 58 m east · Gold squares on radar"; }
-  return { shove, get cab() { return inCab(); }, vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, perch, brace, feel, spot, climbOn, reachable, stops, stations, names, trains, lamp, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
+  return { roofs, panes: coachGlass, shove, get cab() { return inCab(); }, vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, perch, brace, feel, spot, climbOn, reachable, stops, stations, names, trains, lamp, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
 })();

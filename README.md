@@ -311,7 +311,7 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 
 ![Iron being poured at Emberfall Foundry](docs/foundry.jpg)
 
-- A working iron works at **122 E, 18 N**, between the railway and the sea, about 75 metres east of the first station. It shows as an orange square on the compass map.
+- A working iron works at **376 E, 89 S**, on its own terrace inside the eastern loop of the railway, downwind of the towns and the hotel. Take the train to the eastern station and follow the line. It shows as an orange square on the compass map.
 - A beam engine turns the flywheel. Belts carry the power along a line shaft to two trip hammers, a grindstone and a cannon-boring bench. Every forty seconds the furnace is tapped and a crane carries the ladle to the moulds.
 - Walk in at the front gate, the cart track or the boiler room. A stair leads to the iron gallery and the foreman's office.
 - **E** at the gauge post starts, slows or stops the engine. **E** at the grindstone sharpens your blade for seven minutes, so it cuts half as deep again. **E** at the ingot stack buys iron ore. **E** inside the gate pulls the whistle.
@@ -319,11 +319,32 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 
 ### Grand hotel and spa
 
-- At **163 E, 20 N**, beside the foundry. A great hall and stair, reception, a dining room and bar, a hot pool you can walk down into, and eight furnished bedrooms upstairs.
+- At **163 E, 20 N**, beside the Palm House park. A great hall and stair, reception, a dining room and bar, a hot pool you can walk down into, and eight furnished bedrooms upstairs.
 - Six guests keep their own hours: breakfast, the pool, a walk on the terrace, the bar, and back to their rooms at night.
 - **E** at the desk rents a room for 10 crowns. **E** by your bed sleeps until morning. Standing in the pool restores health.
 
 Guests live there for a few days. They breakfast, change behind the screen in the baths into swimwear, swim lengths, walk by the sea, dress for the evening in their rooms, drink at the bar and sleep in their own beds.
+
+### Palm House
+
+![The Palm House and its park](docs/palmhouse.jpg)
+
+- At **122 E, 18 N**, next to the hotel, in a park with hedges, flower beds, a basin and a walk above the bay. Iron and glass, with a propagating house at the east end.
+- Kentia and fan palms, tree ferns, bananas, orchids, citrus in tubs, vines on the ribs and seedlings on benches. A gardener waters them. The panes mist over with damp.
+- **E** opens the misting valve, waters the seedlings or picks an orange.
+
+### Corvane Tower
+
+![Corvane Tower across the line from Skeld](docs/tower.jpg)
+
+- At **279 E, 38 S**, across the railway from Skeld. Stone and steel in three setbacks under a lantern of coloured glass.
+- Walk into the lobby and step into the bronze lift. **E** sends it up to the counting floor or the terrace. Look down and press **E** to go back to the lobby. **E** outside the gate calls it.
+- Brass glasses on the terrace tell you what you are looking at.
+
+### Glass
+
+- Windows in stations, coaches, houses, cafes, the hotel, museum, mill, foundry, tower, Palm House and ships all behave alike. A fist cracks a pane, a bullet drills a hole with cracks round it, and a second shot, a heavy blow or a blast brings it down.
+- The pieces fall, lie on the floor and crunch. Wind gets in. The glazier has been by the next day.
 
 ### The farm
 

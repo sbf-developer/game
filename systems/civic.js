@@ -3,7 +3,7 @@
 const civic=(()=>{
   const sites=[[48,-16,10,0],[240,-16,10,1],[-208,16,6,3,true],[80,-48,8,0,true],[272,-48,11,1,true]];
   const gold=0xdba958,fern=0x143f39,stone=0xe6d4ad,oak=0x694331,ruby=0x922f30,ink=0x242c33;
-  const glass=new T.MeshPhongMaterial({color:0xb1ddf3,opacity:.18,transparent:true,side:T.DoubleSide,depthWrite:false});
+  const glass=new T.MeshStandardMaterial({color:0xcfe3e2,opacity:.10,roughness:.05,transparent:true,side:T.DoubleSide,depthWrite:false});
   const deaths=[],reports=[],known=new Set(),relations=new Map();
   let sitting=null,reading=false,copy=false,serverMat;
   const paper=document.createElement("article");

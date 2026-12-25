@@ -1,4 +1,4 @@
-// Emberfall Foundry: a working iron works between the railway and the sea. A beam
+// Emberfall Foundry: a working iron works inside the eastern railway loop. A beam
 // engine turns the line shaft, the shaft works the hammers, the stone and the
 // boring bench, and every forty seconds the furnace is tapped and iron is poured.
 const foundry = (() => {
