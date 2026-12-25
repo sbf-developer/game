@@ -293,13 +293,13 @@ function walkBasket(dt) {
     driftZ = b.vz - (f * cos(yaw) + r * sin(yaw)) * 2.4;
     return;
   }
-  if (b.g.position.y < -0.85 && ground(x, z) < -1.2) {
+  // Up to the chest you stand in the basket; after that you float.
+  if (b.g.position.y < -1.25 && ground(x, z) < -1.2) {
     balloonRide = null;
     b.manual = false;
     swim = true;
     vy = waterSpeed = 0;
     y = -1.05;
-    say("The basket is going under");
     return;
   }
   seatPassenger(b);
