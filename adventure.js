@@ -217,7 +217,7 @@ function cameraView(local, dt = 0.016) {
         ? min(11, airspeed * 0.32)
         : mounted
           ? 5 * rideWeight
-          : keys.ShiftLeft
+          : keys.ShiftLeft && !feel.crouched
             ? 4 * pace
             : 0);
   if (abs(cam.fov - fov) > 0.02) {
@@ -329,7 +329,7 @@ function cameraView(local, dt = 0.016) {
   );
   if (climb) treeFade.value.set(climb.x, climb.z);
   else treeFade.value.set(1e8, 1e8);
-  const eyeHeight=civic.sitting?1.32:wyrm.walking?2.36:1.66;
+  const eyeHeight=civic.sitting?1.32:wyrm.walking?2.36:1.66-feel.drop;
   let below = y + eyeHeight < 0;
   const bob = third || swim || glide ? 0 : 0.027 * pace * sin(2 * strideClock) * prefs.bob / 100;
   cam.position.set(

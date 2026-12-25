@@ -91,6 +91,7 @@ function action() {
     const port = tool !== 10 && figures.loaded && arms.outlet("muzzle");
     if (port) armory.puff(port.p, port.ahead.multiplyScalar(2.4), tool === 7 || tool === 8 ? 3 : 8, tool === 7 ? 0xbdf6ff : tool === 8 ? 0xd9c4ff : 0xd8d4cc, tool === 9 ? .62 : .46);
   }
+  feel.recoil();
   resolveAction();
 }
 function advanceGesture(dt) {
@@ -390,7 +391,7 @@ function gearMotion() {
   }
   hero.children[0].rotation.y += 0.51 * slash - 0.3 * draw + 0.26 * load;
   // The shoulder absorbs most of the impulse, then the view settles.
-  const jolt = tool >= 6 && !loading ? (prefs.shake / 100) * Math.exp(-age * 9) * min(1, age * 30) * [0.034, 0.02, 0.012, 0.05, 0.014][tool - 6] * (gunAlt && tool === 6 ? 1.4 : 1) : 0;
+  const jolt = 0 && tool >= 6 && !loading ? (prefs.shake / 100) * Math.exp(-age * 9) * min(1, age * 30) * [0.034, 0.02, 0.012, 0.05, 0.014][tool - 6] * (gunAlt && tool === 6 ? 1.4 : 1) : 0;
   cam.rotation.x += jolt;
   cam.rotation.z += jolt && jolt * 0.35 * sin(charges[tool] * 2.3);
   cam.rotation.z += 0.012 * slash - 0.012 * load;

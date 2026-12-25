@@ -16,6 +16,7 @@
   steer(0.04);
   check(!glide && swim && y < -1, "plunge");
   swim = false;
+  chunk(-2, 2);
   const c = chunks.get("-2,2"),
     o = c.objects.find((a) => a.cave);
   x = o.x;

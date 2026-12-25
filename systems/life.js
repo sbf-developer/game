@@ -55,6 +55,25 @@ function wildObstacle(o,u,v,r,height=1.45,h=o.y){
   return false;
 }
 
+// Herds keep together and bolt together. Hunters pick one out, run it down or lose it.
+const hunters = ["Wolf", "Tiger", "Snow tiger"];
+function herd(o, dt) {
+  if (o.down || t < (o.mindAt || 0)) return; o.mindAt = t + .5 + .3 * Math.random();
+  const kin = [], game = []; for (const c of neighbourhood) for (const q of c.actors) if (q !== o && !q.down && !q.gone && q.body?.visible) { const d = hypot(q.x - o.x, q.z - o.z); if (q.name === o.name && d < 18) kin.push([q, d]); else if (d < 17 && hunters.includes(o.name) && (q.name === "Stag" || uplandGame.includes(q.name))) game.push([q, d]); }
+  if (!hunters.includes(o.name)) {
+    if (o.flee > t) { for (const [q, d] of kin) if (d < 13 && !(q.flee > t)) { q.flee = t + 1.6 + Math.random(); q.escape = o.escape + (Math.random() - .5) * .7; } return; }
+    const far = kin.filter(([, d]) => d > 7); if (kin.length && far.length === kin.length && o.mode === "walk") o.heading = Math.atan2(far[0][0].x - o.x, far[0][0].z - o.z); return;
+  }
+  if (o.hostile > t || o.prey || t < (o.sated || (o.sated = t + 12 + 50 * hash(o.phase * 91, 7)))) { if (o.prey && (o.prey.down || t > o.giveUp || hypot(o.prey.x - o.x, o.prey.z - o.z) > 26)) { o.sated = t + (o.fed ? 160 : 45) + 40 * Math.random(); o.prey = null; } return; }
+  game.sort((a, b) => a[1] - b[1]); if (game.length) { o.prey = game[0][0]; o.giveUp = t + 9 + 4 * Math.random(); o.fed = false; for (const [q] of kin) if (!q.prey && !(q.hostile > t)) { q.prey = o.prey; q.giveUp = o.giveUp; q.sated = 0; } foley.play("growl", { at: o, gain: .7 }); }
+}
+function hunt(o, dt) {
+  const q = o.prey; if (!q || o.hostile > t) return false; if (q.down) { const d = hypot(q.x - o.x, q.z - o.z); if (o.fed && d < 1.6 && t < o.mealUntil) { o.mode = "browse"; o.until = t + 1; o.heading = Math.atan2(q.x - o.x, q.z - o.z); return false; } return false; }
+  const d = hypot(q.x - o.x, q.z - o.z), a = Math.atan2(q.x - o.x, q.z - o.z); if (d < 11 && !(q.flee > t + .3)) { q.flee = t + 1.4; } if (q.flee > t && d < 9) q.escape = a + .5 * sin(t * .9 + q.phase);
+  o.mode = d > 9.5 ? "walk" : "run"; o.until = t + .6; if (!(o.avoidUntil - .7 > t)) o.heading = a; o.burst = d > 9.5 ? 1.3 : 6.6 - .22 * max(0, t - (o.giveUp - 9));
+  if (d < 1.25) { o.fed = true; o.mealUntil = t + 26; o.leap = t; q.lastBlow = { part: "body", dir: new Vec(sin(a), 0, cos(a)), push: 3, point: q.body.position.clone(), at: t, id: "bite" }; q.down = true; ragdoll.collapse(q); remains.set(q.id, { x: q.x, y: q.y, z: q.z, at: t }); if (q.body.userData.sea === undefined && q.pose) q.body.material = q.coat; if (prefs.blood) impacts.bleed?.(q.body.position.clone().setY(q.y + .7), new Vec(), .8); foley.play("flesh", { at: q, gain: .9 }); foley.play("growl", { at: o, gain: .9, rate: .9 }); o.mode = "browse"; o.until = t + 24; }
+  return true;
+}
 function animalFrame(o, c, dt) {
   const stag = o.name === "Stag" || uplandGame.includes(o.name),
     m = o.body;
@@ -81,10 +100,11 @@ function animalFrame(o, c, dt) {
     o.velocity = 0;
     return;
   }
-  const fleeing = o.flee > t;
+  herd(o, dt);
+  const hunting = hunt(o, dt), fleeing = o.flee > t;
   const chasing = !fleeing && threat(o, dt);
   const alarm = fleeing || chasing || hypot(o.x - x, o.z - z) < 2.6;
-  if (alarm && o.mode !== "run") {
+  if (alarm && !hunting && o.mode !== "run") {
     o.mode = "run";
     o.until = t + 1.6;
     o.heading = Math.atan2(o.x - x, o.z - z);
@@ -97,6 +117,9 @@ function animalFrame(o, c, dt) {
     o.heading += Math.random() * 3 - 1.5;
     if (hypot(o.x - o.ox, o.z - o.oz) > 6)
       o.heading = Math.atan2(o.ox - o.x, o.oz - o.z);
+    // Nothing stands head-up on a steep bank: at rest an animal turns along the hill.
+    const gx = ground(o.x + .5, o.z) - ground(o.x - .5, o.z), gz = ground(o.x, o.z + .5) - ground(o.x, o.z - .5);
+    if (o.mode !== "run" && hypot(gx, gz) > .32) { const along = Math.atan2(gz, -gx); o.heading = cos(along - o.heading) > 0 ? along : along + PI; }
   }
   const running = o.mode === "run",
     rest = o.mode === "rest";
@@ -109,7 +132,7 @@ function animalFrame(o, c, dt) {
     const resistance =
       1 / (1 + 0.66 * max(0, grade) + 0.44 * max(0, -grade - 0.31));
     const target =
-      (running ? 5.4 * (1 - 0.55 * (o.limp || 0)) : o.mode === "walk" ? 0.74 : 0) *
+      (hunting ? o.burst : running ? 5.4 * (1 - 0.55 * (o.limp || 0)) : o.mode === "walk" ? 0.74 : 0) *
       (1 - o.pose.z) *
       resistance;
     o.velocity = mix(o.velocity || 0, target, 1 - Math.exp(-dt * 5));

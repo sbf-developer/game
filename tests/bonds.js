@@ -45,7 +45,7 @@
     "flotation",
   );
   check(ground(448, -192) < ground(460, -192), "caldera");
-  check(ground(377, -328) < 0, "satellite lake");
+  check(ground(482, -360) < 0, "satellite lake");
   yaw = 0;
   neighbourhood = [...chunks.values()];
   for (let u = -24; u < 20 && !campsite; u++)

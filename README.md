@@ -160,6 +160,10 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | M / − / + | Toggle the explored map / zoom out / zoom in |
 | WASD / mouse | Move / look |
 | Left Shift / Space | Sprint / jump |
+| C | Crouch. While sprinting, slide |
+| Double-tap A, D or S | Dodge sideways or back. Blows miss while you are moving |
+| Right mouse with a blade | Guard. Raise it just before a blow lands to parry, then strike back harder |
+| Shift while aiming | Hold your breath to steady the sight |
 | V / scroll wheel | Switch perspective / adjust third-person distance |
 | W/S and mouse in water | Follow your gaze forward or backward. A/D swim sideways |
 | B | Board a nearby skiff at the surface / disembark |

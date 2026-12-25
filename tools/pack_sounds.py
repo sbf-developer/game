@@ -92,6 +92,7 @@ put("rifle", .62, [mix((0, outdoors(cut(M, hit=i, gap=2, len_=1.3, fade=.9, hp=3
 put("sniper", .66, [mix((0, outdoors(cut(M, hit=i + 1, gap=2, len_=2.1, fade=1.6, rate=.86, hp=28), tau=.24)), (0, .8 * cut(W, hit=i, gap=2, len_=.7, fade=.6, lp=240, hp=26))) for i in range(2)])
 put("revolver", .58, [mix((0, outdoors(cut(V, hit=i, gap=2, len_=1.1, fade=.85, hp=45), tau=.12)), (0, .35 * cut(B, hit=i, gap=2, len_=.3, fade=.24, lp=300, hp=40))) for i in range(2)])
 put("shot", .56, [outdoors(cut(FF + "Marlin 336/I_22P.wav", hit=i, gap=2, len_=1.2, fade=.9, hp=40)) for i in range(2)])
+put("crack", .42, [cut(M, hit=i, gap=2, len_=.075, fade=.055, hp=1400, lp=8500) for i in range(3)])
 C = O + "o9/cannon-fire/cannon_fire_0.ogg"
 put("cannon", .70, [cut(C, len_=2.8, fade=2.0, hp=24, lp=5200), cut(C, len_=2.8, fade=2.0, hp=24, lp=4200, rate=.9)])
 rng = np.random.default_rng(5)

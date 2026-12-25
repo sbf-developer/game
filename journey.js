@@ -407,6 +407,7 @@ function wound(o, damage) {
     if (followed === tie) followed = null;
   }
   o.down = true;
+  if (typeof squad !== "undefined") squad.lost(o);
   kingdoms.death(o);civic.death(o);
   if (figures.loaded) {
     if (figures.bodies.has(o.body)) { combat.fall(o); foley.play("scream", { at: o.body.position, gain: 0.5, rate: o.body.userData.feminine ? 1.25 : 0.85 }); }

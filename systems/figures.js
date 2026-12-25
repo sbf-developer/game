@@ -35,7 +35,7 @@ const figures = (() => {
         cloth: surface(f.cloth), skin: surface(f.skin), hairs: surface(f.hairm) };
       c.inverses = rest.map(v => new T.Matrix4().makeTranslation(-v.x, -v.y, -v.z));
       c.local = rest.map((v, i) => parents[i] < 0 ? v.clone() : v.clone().sub(rest[parents[i]]));
-      grips(c); c.clear = berth(c);
+      grips(c); c.clear = berth(c); slim(c);
       c.far = distant(read(f.far.pos), read(f.far.col), read(f.far.ix), c);
     }
     for (const [n, c] of Object.entries(meta.clips)) clips[n] = { ...c, q: read(c.q), root: read(c.root) };
@@ -54,6 +54,12 @@ const figures = (() => {
     g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("color", new T.BufferAttribute(C, 3));
     g.setAttribute("portraitUV", new T.BufferAttribute(new Float32Array(n * 3), 3)); g.computeVertexNormals();
     return soften({ geometry: g }).geometry;
+  }
+  // Breeches that a skirt covers are drawn in towards the bone, so a bent knee stays under the cloth.
+  function slim(c) {
+    const p = c.cloth.attributes.position.array, a = c.cloth.attributes.aux.array; let hem = 9; for (let i = 3, j = 1; i < a.length; i += 4, j += 3) if (a[i] > 4 && a[i - 3] < 7.5) hem = Math.min(hem, p[j]);
+    const hip = c.rest[ix.thighL].y; if (hem > hip - .12) return;
+    for (let i = 0, j = 0; i < a.length; i += 4, j += 3) { const y_ = p[j + 1]; if (a[i + 3] > 2 || a[i] > 7.5 || y_ > hip - .03 || y_ < hem || Math.abs(p[j]) > .3) continue; const s = p[j] * c.rest[ix.thighL].x > 0 ? "L" : "R", H = c.rest[ix["thigh" + s]], K = c.rest[ix["shin" + s]], F = c.rest[ix["foot" + s]], [A, B] = y_ > K.y ? [H, K] : [K, F], k = (A.y - y_) / (A.y - B.y), bx = A.x + (B.x - A.x) * k, bz = A.z + (B.z - A.z) * k; const q = 1 - .30 * Math.min(1, (hip - .03 - y_) / .08) * Math.min(1, (y_ - hem) / .10); p[j] = bx + (p[j] - bx) * q; p[j + 2] = bz + (p[j + 2] - bz) * q; }
   }
   // How far the arms must hang from the body so hands pass beside a skirt, not through it.
   function berth(c) {
@@ -124,7 +130,7 @@ const figures = (() => {
           .replace("#include <skinning_vertex>", `#include <skinning_vertex>
            ${skinned ? `if(aux.w>2.&&aux.x<7.5){mat4 L=getBoneMatrix(${count + 1}.);vec3 hl=L[3].xyz,hr=vec3(L[3].w,hl.yz),kl=L[0].xyz,kr=vec3(L[0].w,L[1].xy),al=vec3(L[1].zw,L[2].x),ar=L[2].yzw;
              vec3 mid=(hl+hr)*.5,o=vec3(transformed.x-mid.x,0.,transformed.z-mid.z);float l=length(o);if(l>.02){o/=l;vec3 was=transformed;float over=mod(aux.w+.5,2.)>1.?.026:0.;
-             transformed=drapeOver(transformed,o,hl,kl,.098+over);transformed=drapeOver(transformed,o,hr,kr,.098+over);transformed=drapeOver(transformed,o,kl,al,.082+over);transformed=drapeOver(transformed,o,kr,ar,.082+over);
+             transformed=drapeOver(transformed,o,hl,kl,.116+over);transformed=drapeOver(transformed,o,hr,kr,.116+over);transformed=drapeOver(transformed,o,kl,al,.098+over);transformed=drapeOver(transformed,o,kr,ar,.098+over);
              transformed=mix(was,transformed,smoothstep(.0,.12,aux.w/255.));}}` : ""}`)
           .replace("#include <project_vertex>", "#include <project_vertex>\nvEyeAt=-mvPosition.xyz;");
         s.fragmentShader = `precision highp sampler2DArray;uniform sampler2DArray weave;uniform sampler2D fabrics;uniform float dampness;
@@ -607,6 +613,7 @@ const figures = (() => {
         const strafe = max(-.75, min(.75, Math.atan2(-sidePace, max(1.4, abs(forwardPace))) * go)) * back; r.turn("hips", 0, strafe, 0); r.turn("chest", 0, -strafe * .8, 0);
         r.turn("spine", .05 * run + landingDip * .5, 0, 0); r.hips.y -= landingDip * .3; r.turn("thighL", -landingDip * .8, 0, 0); r.turn("thighR", -landingDip * .8, 0, 0); r.turn("shinL", landingDip * 1.6, 0, 0); r.turn("shinR", landingDip * 1.6, 0, 0);
         r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); { const w = .10 + (r.cast?.clear || 0); r.turn("armL", 0, 0, w); r.turn("armR", 0, 0, -w); }
+        feel.pose(r);
         if (railway.aboard) { const b = railway.feel, d = .10 + .30 * b.wind + .25 * abs(b.side), wob = sin(t * 5.3) * .012 * b.wind; r.turn("hips", b.fore * .55, 0, b.side * .5 + wob); r.turn("spine", b.fore * .45, 0, b.side * .5 - wob); r.turn("neck", -b.fore * .6, 0, -b.side * .6); r.hips.y -= d * .10; for (const s of ["L", "R"]) { const e = s === "L" ? 1 : -1; r.turn("thigh" + s, -d * .55, 0, e * d * .22); r.turn("shin" + s, d * 1.0, 0, 0); r.turn("arm" + s, -.15 * b.wind, 0, e * (.35 * b.wind + 1.2 * abs(b.side))); r.turn("fore" + s, -.5 * b.wind, 0, 0); } }
         r.turn("neck", -pitch * .35, 0, 0); r.turn("head", -pitch * .35, 0, 0);
       } else established();

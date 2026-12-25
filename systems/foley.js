@@ -108,14 +108,16 @@ neigh: () => sound(.9, (a, r, n) => { let l = 0, h = 0; for (let i = 0; i < n; i
   function take(name) { const n = stand[name] || name, l = (takes.get(n) || []).filter(Boolean); if (l.length) { let i = floor(Math.random() * l.length); if (l.length > 1 && l[i] === lastTake.get(n)) i = (i + 1) % l.length; lastTake.set(n, l[i]); return l[i]; } if (typeof recordings !== "undefined" && recordings[n] && loading && !loading.done) return null; if (!recipes[name]) return null; if (!bank.has(name)) bank.set(name, recipes[name]()); return bank.get(name); }
   // Walls thicken a sound a little. A smooth dark tail: no taps, no flutter, no cave.
   function room() { const r = ctx.sampleRate, b = ctx.createBuffer(2, floor(r * .5), r); for (let c = 0; c < 2; c++) { const a = b.getChannelData(c); let l = 0; for (let i = 0; i < a.length; i++) { const u = i / r; l += (.30 - .22 * min(1, u * 3)) * (rnd() - l); a[i] = l * Math.exp(-u * 13) * min(1, u / .006); } } const n = ctx.createConvolver(); n.buffer = b; return n; }
-  const carry = { stepGrass: 16, stepStone: 18, stepWood: 18, stepSnow: 14, stepSand: 12, stepGravel: 18, flesh: 30, earth: 34, cloth: 8, shoulder: 6, creak: 24, leaves: 22, splash: 45, crackTimber: 90, timberFall: 110, grunt: 34, scream: 90, hiss: 60, glass: 40, clang: 26, block: 26, ricochet: 18, case: 5, mallet: 28, saw: 26, stone: 34, wood: 45, melee: 110, latch: 14, winch: 24, coins: 8 };
+  const carry = { stepGrass: 16, stepStone: 18, stepWood: 18, stepSnow: 14, stepSand: 12, stepGravel: 18, flesh: 30, earth: 34, cloth: 8, shoulder: 6, creak: 24, leaves: 22, splash: 45, crackTimber: 90, timberFall: 110, grunt: 34, scream: 90, hiss: 60, glass: 40, clang: 26, block: 26, ricochet: 18, case: 5, mallet: 28, saw: 26, stone: 34, wood: 45, melee: 110, crack: 30, latch: 14, winch: 24, coins: 8 };
   // Big sources stay full over distance; a hoof or a boot does not.
   const loud = { cannon: 3, volley: 3, rifle: 3, sniper: 3.4, revolver: 2.4, carbine: 2.6, steamWhistle: 2.4, warHorn: 3, warCry: 2, melee: 1.6, timberFall: 1.4, plunge: 2 };
+  const jolts_ = { cannon: [.62, 20], volley: [.2, 26], timberFall: [.42, 13], plunge: [.2, 14], rifle: [.10, 7], sniper: [.14, 8], crackTimber: [.12, 9], roar: [.14, 9] };
   function play(name, { at, gain = 1, rate = 1, delay = 0, vary = .05, reach = 90 } = {}) {
     if (name === "scream" && rate > 1.14) { name = "screamHer"; rate /= 1.25; }
     if (!soundscape || !soundLevel || !recipes[name] && !takes.has(name)) return; ctx = soundscape.ctx; if (voices > 26) return;
     const now = ctx.currentTime, was = recent.get(name) ?? -1; let d = 0, pan = 0;
     if (at) { const u = at.x - x, w = at.z - z; d = hypot(u, (at.y ?? y) - y, w); if (d > min(reach, carry[name] ?? reach)) return; pan = d > .3 ? (u * cos(yaw) - w * sin(yaw)) / d : 0; }
+    const jar = jolts_[name]; if (jar && at) feel.shake(jar[0] * gain, d, jar[1]);
     // Far-off repeats blur together: the farther away, the fewer of one kind are heard.
     if (now + delay - was < .012 + (d > 30 ? .1 + d * .011 : 0)) return; const sample = take(name); if (!sample) return; recent.set(name, now + delay);
     const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), covered = !!(inside || shelter || passageDeck), wet_ = realm === "home" && !inside && cam.position.y < 0;

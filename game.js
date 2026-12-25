@@ -508,6 +508,7 @@ onkeydown = (e) => {
   }
   if (skiffKey(k)) return;
   if (civic.key(k) || lotusCity.key(k) || railway.key(k) || linerKey(k) || rangeKey(k) || basketKey(k)) return;
+  if (!design && !carried && !heldProp && feel.key(k)) return;
   if (k === "KeyE" && shelter?.hall?.bar && z < shelter.z - 2.45) {
     const host = neighbourhood.flatMap(c=>c.actors).find(o=>o.pub===shelter && o.role==="Innkeeper" && !o.down);
     if (crowns < 3) return host ? dialogue.speak(host,"Supper costs three crowns.") : say("A meal costs 3 crowns");
@@ -710,9 +711,7 @@ function move(dt, local) {
         ? (keys.ShiftLeft ? 4.7 : 3.55) * (1 + 0.095 * sin(strokeTime * 2))
         : carried
           ? 3.5
-          : keys.ShiftLeft && energy >= 12
-            ? 9
-            : 5) *
+          : feel.pace(keys.ShiftLeft && energy >= 12 ? 9 : 5)) *
       dt) /
     (mounted ? 1 : max(1, hypot(f, s)));
   const inertia=mounted?1:carryFactor();
@@ -727,7 +726,7 @@ function move(dt, local) {
         -dt * inertia * (1-(swim?0:.32*weather.wet)) * (swim ? 3.4 : mounted ? 7 : vy !== 0 ? 7 : f || s ? 16 : 24),
       );
   const rate = dt > 0 ? speed / dt : 0;
-  if(!alps.velocity(dt,f,s)){
+  if(!alps.velocity(dt,f,s)&&!feel.drive(dt)){
     travelX = mix(travelX, dx * rate, response);
     travelZ = mix(travelZ, dz * rate, response);
   }
@@ -1029,6 +1028,7 @@ function frame(now) {
     return;
   }
   redraw = false;
+  dt = feel.time(dt);
   disasters.restore();
   t += dt;
   dialogue.frame();
@@ -1127,6 +1127,7 @@ function frame(now) {
   dragonFrame(dt);
   civic.pose();civic.update();
   wristLine.show();
+  if (active) feel.camera(dt);
   if (active) yardMotion(dt);
   contacts(local);
   tracks.frame();

@@ -48,6 +48,7 @@
   z = 4;
   x = -64 + 6 * sin(-48 * 0.11) + 2 * sin(-48 * 0.31);
   check(ground(x, z) < 0 && waterName() === "Willow River", "river");
+  chunk(-2, 2);
   let cave = chunks.get("-2,2").objects.find((o) => o.cave);
   check(cave, "grotto");
   enter(cave);

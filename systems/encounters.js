@@ -16,7 +16,7 @@ function threat(o, dt) {
     t > sanctuary
   )
     o.hostile = t + 7;
-  if (!(o.hostile > t) || d > (figures.loaded && person ? 32 : 19) || t < sanctuary || abs(o.y - y) > 3)
+  if (!(o.hostile > t) || d > (figures.loaded && person ? 38 : 22) || t < sanctuary || abs(o.y - y) > (person && !o.home?.hall && !shelter ? 9 : 3.5))
     return false;
   if (figures.loaded) return person ? combat.person(o, dt) : combat.beast(o, dt);
   if(person)o.body.material=regionalCloth(o.region??0,o.body.material);
