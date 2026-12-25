@@ -24,11 +24,13 @@ function hullBlocked(self, u, v, angle, walker = false) {
       big = other === brig || !!other.userData.escort;
     const n = walker ? 0 : large ? 3 : 1,
       m = big ? 3 : 1;
-    const radius = (walker ? 0.26 : large ? 3.05 : 1.04) + (big ? 3.05 : 1.04);
+    // A warship is about nine metres by three, not a six-metre ring round every frame.
+    const girth = (g) => (g === brig ? 3.05 : g?.userData.escort ? 1.5 * g.scale.x : 1.04);
+    const radius = (walker ? 0.26 : girth(self)) + girth(other);
     for (let i = -n; i <= n; i++)
       for (let j = -m; j <= m; j++) {
-        const a = i * (large ? 1.99 : 1.1),
-          b = j * (big ? 1.99 : 1.1);
+        const a = i * (large ? (self === brig ? 1.99 : 1.2 * self.scale.x) : 1.1),
+          b = j * (big ? (other === brig ? 1.99 : 1.2 * other.scale.x) : 1.1);
         const du = dx + a * sin(angle) - b * sin(other.rotation.y);
         const dv = dz + a * cos(angle) - b * cos(other.rotation.y);
         if (du * du + dv * dv < radius * radius) return true;
