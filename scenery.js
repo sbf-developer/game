@@ -225,6 +225,7 @@ landscape.onBeforeCompile = (s) => {
     float seaWeb(vec2 p,float k){vec2 q=p*.62;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.7+k*.9+float(i)*2.1),cos(q.x*1.5-k*.8+float(i)))*.55;a+=1./(1.+abs(sin(q.x+q.y*.4)+cos(q.y-q.x*.3))*9.);}return a*.62;}
     uniform float wetness;uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
+    float n3(vec3 p){float k=floor(p.z),f=p.z-k;f=f*f*(3.-2.*f);return mix(n(p.xy+k*vec2(37.,17.)),n(p.xy+(k+1.)*vec2(37.,17.)),f);}
     float reliefMap(vec2 uv,vec2 cell){
       vec2 p=abs(fract(.5*uv)*2.-1.);
       vec3 rgb=texture2D(surfaces,.5*(cell+.012+.976*p)).rgb;
@@ -238,7 +239,7 @@ landscape.onBeforeCompile = (s) => {
  for(int i=0;i<2;i++){vec2 d=loc.xz-portals[i].xy;vec2 into=vec2(cos(portals[i].z),sin(portals[i].z));float along=dot(d,into),across=abs(d.x*into.y-d.y*into.x);if(along>-2.6&&along<9.&&across<5.15&&loc.y<portals[i].w+7.3-max(0.,across-3.6)*1.2&&loc.y>portals[i].w+.35)discard;}
  if(distance(loc.xz,trunk)<4. && distance(cameraPosition,loc)<2.7 && distance(loc.xz,trunk)>.38)discard;
  vec2 q=loc.xz+loc.y*vec2(.62,.95);
- float pat=fb(q*2.);
+ float pat=fb(q*2.),cragH=0.;
  if(kind.y>.5 && slope.y<.96){
  vec2 wall=vec2(slope.x>slope.z?loc.z:loc.x,loc.y);
  bool beam=diffuseColor.r>diffuseColor.g*1.76;
@@ -268,17 +269,27 @@ landscape.onBeforeCompile = (s) => {
 
  vec2 fault=vec2(loc.x+.37*loc.z,loc.y+.32*loc.z-.22*loc.x);
  fault+=vec2(fb(fault*.24),fb(fault*.31+17.))*1.41;
- float granite=reliefMap(fault/7.8,vec2(1.,0.));
+ // Each face is seen from its own side, so the grain never smears along a cliff.
+ float side_=smoothstep(.45,.55,slope.x/(slope.x+slope.z+.0001)+.22*(n3(loc.xyz*.55)-.5));
+ vec2 facA=vec2(loc.x+.12*loc.z,loc.y+.30*loc.z-.18*loc.x)+(fault-vec2(loc.x+.37*loc.z,loc.y+.32*loc.z-.22*loc.x)),facB=vec2(loc.z-.12*loc.x+41.,loc.y+.30*loc.z-.18*loc.x)+(fault-vec2(loc.x+.37*loc.z,loc.y+.32*loc.z-.22*loc.x));
+ float granite=mix(reliefMap(facA/7.8,vec2(1.,0.)),reliefMap(facB/7.8,vec2(1.,0.)),side_);
  // Far off the grain gives way to the shape of the rock: buttresses, gullies and ledges.
  float afar=smoothstep(26.,90.,length(cameraPosition-loc));
- if(afar>.01){float big=reliefMap(fault/31.+.13,vec2(1.,0.));granite=mix(granite,.10+.78*big,afar*.9);}
+ if(afar>.01){float big=mix(reliefMap(facA/31.+.13,vec2(1.,0.)),reliefMap(facB/31.+.13,vec2(1.,0.)),side_);granite=mix(granite,.10+.78*big,afar*.9);}
  vec2 fall=vec2(loc.x*.8-loc.z*.6,loc.y*.21);float gully=fb(fall*.085+vec2(fb(fall*.05+3.)*2.1,0.))+.5*fb(fall*vec2(.27,.16)+9.);
  float ledge=fb(vec2(fault.x*.05,fault.y*.33));
  vec3 stone=vec3(.29,.262,.245)*clamp(2.6*granite-.34,.17,1.7)*mix(1.,mix(.52,1.30,smoothstep(.45,1.0,gully))*mix(.84,1.12,ledge),smoothstep(7.,16.,loc.y));stone*=mix(vec3(.94,.98,1.06),vec3(1.07,1.,.92),ledge);
+ // Buttresses, gullies and broken ledges with real depth, for the light to rake across.
+ vec3 rp=vec3(loc.x,loc.y*.42,loc.z);float wob=n3(rp*.043+9.);rp+=vec3(9.,4.,-7.)*(wob-.5);
+ float rib=1.-abs(2.*n3(rp.xzy*.082)-1.),rib2=1.-abs(2.*n3(rp.xzy*vec3(.23,.23,.31)+7.)-1.),shelf=fract(loc.y*.15+wob*1.6);
+ float steps_=smoothstep(0.,.8,shelf)*(1.-smoothstep(.86,1.,shelf)),fine_=1.-smoothstep(30.,80.,length(cameraPosition-loc));
+ float mid_=1.-smoothstep(50.,150.,length(cameraPosition-loc)),broken_=rib*rib*3.4+rib2*rib2*1.25*mid_+steps_*.85*fine_+(granite-.45)*1.1*fine_;float high_=smoothstep(3.,9.,loc.y);
+ stone*=mix(1.,clamp(.50+.40*rib+.30*rib2+.16*steps_,.42,1.22),high_);
  float snow=diffuseColor.b>.58?1.:0.;
  float ridge=smoothstep(.57,.81,fb(fault*.28)+.34*(1.-slope.y)) *smoothstep(14.,25.,loc.y);
  float rock=max(ridge,max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65));
  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.42*granite),stone,rock);
+ cragH=broken_*high_*mix(.30,1.,smoothstep(.10,.45,1.-slope.y))*mix(1.,.62,1.-mid_);
  float frost=smoothstep(27.,36.,loc.y+6.*(granite-.5)+3.*pat)*smoothstep(.42,.79,slope.y+.13*pat);
  frost=max(frost,snow*(1.-rock)*smoothstep(.50,.86,slope.y+.22*(pat-.5)+.18*(granite-.5))*.88);
  // Wind combs snow into ripples. Exposed rock follows tilted bedding planes.
@@ -304,6 +315,13 @@ landscape.onBeforeCompile = (s) => {
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.22,.038),smoothstep(.2,.8,season)*.76);
  if(kind.y < -1.5 && season<.1) diffuseColor.rgb=mix(vec3(.56,.16,.28),vec3(1.,.72,.79),pat);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.9,1.),smoothstep(.81,1.,season)*smoothstep(.19,.62,pat));
+ }
+ // In winter the snow lies on every slope that will hold it, short of the desert and the shore.
+ if(season>.98&&kind.y<.5&&kind.x<.08&&loc.y>.4&&loc.y<27.){
+   float land_=mod(floor((loc.x+144.+24.*sin(loc.z/70.))/288.),4.);
+   float lie=smoothstep(.52,.80,slope.y+.20*(pat-.5))*smoothstep(.45,.95,loc.y+.4*(pat-.5))*(land_>2.5?0.:1.);
+   vec3 powder_=mix(vec3(.90,.93,.985),vec3(.60,.74,.95),clamp(1.6*(1.-slope.y),0.,1.))*(.95+.10*n(loc.xz*1.7));
+   diffuseColor.rgb=mix(diffuseColor.rgb,powder_,lie*.94);
  }
  // Moving cloud shadow and wet sand along the tide line.
  float shade=smoothstep(.31,.63,n(loc.xz*.037+clock*.027)+.19*n(loc.xz*.082));
@@ -339,6 +357,7 @@ landscape.onBeforeCompile = (s) => {
  float det=dot(dx,a);
  vec3 shift=sign(det)*(dFdx(relief)*a+dFdy(relief)*b)/max(abs(det),.0000001);
  normal=normalize(normal+.052*shift/(1.+.094*length(shift))*(1.-smoothstep(12.,39.,length(vViewPosition))));
+ if(kind.y<.5&&kind.x<.08){vec3 lift_=sign(det)*(dFdx(cragH)*a+dFdy(cragH)*b)/max(abs(det),.0000001);normal=normalize(normal-.9*lift_/(1.+.55*length(lift_)));}
  `,
     )
     .replace(

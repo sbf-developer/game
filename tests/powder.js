@@ -1,0 +1,9 @@
+() => {
+  // A bomb is thrown, bounces, comes to rest and bursts; walls shelter, water puts it out, and it costs one from the belt.
+  const check = (c, m) => { if (!c) throw Error(m); };
+  let n = performance.now(); const draw = renderer.render; renderer.render = () => {}; const st = (k, ms = 33) => { for (let i = 0; i < k; i++) { n += ms; frame(n); } };
+  sanctuary = t + 1e6; third = false; keys = {}; day = 1; hours = 11; x = 176; z = 176; y = ground(x, z); yaw = 0; pitch = .1; tool = 0; energy = 100; stream(true); st(30); const had = powder.left; check(had >= 6, "no bombs " + had);
+  check(powder.key("IntlBackslash"), "key not taken"); st(16); check(powder.bombs.length === 1 && powder.left === had - 1, "not thrown"); const b = powder.bombs[0]; st(55); check(hypot(b.p.x - x, b.p.z - z) > 5, "fell at the feet"); check(b.p.y > ground(b.p.x, b.p.z) - .1, "went through the ground"); st(50); check(!powder.bombs.length, "never went off"); st(20); check(energy > 60, "too strong at this range " + energy);
+  const o = neighbourhood.flatMap(c => c.actors).find(o => o.name === "Wayfarer" && !o.down && !o.gone && o.body) || impacts.living().find(o => o.name === "Wayfarer" && !o.down && o.body); if (o) { x = o.x + 9; z = o.z; y = ground(x, z); st(2); const p = o.body.getWorldPosition(new Vec()); powder.burst(p.clone().add(new Vec(.8, .15, 0))); st(12); check(o.down || o.gone || o.body.userData.limp, "a man stands through it"); }
+  x = 176; z = 176; y = ground(x, z); st(5); sanctuary = 0; energy = 100; powder.burst(new Vec(x + 2, y + .2, z)); check(energy < 85, "no harm at two metres"); st(10); energy = 100; powder.left = 0; powder.key("IntlBackslash"); st(14); check(!powder.bombs.length, "threw one it did not have"); day = 2; st(2); check(powder.left === 6, "no new ones in the morning"); renderer.render = draw;
+}

@@ -95,7 +95,7 @@ const gridX = new Float64Array(65536).fill(NaN),
 const foundryPlot = { x: 122, z: -18, h: 3, a: 21, b: 14, near(u, v, r = 0) { return Math.abs(u - this.x) < this.a + r && Math.abs(v - this.z) < this.b + r; } };
 // Made ground for buildings and fields: level inside a by b, eased into the land around it.
 const plotOf = (x, z, h, a, b) => ({ x, z, h, a, b, near: foundryPlot.near });
-const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), terraces = [foundryPlot, hotelPlot, farmPlot];
+const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), museumPlot = plotOf(166, 130, 8.4, 22, 14), millPlot = plotOf(-54, 40, 3.4, 8, 8), terraces = [foundryPlot, hotelPlot, farmPlot, museumPlot, millPlot];
 function railReserve(u, v, wide = 9) {
   if (terraces.some((p) => p.near(u, v, 1.2))) return true;
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;

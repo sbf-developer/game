@@ -320,10 +320,28 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 - Six guests keep their own hours: breakfast, the pool, a walk on the terrace, the bar, and back to their rooms at night.
 - **E** at the desk rents a room for 10 crowns. **E** by your bed sleeps until morning. Standing in the pool restores health.
 
+Guests live there for a few days. They breakfast, change behind the screen in the baths into swimwear, swim lengths, walk by the sea, dress for the evening in their rooms, drink at the bar and sleep in their own beds.
+
 ### The farm
 
 - At **110 E, 190 S**. Cows, sheep, pigs and hens graze, peck, shy away from you and lie down at night. A ploughman turns the field behind a horse while a farmhand forks hay.
 - **E** collects eggs, milks a cow or fills the trough. The hay burns.
+
+### Museum of the Four Realms
+
+A domed hall, two galleried wings, a winter garden and 59 labelled exhibits, north of the hotel road. Attendants, a curator and visitors, open 9 to 18. Every case is glass: break one and the attendants come running, take what is in it and it is worth something.
+
+### Water mill and paper mill
+
+A river wheel drives two pairs of stones and the paper stamps, through gears you can follow. Open or shut the sluice and the wheel gathers way or runs down. Have corn ground, buy a ream, climb to the drying loft.
+
+### Snow
+
+In winter, on the heights and in the frost realm the snow has depth. Boots, hooves, falling bodies and shot press into it, fire melts it, and the marks slowly fill again.
+
+### Ropes and powder bombs
+
+A sword, axe, knife or shot parts a ship's ropes and both ends fall. Cut enough shrouds on one side and the mast goes. Throw a powder bomb with the `<` key left of Z (or the key left of 1): three seconds of match, then splinters that walls stop and water prevents. Six each morning. The key can be changed in the settings.
 
 ### Wrist line (F or middle click)
 

@@ -9,7 +9,7 @@ const sward = (() => {
         float h1(float n){return fract(sin(n)*43758.5453);}
         ` + s.vertexShader.replace("#include <begin_vertex>", `
         float d=distance(root.xz,cameraPosition.xz);float edge=${layer ? "smoothstep(nearR-2.5,nearR,d)*(1.-smoothstep(farR*.72,farR,d))" : "1.-smoothstep(nearR-1.5,nearR+1.,d)"};
-        float rs=root.w*61.7+blade.y*17.3,tall=(.17+.27*fract(root.w*7.31))*(1.+.35*sin(root.x*.31+sin(root.z*.23)*2.)*cos(root.z*.27))*edge;
+        float rs=root.w*61.7+blade.y*17.3,tall=(.17+.27*fract(root.w*7.31))*(1.+.35*sin(root.x*.31+sin(root.z*.23)*2.)*cos(root.z*.27))*edge*(1.-.62*smoothstep(.95,1.,season));
         float a=root.w*40.;vec3 p=position;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;p.y*=tall/.62;p.xz*=mix(1.,1.7,${layer ? "1." : "0."});vec3 at=root.xyz;
         float u=blade.x,k=u*u;vec2 blow=woodlandWind(at,clock)*(.6+windPower)*1.15+vec2(.13,.06)*windPower*(.7+.5*sin(clock*2.1+at.x*.9+at.z*.6+blade.y*5.));blow+=vec2(sin(clock*3.7+rs),cos(clock*3.1+rs*1.7))*.018*(.4+windPower);
         p.xz+=blow*k*tall*2.4;p.y-=dot(blow,blow)*k*tall*1.6;float press=0.;vec2 away=vec2(0.);

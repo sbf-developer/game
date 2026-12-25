@@ -1,0 +1,22 @@
+() => {
+  const check = (c, m) => { if (!c) throw Error(m); };
+  let n = performance.now(); const draw = renderer.render; renderer.render = () => {}; const st = (k, ms = 16.7) => { for (let i = 0; i < k; i++) { n += ms; energy = 100; frame(n); } };
+  const M = museumPlot; sanctuary = t + 1e6; third = false; tool = 0; keys = {}; hours = 11; swim = glide = falling = false;
+  const put = (a, b, h = .05) => { x = M.x + a; z = M.z + b; y = M.h + h; vy = 0; travelX = travelZ = 0; keys = {}; st(4); }, here = () => [x - M.x, z - M.z, y - M.h], T3 = p => p.map(v => v.toFixed(2)).join(" ");
+  const go = (a, b, most = 700) => { for (let i = 0; i < most; i++) { const [p, q] = here(); if (hypot(a - p, b - q) < .22) break; yaw = Math.atan2(-(a - p), -(b - q)); keys = { KeyW: true }; st(1); } keys = {}; st(8); return here(); }, to = (a, b, what, h) => { const p = go(a, b); check(hypot(p[0] - a, p[1] - b) < .5 && (h === undefined || abs(p[2] - h) < .3), what + " stopped at " + T3(p)); };
+  put(0, 14.6); museum.raise(); st(3); check(museum.built && annex.list.every(o => !o.broken), "museum broke"); check(museum.shows.length >= 55, "only " + museum.shows.length + " exhibits");
+  // Clear the floor first, so nobody stands on the stair while it is measured.
+  hours = 20; for (const w of museum.crew) if (w.role !== "Attendant") { w.node = "away"; w.goal = "away"; w.way = []; [w.a, w.b] = [0, 24]; w.rest = 1e9; }
+  to(0, 10.4, "steps", .9); to(0, 3, "front door", .9); check(museum.within > .3, "not indoors"); to(-3, 0, "hall left"); to(0, -3, "hall rear"); to(3, 0, "hall right"); to(0, 3, "hall front"); to(-3, 0, "hall left");
+  to(-8.2, 0, "west arch"); to(-8.2, -3.4, "west aisle"); to(-18.6, -3.4, "west end"); to(-8.4, -3.4, "west back"); to(-9.4, -5.36, "west stair foot"); to(-16.6, -5.36, "west stair", 4.5); to(-16.6, -7, "gallery step", 4.5); to(-19.4, -7, "gallery corner", 4.5); to(-19.4, 6.5, "gallery west", 4.5); to(-8.1, 6.4, "gallery front", 4.5);
+  put(-13.75, 6.5, 4.55); let p = go(-13.75, 3, 120); check(p[2] > 4 && p[1] > 6, "no rail on the gallery " + T3(p));
+  put(3, 0, .95); to(8.2, 0, "east arch"); to(8.2, -3.4, "east aisle"); to(15, -3.4, "east end"); to(8.4, -3.4, "east back"); to(9.4, -5.36, "east foot"); to(16.6, -5.36, "east stair", 4.5); put(0, -3, .95); to(0, -9.2, "winter garden", .9);
+  put(-21.3, 7.4); to(-21.3, 4, "staff steps", .9); to(-19, 4, "staff door", .9); put(12, 11); p = go(12, 6, 160); check(p[1] > 8.4, "walked through the front wall " + T3(p)); put(3, 0, .95); p = go(6.4, 4.4, 120); check(wall_(p), "inside a column"); function wall_([a, b]) { return !museum.wall(x, z, y); }
+  // A case: star, shatter, alarm, rob.
+  const s = museum.shows.find(s => s.glass); put(s.a + 1.2, s.b, s.h + .05); museum.glass.updateWorldMatrix(true, false); const from = new Vec(M.x + s.a + 1.6, M.h + s.h + 1.5, M.z + s.b), dir = new Vec(-1, 0, 0), hit = () => { const q = new T.Raycaster(from, dir, 0, 1.4).intersectObject(museum.glass)[0]; return q && Object.assign(q, { kind: "glass", normal: new Vec(1, 0, 0) }); }; check(hit(), "no glass in the case"); check(!panes.strike(hit(), { speed: 400, id: "rifle" }, dir), "one bullet brings it all down"); panes.strike(hit(), { speed: 400, id: "rifle" }, dir); check(museum.isOpen(s), "case still shut"); st(4); check(museum.alarm < 1, "no alarm"); const c0 = crowns; check(/Take/.test(museum.hint()), "nothing to take: " + museum.hint()); museum.use(); check(crowns === c0 + 25, "no loot"); museum.use(); check(crowns === c0 + 25, "robbed twice");
+  hours = 11; for (const w of museum.crew) w.rest = 0;
+  // Attendants come running; visitors walk, never through walls, and go home at six.
+  st(200, 33); check(museum.crew.some(w => w.role === "Attendant" && w.away), "nobody came"); let moved = 0; const A = museum.crew.map(w => [w.a, w.b]); for (let i = 0; i < 1500; i++) { st(1, 33); if (i % 25 === 0) for (const w of museum.crew) if (w.way.length && museum.wall(M.x + w.a, M.z + w.b, M.h + w.h)) check(false, w.role + " in a wall at " + T3([w.a, w.b, w.h]) + " to " + w.way[0]); } museum.crew.forEach((w, i) => { if (hypot(w.a - A[i][0], w.b - A[i][1]) > 1) moved++; }); check(moved >= 4, "visitors stand still " + moved);
+  hours = 18.2; put(0, 11, .95); for (let i = 0; i < 2600; i++) { hours = 18.2; st(1, 33); } check(museum.crew.filter(w => w.role === "Visitor").every(w => w.node === "away" || w.way.length), "someone was locked in"); 
+  renderer.render = draw;
+}

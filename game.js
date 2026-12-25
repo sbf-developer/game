@@ -591,6 +591,7 @@ onkeydown = (e) => {
     if (k === "KeyN") return construct("hut");
     if (k === "KeyR") return pickEquipped ? workPick() : dig();
   }
+  if (powder.key(k)) return;
   if (k === "Escape") pause();
   if (k === "KeyE") interact();
 
@@ -1366,6 +1367,9 @@ function frame(now) {
   foundry.frame(active ? dt : 0);
   annex.frame(active ? dt : 0);
   blaze.frame(active ? dt : 0);
+  drifts.frame(active ? dt : 0);
+  ropes.frame(active ? dt : 0);
+  powder.frame(active ? dt : 0);
   if (active) banner.frame();
   arbor.frame();
   craft.frame();

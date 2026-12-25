@@ -50,7 +50,7 @@ function miniMap() {
   };
   if (realm === "home") {
     for(const a of railway.stations) marker(a.x,a.z,"#ffb428",5);
-    marker(foundry.plot.x,foundry.plot.z,"#ff6a2a",5);marker(hotelPlot.x,hotelPlot.z,"#f3e6c4",5);marker(farmPlot.x,farmPlot.z,"#8fc65a",5);
+    marker(foundry.plot.x,foundry.plot.z,"#ff6a2a",5);marker(hotelPlot.x,hotelPlot.z,"#f3e6c4",5);marker(farmPlot.x,farmPlot.z,"#8fc65a",5);marker(museumPlot.x,museumPlot.z,"#c9a7e8",5);marker(millPlot.x,millPlot.z,"#7fc4dc",5);
     for (const c of chunks.values())
       if (hypot(c.a * 32 + 16 - u, c.b * 32 + 16 - v) < 76) {
         for (const o of c.objects)

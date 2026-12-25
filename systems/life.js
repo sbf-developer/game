@@ -61,7 +61,7 @@ function herd(o, dt) {
   if (o.down || t < (o.mindAt || 0)) return; o.mindAt = t + .5 + .3 * Math.random();
   const kin = [], game = []; for (const c of neighbourhood) for (const q of c.actors) if (q !== o && !q.down && !q.gone && q.body?.visible) { const d = hypot(q.x - o.x, q.z - o.z); if (q.name === o.name && d < 18) kin.push([q, d]); else if (d < 17 && hunters.includes(o.name) && (q.name === "Stag" || uplandGame.includes(q.name))) game.push([q, d]); }
   if (!hunters.includes(o.name)) {
-    if (o.flee > t) { for (const [q, d] of kin) if (d < 13 && !(q.flee > t)) { q.flee = t + 1.6 + Math.random(); q.escape = o.escape + (Math.random() - .5) * .7; } return; }
+    if (o.flee > t) { for (const [q, d] of kin) if (d < 13 && !(q.flee > t)) { q.flee = t + 1.6 + Math.random(); q.escape = (isFinite(o.escape) ? o.escape : o.heading) + (Math.random() - .5) * .7; } return; }
     const far = kin.filter(([, d]) => d > 7); if (kin.length && far.length === kin.length && o.mode === "walk") o.heading = Math.atan2(far[0][0].x - o.x, far[0][0].z - o.z); return;
   }
   if (o.hostile > t || o.prey || t < (o.sated || (o.sated = t + 12 + 50 * hash(o.phase * 91, 7)))) { if (o.prey && (o.prey.down || t > o.giveUp || hypot(o.prey.x - o.x, o.prey.z - o.z) > 26)) { o.sated = t + (o.fed ? 160 : 45) + 40 * Math.random(); o.prey = null; } return; }
@@ -69,7 +69,7 @@ function herd(o, dt) {
 }
 function hunt(o, dt) {
   const q = o.prey; if (!q || o.hostile > t) return false; if (q.down) { const d = hypot(q.x - o.x, q.z - o.z); if (o.fed && d < 1.6 && t < o.mealUntil) { o.mode = "browse"; o.until = t + 1; o.heading = Math.atan2(q.x - o.x, q.z - o.z); return false; } return false; }
-  const d = hypot(q.x - o.x, q.z - o.z), a = Math.atan2(q.x - o.x, q.z - o.z); if (d < 11 && !(q.flee > t + .3)) { q.flee = t + 1.4; } if (q.flee > t && d < 9) q.escape = a + .5 * sin(t * .9 + q.phase);
+  const d = hypot(q.x - o.x, q.z - o.z), a = Math.atan2(q.x - o.x, q.z - o.z); if (d < 11 && !(q.flee > t + .3)) { q.flee = t + 1.4; } if (q.flee > t && (d < 9 || !isFinite(q.escape))) q.escape = a + .5 * sin(t * .9 + q.phase);
   o.mode = d > 9.5 ? "walk" : "run"; o.until = t + .6; if (!(o.avoidUntil - .7 > t)) o.heading = a; o.burst = d > 9.5 ? 1.3 : 6.6 - .22 * max(0, t - (o.giveUp - 9));
   if (d < 1.25) { o.fed = true; o.mealUntil = t + 26; o.leap = t; q.lastBlow = { part: "body", dir: new Vec(sin(a), 0, cos(a)), push: 3, point: q.body.position.clone(), at: t, id: "bite" }; q.down = true; ragdoll.collapse(q); remains.set(q.id, { x: q.x, y: q.y, z: q.z, at: t }); if (q.body.userData.sea === undefined && q.pose) q.body.material = q.coat; if (prefs.blood) impacts.bleed?.(q.body.position.clone().setY(q.y + .7), new Vec(), .8); foley.play("flesh", { at: q, gain: .9 }); foley.play("growl", { at: o, gain: .9, rate: .9 }); o.mode = "browse"; o.until = t + 24; }
   return true;

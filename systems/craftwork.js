@@ -97,9 +97,11 @@ const craft = (() => {
     // Round section along a smoothed path. Radius may vary with 0..1 progress.
     tube(path, r, layer, col, o = {}) {
       const curve = path.length > 2 ? new T.CatmullRomCurve3(path.map(p => V(...p)), !!o.closed) : new T.LineCurve3(V(...path[0]), V(...path[1])), seg = o.seg ?? (path.length > 2 ? path.length * 4 : 1), n = o.n ?? 9, F = curve.computeFrenetFrames(seg, !!o.closed), R = typeof r === "function" ? r : () => r, size = curve.getLength(), e = o.flat ?? 1;
-      const C = Array.from({ length: seg + 1 }, (_, i) => curve.getPointAt(i / seg));
+      const C = Array.from({ length: seg + 1 }, (_, i) => curve.getPointAt(i / seg)), first = this.i.length;
       this.grid((u, v) => { const i = Math.round(v * seg), a = u * tau, q = C[i], k = R(v), A = F.normals[i], B = F.binormals[i], c = k * cos(a), s = k * sin(a) * e; return [q.x + A.x * c + B.x * s, q.y + A.y * c + B.y * s, q.z + A.z * c + B.z * s]; }, n, seg, layer, col, { wrap: true, metal: o.metal ?? +(layer === L.METAL), uv: (u, v) => layer === L.ROPE ? [u * span[5] / 2, v * size] : [v * size, u * tau * max(.02, R(.5))], sway: o.sway, glow: o.glow });
       if (o.cap !== false && !o.closed) for (const v of [0, 1]) if (R(v) > .012) { const i = v * seg, q = C[i], d = F.tangents[i], s = v ? 1 : -1, pts = [[q.x, q.y, q.z]], idx = [], N = [[d.x * s, d.y * s, d.z * s]]; for (let j = 0; j < n; j++) { const a = j / n * tau, k = R(v), c = k * cos(a), w = k * sin(a) * e; pts.push([q.x + F.normals[i].x * c + F.binormals[i].x * w, q.y + F.normals[i].y * c + F.binormals[i].y * w, q.z + F.normals[i].z * c + F.binormals[i].z * w]); N.push(N[0]); v ? idx.push(0, 1 + j, 1 + (j + 1) % n) : idx.push(0, 1 + (j + 1) % n, 1 + j); } this.patch(pts, idx, pts.map(p => [p[0], p[2] + p[1]]), layer, col, o.metal ?? +(layer === L.METAL), N); }
+      // Lines worth cutting are remembered; see ropes.js.
+      if (layer === L.ROPE && size > .7 && !o.closed && !o.sway && R(.5) < .05) { const m = this.m; (this.ropes ??= []).push({ from: first, to: this.i.length, path: C.map(q => q.clone().applyMatrix4(m)), r: R(.5), col: Array.isArray(col) || typeof col === "function" ? 0xb39a68 : col, len: size }); }
       return this;
     }
     // Profile of [radius, height] turned around +y. Repeated points make a crease.
@@ -108,14 +110,14 @@ const craft = (() => {
       for (const r of runs) if (r.length > 1) this.grid((u, v) => { const [k, h] = r[Math.round(v * (r.length - 1))], a = -u * tau; return [k * cos(a), h, k * sin(a) * (o.depth ?? 1)]; }, n, r.length - 1, layer, typeof col === "function" ? (u, v, p) => col(u, p[1]) : col, { wrap: true, metal: o.metal ?? +(layer === L.METAL), glow: o.glow, uv: o.uv, turn: o.turn }); return this;
     }
     ball(x_, y_, z_, r, layer, col, o = {}) { const [a, b, c] = Array.isArray(r) ? r : [r, r, r]; return this.at(x_, y_, z_).lathe(Array.from({ length: (o.m ?? 9) + 1 }, (_, i) => { const q = i / (o.m ?? 9) * PI; return [max(0, a * sin(q)), -b * cos(q)]; }), layer, col, { n: o.n ?? 16, depth: c / a, ...o }).pop(); }
-    ringAt(x_, y_, z_, R, r, layer, col, o = {}) { const n = o.arc ? 1 + (o.seg ?? 24) : (o.seg ?? 28); return this.tube(Array.from({ length: n }, (_, i) => { const a = (o.from ?? 0) + (o.arc ?? tau) * i / (o.arc ? n - 1 : n); return [x_ + R * cos(a) * (o.axis === "x" ? 0 : 1), y_ + (o.axis ? R * sin(a) : 0), z_ + (o.axis === "z" ? 0 : R * (o.axis === "x" ? cos(a) : sin(a)))]; }), r, layer, col, { closed: !o.arc, seg: (o.seg ?? 28) * 1, n: o.n ?? 7, ...o }); }
+    ringAt(x_, y_, z_, R, r, layer, col, o = {}) { if (o.axis === "y") o = { ...o, axis: undefined }; const n = o.arc ? 1 + (o.seg ?? 24) : (o.seg ?? 28); return this.tube(Array.from({ length: n }, (_, i) => { const a = (o.from ?? 0) + (o.arc ?? tau) * i / (o.arc ? n - 1 : n); return [x_ + R * cos(a) * (o.axis === "x" ? 0 : 1), y_ + (o.axis ? R * sin(a) : 0), z_ + (o.axis === "z" ? 0 : R * (o.axis === "x" ? cos(a) : sin(a)))]; }), r, layer, col, { closed: !o.arc, seg: (o.seg ?? 28) * 1, n: o.n ?? 7, ...o }); }
     // Flat polygon in 3D, fanned from the first corner.
     face(pts, layer, col, o = {}) { const a = V(...pts[0]), e = V(...pts[1]).sub(a), N = V().crossVectors(e, V(...pts.at(-1)).sub(a)).normalize(), U = e.normalize(), W = V().crossVectors(N, U); if (o.turn) [U, W].reverse(); const idx = []; for (let i = 1; i < pts.length - 1; i++) idx.push(0, i, i + 1); return this.patch(pts, idx, pts.map(p => { const q = V(...p); return o.turn ? [q.dot(W), q.dot(U)] : [q.dot(U), q.dot(W)]; }), layer, col, o.metal ?? +(layer === L.METAL), pts.map(() => N.toArray()), null, o.glow ?? this.glow); }
     get size() { return this.i.length / 3; }
     geometry(into) {
       const g = into || new T.BufferGeometry(); for (const k of Object.keys(g.attributes)) g.deleteAttribute(k);
       g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3)); g.setAttribute("dye", new T.Float32BufferAttribute(this.c, 3)); g.setAttribute("aux", new T.Float32BufferAttribute(this.a, 4)); g.setAttribute("uv", new T.Float32BufferAttribute(this.u, 2));
-      g.setIndex(this.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.setDrawRange(0, Infinity); g.boundingBox = g.boundingSphere = null; g.computeBoundingSphere(); if (into) g.dispose(); return g;
+      g.setIndex(this.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.setDrawRange(0, Infinity); g.boundingBox = g.boundingSphere = null; g.computeBoundingSphere(); if (this.ropes) g.userData.ropes = this.ropes; if (into) g.dispose(); return g;
     }
     mesh(material = mat_) { const m = new T.Mesh(this.geometry(), material); m.castShadow = m.receiveShadow = true; return m; }
   }

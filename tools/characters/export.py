@@ -9,7 +9,7 @@ def loopverts(F):
         q=list(dict.fromkeys(q))
         for a,b in zip(q,q[1:]+q[:1]): E[(a,b)]=1
     return np.unique([a for a,b in E if (b,a) not in E]).astype(int)
-COVER={'jerkin':['shirt','trousers'],'bodice':['shirt'],'waistcoat':['shirt'],'cuirass':['shirt'],'coat':['shirt','waistcoat','jerkin'],'cowl':['shirt','jerkin'],'aventail':['shirt','cuirass','cuirass_edge'],'kerchief':['shirt','waistcoat','jerkin'],'collar':['robe'],
+COVER={'trunks':['BODY'],'top':['BODY'],'jerkin':['shirt','trousers'],'bodice':['shirt'],'waistcoat':['shirt'],'cuirass':['shirt'],'coat':['shirt','waistcoat','jerkin'],'cowl':['shirt','jerkin'],'aventail':['shirt','cuirass','cuirass_edge'],'kerchief':['shirt','waistcoat','jerkin'],'collar':['robe'],
  'helm':['BODY'],'hat':['BODY'],'tails':['trousers','skirt','bootL','bootR'],'robe':['BODY','bootL','bootR','soleL','soleR','trousers'],'shirt':['BODY','trousers'],'skirt':['trousers','mailskirt','bootL','bootR'],'mailskirt':['trousers'],'cloak':['shirt'],'belt':['jerkin','bodice','cuirass','shirt','skirt','waistcoat','apron','coat','tails','cuirass_edge','jerkin_edge','bodice_edge'],'sash':['robe','shirt','skirt','tails'],'rope':['shirt','skirt']}
 for s in 'LR':
     COVER['boot'+s]=['trousers']; COVER['greave'+s]=['boot'+s,'trousers']; COVER['bracer'+s]=['shirt','BODY']; COVER['vambrace'+s]=['shirt','BODY']; COVER['cuff'+s]=['boot'+s,'shirt']; COVER['cuffc'+s]=['coat']
@@ -102,7 +102,12 @@ def ao(P,N,B,rays=26,far=.24):
         out[i]=s/max(c,1e-6)
     return out
 RECT=[((.632,.175,1.0,.860),(0,0,560,1024)),((.352,.800,.772,1.0),(560,0,464,226)),((.10,.0,.66,.32),(560,226,464,222)),((.745,.85,.94,1.0),(560,448,176,140)),((0,.355,.16,.465),(736,448,150,104))]
+FULL=False
 def skinuv(uv,eye=False):
+    if FULL:
+        # Bare arms and legs need the whole skin, not just face and hands.
+        x,y=uv[...,0],1-uv[...,1]
+        return np.stack([.002+.110*x,.888+.110*y],-1) if eye else np.stack([np.clip(x,0,1),np.clip(y,0,1)*.88],-1)
     x,y=uv[...,0],1-uv[...,1]; cx,cy=x.mean(1),y.mean(1); o=np.zeros_like(uv)
     if eye:
         return np.stack([(560+232*x)/1024,(592+232*y)/1024],-1)
@@ -116,7 +121,10 @@ def skinuv(uv,eye=False):
         m=best==k; o[m]=np.stack([(X+np.clip((x[m]-a)/(c-a),0,1)*w)/1024,(Yy+np.clip((y[m]-b)/(d-b),0,1)*h)/1024],-1)
     return o
 def skinatlas(info):
-    im=cv2.imread(TX+'skin_'+info['skin']+'.jpg'); im=cv2.resize(im,(2048,2048)); A=np.zeros((1024,1024,3),np.uint8); A[:]=im[300:340,700:740].mean((0,1))
+    im=cv2.imread(TX+'skin_'+info['skin']+'.jpg'); im=cv2.resize(im,(2048,2048))
+    if FULL:
+        A=np.zeros((2048,2048,3),np.uint8); A[:]=im[300:340,700:740].mean((0,1)); A[:1802]=cv2.resize(im,(2048,1802),interpolation=cv2.INTER_AREA); e=cv2.imread(TX+'eyes_'+info['eyes']+'.png',1); A[1818:2044,4:230]=cv2.resize(e,(226,226),interpolation=cv2.INTER_AREA); return A
+    A=np.zeros((1024,1024,3),np.uint8); A[:]=im[300:340,700:740].mean((0,1))
     for (a,b,c,d),(X,Y,w,h) in RECT: A[Y:Y+h,X:X+w]=cv2.resize(im[int(b*2048):int(d*2048),int(a*2048):int(c*2048)],(w,h),interpolation=cv2.INTER_AREA)
     e=cv2.imread(TX+'eyes_'+info['eyes']+'.png',1); A[592:824,560:792]=cv2.resize(e,(232,232),interpolation=cv2.INTER_AREA); return A
 def hairatlas(info):
@@ -146,6 +154,7 @@ def relaxed(P,Wt,H):
             if j==k: M[i]=m
     Q=np.concatenate([P,np.ones((len(P),1))],1); return np.einsum('vb,bij,vj->vi',Wt,M,Q)[:,:3]
 def build(name,Bn,budget,hero=False):
+    global FULL; FULL=name in('gown','swimM','swimF')
     t0=time.time(); reset(); d=pickle.load(open(f'c_{name}.pkl','rb')); V=d['V'];H=d['H'];info=d['info'];pcs=d['pieces']; k_=1.78/1.67 if hero else 1.0
     for p in pcs:
         if p['name'] in('robe','skirt','cloak'): lo=.022; q=p['P'][:,1]; p['P'][:,1]=np.where(q<.10,lo+(np.clip(q,-.06,.10)+.06)/.16*(.10-lo),q)
@@ -190,6 +199,8 @@ def build(name,Bn,budget,hero=False):
     keep|=(V[:,1]>H[IDX['neck']][1]-neckline)&np.isin(DOM,['upchest','clavL','clavR','armL','armR','chest']); 
     for s in 'LR':
         a=((V-H[IDX['fore'+s]])@(H[IDX['hand'+s]]-H[IDX['fore'+s]]))/np.sum((H[IDX['hand'+s]]-H[IDX['fore'+s]])**2); keep|=np.isin(DOM,['twist'+s,'fore'+s])&(a>(.5 if name in('maid','hanF','hanM') else .74))
+    if name in('swimM','swimF'): keep[:]=True
+    if name=='gown': keep|=np.isin(DOM,['armL','armR','foreL','foreR','twistL','twistR','clavL','clavR','upchest'])
     keep[13380:]=False; hide=np.zeros(len(V),bool); byname={}; skin=(cKDTree(V[:13380].copy()),vnorm(V,FV[(FV<13380).all(1)])[:13380])
     for p in pcs: byname.setdefault(p['name'],[]).append(p)
     kill={}

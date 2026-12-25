@@ -1,0 +1,14 @@
+() => {
+  // A blade or a shot parts a line; both ends fall, stay fast at their knots and settle. Enough of them and the mast goes.
+  const check = (c, m) => { if (!c) throw Error(m); };
+  let n = performance.now(); const draw = renderer.render; renderer.render = () => {}; const st = (k, ms = 33) => { for (let i = 0; i < k; i++) { n += ms; energy = 100; frame(n); } };
+  sanctuary = t + 1e6; third = false; keys = {}; x = brig.position.x; z = brig.position.z; y = 1.8; stream(true); st(6); brig.updateMatrixWorld(true);
+  const lines = []; brig.traverse(m => { for (const r of m.geometry?.userData.ropes || []) if (r.len > 2) lines.push([m, r]); }); check(lines.length > 14, "no lines on the ship " + lines.length);
+  const side = ([m, r]) => Math.sign(Math.round((r.path[0].x + r.path.at(-1).x) * 3)), star = lines.filter(q => side(q) > 0); check(star.length >= 6, "few shrouds " + star.length);
+  const cut = ([m, r]) => { const a = r.path[0].clone().lerp(r.path.at(-1), r.path.length > 2 ? 0 : .3); if (r.path.length > 2) a.copy(r.path[floor(r.path.length * .3)]); a.applyMatrix4(m.matrixWorld); const from = a.clone().add(new Vec(.6, .02, .0)), to = a.clone().add(new Vec(-.6, -.02, 0)); return ropes.shot([from, to], .03); };
+  const q = star[0], g0 = q[0].geometry, was = ropes.strands.length; check(cut(q), "a ball passes through the rope"); check(ropes.strands.length === was + 2, "no loose ends"); check(q[0].geometry.userData.ropes.some(r => r.cut), "rope still whole"); check(!q[0].geometry.userData.ropes.every(r => r.cut), "every rope went");
+  const s = ropes.strands.at(-2), tie = s.pts[0].clone(), low0 = min(...s.pts.map(p => p.y)); st(150); check(s.pts[0].distanceTo(tie) < 1e-6, "came off its knot"); const len = s.pts.reduce((l, p, i) => i ? l + p.distanceTo(s.pts[i - 1]) : 0, 0); check(abs(len / (s.len * 10) - 1) < .06, "the rope stretches " + len / (s.len * 10)); check(s.pts.every(p => isFinite(p.y)), "lost"); st(720); check(ropes.strands.slice(-2).some(s => s.still > 0), "never comes to rest");
+  // By hand, with the sword.
+  const w = star.find(q => !q[1].cut && q !== star[0]), a = w[1].path[floor(w[1].path.length / 2)].clone().applyMatrix4(w[0].matrixWorld); x = a.x - 1.2; z = a.z; y = a.y - 1.5; const d = new Vec(a.x - x, 0, 0); yaw = Math.atan2(-d.x, -d.z); pitch = 0; cam.position.set(x, y + 1.5, z); cam.rotation.set(0, yaw, 0, "YXZ"); cam.updateMatrixWorld(true); const slot = [3, 4, 5, 6, 7].find(i => impacts.meleeSpec(i)?.id === "sword"); const k = ropes.strands.length; check(ropes.slash(slot), "the sword does not cut"); check(ropes.strands.length > k, "nothing fell");
+  x = brig.position.x; z = brig.position.z; y = 1.8; for (const q of star) if (!brig.userData.dismasted) cut(q); check(brig.userData.dismasted, "the mast stands on nothing"); st(120); renderer.render = draw;
+}

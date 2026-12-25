@@ -559,6 +559,7 @@ function resolveAction() {
     return;
   }
   // Edges and fists meet whatever is really in front of them.
+  if (figures.loaded) ropes.slash(tool);
   const contact = figures.loaded && impacts.swingHit(tool);
   if (contact && !hit?.h && (contact.h.actor || !hit)) {
     const { h, w, dir } = contact;
