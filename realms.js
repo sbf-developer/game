@@ -875,10 +875,13 @@ function ignite(o, depth = 0) {
   if (fires.length >= 8 || o.gone || fires.some((f) => f.o === o)) return;
   let m = flame.clone(),
     clouds = Array.from({ length: 5 }, () => smoke.clone());
-  scene.add(m, ...clouds);
+  scene.add(m, ...clouds); m.visible = false;
+  for (const c of clouds) c.visible = false;
   fires.push({ o, m, clouds, age: 0, depth, life: o.h ? 14 : 48 });
 }
 function kindle() {
+  const tinder = blaze.reach();
+  if (tinder) return blaze.light(tinder, "Set alight");
   if (near?.clan) return toggleHearth(near);
   let site = builds.find((o) => !o.door && hypot(o.x - x, o.z - z) < 3.25);
   if (site) {
@@ -909,6 +912,7 @@ function burn(dt) {
       continue;
     }
     let scale = (o.h ? 1.95 : 1) * min(1, f.age * 2, life - f.age);
+    blaze.flamesAt({ x: o.x, y: o.y, z: o.z, r: o.h ? min(1.5, 0.35 + o.h * 0.13) : 0.36, h: o.h ? o.h * 0.8 : 0.5 }, min(1, scale / 1.6), dt, f.draw ??= { owed: 0, smoke: 0 });
     m.position.set(o.x, o.y + 0.06, o.z);
     m.rotation.y = t * 3;
     m.scale.set(scale, scale * (0.95 + 0.13 * sin(13 * t)), scale);

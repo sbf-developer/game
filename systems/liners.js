@@ -551,7 +551,30 @@ function escortDeck(u,v) {
   }
   return -Infinity;
 }
+function escortClear(g,u,v,r) {
+  for(const d of [-1,0,1])for(const w of [-1,1]){
+    const l=d*4.38*g.scale.x,b=w*1.32*g.scale.x;
+    if(ground(u+l*sin(r)+b*cos(r),v+l*cos(r)-b*sin(r))> -1.14)return false;
+  }
+  return !hullBlocked(g,u,v,r);
+}
+// The tiller of a kingdom's warship answers to whoever stands at it.
+function escortHelm() {
+  if(swim||glide||falling||mounted||sailing||passageDeck||climb)return null;
+  return flotilla.find(s=>{if(s.hp<=0)return false;const q=relativePoint(s.g);return q.y>.9&&q.y<3.2&&hypot(q.x,q.z-2.5)<1.5;})||null;
+}
+function steerEscort(dt) {
+  const s=helm.ship,g=s.g,p=g.position;
+  if(s.hp<=0||!g.parent){helm.active=false;helm.ship=null;return say("The ship is lost");}
+  floatHull(g);
+  const change=dt*.55*(+!!keys.KeyA-!!keys.KeyD),r=g.rotation.y+change;
+  helm.speed=mix(helm.speed,keys.KeyW?8.5*sailDrive(r)*(g.userData.dismasted?.3:1):keys.KeyS?-3:0,1-Math.exp(-dt*1.1));
+  const u=p.x-sin(r)*helm.speed*dt,v=p.z-cos(r)*helm.speed*dt;
+  if(escortClear(g,u,v,r)){p.x=u;p.z=v;g.rotation.y=r;yaw+=change;}else helm.speed*=.2;
+  g.localToWorld(travelPoint.set(0,2.03,2.9));x=travelPoint.x;y=travelPoint.y;z=travelPoint.z;
+}
 function moveEscort(s,dt) {
+  if(helm.ship===s)return;
   const g=s.g, p=g.position;
   const q=relativePoint(g);
   const aboard=!passageDeck&&!swim&&!glide&&!falling&&!mounted&&!sailing&&
@@ -564,13 +587,7 @@ function moveEscort(s,dt) {
   }
   const turn=max(-.34,min(.34,Math.atan2(sin(s.course-g.rotation.y),cos(s.course-g.rotation.y))))*dt;
   const r=g.rotation.y+turn;
-  const clear=(u,v,r)=>{
-    for(const d of [-1,0,1])for(const w of [-1,1]){
-      const l=d*4.38*g.scale.x,b=w*1.32*g.scale.x;
-      if(ground(u+l*sin(r)+b*cos(r),v+l*cos(r)-b*sin(r))> -1.14)return false;
-    }
-    return !hullBlocked(g,u,v,r);
-  };
+  const clear=(u,v,r)=>escortClear(g,u,v,r);
   const u=p.x-dt*sin(r)*s.pace,v=p.z-dt*cos(r)*s.pace;
   if(clear(u,v,r)){p.x=u;p.z=v;g.rotation.y=r;if(aboard)yaw+=turn;}
   else{

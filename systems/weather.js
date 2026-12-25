@@ -72,7 +72,7 @@ function weatherFrame(dt) {
     abs(deckPoint()[0]) < 1.68 &&
     y < 4;
   weather.cabin = cabin;
-  shower.visible = amount > 0.01 && !shelter && !cabin && foundry.within < .5 && cam.position.y > 0;
+  shower.visible = amount > 0.01 && !shelter && !cabin && foundry.within < .5 && annex.within < .5 && cam.position.y > 0;
   droplets.setDrawRange(0, [540, 1152, 1800][qualityIndex]);
   if (cam.position.y < 0) return;
   const dusk = 1 - smooth(min(1, abs(solar.value.y) * 2.65));

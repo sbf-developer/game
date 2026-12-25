@@ -395,6 +395,7 @@ function wound(o, damage) {
           ? 6
           : 3);
   o.hp = (o.hp ?? total) - damage;
+  if (o.name === "Wayfarer" && typeof banner !== "undefined") banner.wronged(o, o.hp <= 0);
   if (o.hp > 0) {
     if (["Wayfarer", "Tiger", "Wolf","Bear","Snow tiger"].includes(o.name)) o.hostile = t + 12;
     else o.flee = t + 2.7;

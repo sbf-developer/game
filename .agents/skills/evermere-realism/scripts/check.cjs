@@ -24,9 +24,10 @@ async function run(browser, name) {
   page.on("pageerror", e => errors.push(e.stack || e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   try {
-    await page.addInitScript(() => { window.requestAnimationFrame = () => 1; });
+    await page.addInitScript(() => { window.requestAnimationFrame = () => 1; window.noRehearsal = true; });
     await page.goto(pathToFileURL(path.join(root, "index.html")).href);
     await page.evaluate(async () => {
+      renderer.debug.checkShaderErrors = true;
       await Promise.all([finish.ready, dynamics.ready, figures.ready, fauna.ready, craft.ready]);
       if (!dynamics.active || !finish.loaded) throw Error("Check Rapier and the local material bundle");
       active = true;

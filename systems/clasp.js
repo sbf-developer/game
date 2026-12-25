@@ -1,6 +1,7 @@
 // Hands close on the real weapon surface. The palm is brought into contact
 // first, each finger then curls until it touches, and the thumb is placed to
-// oppose them. Every hand and weapon pair is solved once and kept.
+// oppose them. Every hand and weapon pair is solved ahead of time by
+// tools/grips/bake.cjs. A pair that is missing there is solved here, once.
 const clasp = (() => {
   const V = armory.V, Q = T.Quaternion, memo = new Map(), near = V(), side_ = { v: 0 };
   function shell(model, centre, reach) {
@@ -22,6 +23,7 @@ const clasp = (() => {
   }
   function solve(model, cast, side, grip, pad = 0) {
     const d = model.userData, key = d.id + cast.name + side + (grip.tag || ""); if (memo.has(key)) return memo.get(key);
+    const kept = api.stored?.[key]; if (kept) { const out = { p: V(kept[0], kept[1], kept[2]), axis: grip.axis, face: grip.face, gap: kept[3], thumb: kept[4], q: {} }; let i = 5; for (let f = 1; f < 6; f++) for (let j = 1; j < 4; j++, i += 4) out.q["f" + f + j] = new Q(kept[i], kept[i + 1], kept[i + 2], kept[i + 3]).normalize(); memo.set(key, out); return out; }
     const ix = figures.ix, R = cast.rest, h = cast.hand[side], s = cast.scale, S = shell(model, grip.p, .15), gd = (p, r) => gap(S, p.x, p.y, p.z) - pad - r;
     // The same frame as Rig.grasp, in weapon space.
     const Y = grip.axis.clone().normalize(), Zp = grip.face.clone().addScaledVector(Y, -grip.face.dot(Y)).normalize(), X = h.mirrored ? V().crossVectors(Y, Zp.clone().negate()) : V().crossVectors(Y, Zp), Z = h.mirrored ? Zp.clone().negate() : Zp;
@@ -64,5 +66,6 @@ const clasp = (() => {
   }
   // Blend a solved grip over whatever pose the fingers already have.
   function wrap(r, side, grip, w = 1) { if (!grip || w <= 0) return; for (const n in grip.q) { const b = r.bones[figures.ix[n + side]]; w >= 1 ? b.quaternion.copy(grip.q[n]) : b.quaternion.slerp(grip.q[n], w); } }
-  return { of, wrap, solve, memo };
+  const api = { of, wrap, solve, memo, stored: typeof bakedGrips === "undefined" ? null : bakedGrips };
+  return api;
 })();

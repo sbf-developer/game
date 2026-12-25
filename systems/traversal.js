@@ -12,7 +12,7 @@ function roof(o, u, v) {
   const a = abs(u - o.x),
     b = v - o.z;
   if(o.solid){
-    if(a>o.solid.a||b>o.solid.b||y+1.65<o.y+o.solid.base)return -Infinity;
+    if(a>o.solid.a||abs(b)>o.solid.b||y+1.65<o.y+o.solid.base)return -Infinity;
     return o.y+o.wallHeight+(o.spire?o.spire.h*max(0,1-hypot(a,b)/o.spire.r):0);
   }
   if(o.wallHeight&&hypot(a,b)<=o.r)return o.y+o.wallHeight;
@@ -143,7 +143,7 @@ function flySlice(dt, local) {
       }
     }
   if (shipWall(x, z) && oy < 4.06 && y > 1.8) return impact();
-  const deck = max(spans.surface(x, z, oy), works.surface(x, z, oy), foundry.surface(x, z, oy), escortDeck(x,z),shipFloor(x, z), wharf(x, z), benchTop(x, z));
+  const deck = max(spans.surface(x, z, oy), works.surface(x, z, oy), foundry.surface(x, z, oy), annex.surface(x, z, oy), escortDeck(x,z),shipFloor(x, z), wharf(x, z), benchTop(x, z));
   if (atWall(x, z) && y < wallTop && oy < wallTop - 0.24) return impact();
   if (deck >= y && oy >= deck - 0.24) return touchdown(deck);
   if (falling && y < -0.99 && ground(x, z) < -1.03) {

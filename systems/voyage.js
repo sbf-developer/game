@@ -243,6 +243,18 @@ function shipWall(u, v) {
 }
 function deckAction(run) {
   const gun=battery.action(run);if(gun)return gun;
+  if (helm.active && helm.ship) {
+    if (run) { helm.active = false; helm.ship = null; }
+    return "W/S Sail · A/D Steer · E Release helm";
+  }
+  const warship = !helm.active && escortHelm();
+  if (warship) {
+    if (run) {
+      helm.active = true; helm.ship = warship; helm.speed = 0; yaw = warship.g.rotation.y; pitch = -0.11;
+      foley.play("creak", { gain: 0.5 }); say(realms[warship.id][0] + " warship · You have the helm");
+    }
+    return "E Take helm";
+  }
   if (hypot(x - brig.position.x, z - brig.position.z) > 11) return "";
   const [a, b] = deckPoint();
   if (helm.active) {
@@ -299,11 +311,12 @@ function deckAction(run) {
   return "";
 }
 function steerBrig(dt) {
+  if (helm.ship) return steerEscort(dt);
   const change = dt * 0.59 * (+!!keys.KeyA - !!keys.KeyD),
     r = brig.rotation.y + change;
   helm.speed = mix(
     helm.speed,
-    keys.KeyW ? 9 * sailDrive(r) : keys.KeyS ? -4 : 0,
+    keys.KeyW ? 9 * sailDrive(r) * (brig.userData.dismasted ? 0.3 : 1) : keys.KeyS ? -4 : 0,
     1 - Math.exp(-dt * 1.65),
   );
   const u = brig.position.x - sin(r) * helm.speed * dt,

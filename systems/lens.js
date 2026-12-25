@@ -142,5 +142,17 @@ const filmPass=(()=>{
       renderer.setRenderTarget(null);cam.projectionMatrix.copy(proj);cam.projectionMatrixInverse.copy(proj).invert();
     }
   }
-  return {render};
+  const high=()=>qualityIndex===2&&renderer.capabilities.isWebGL2&&renderer.extensions.has("EXT_color_buffer_float");
+  // Where the world is drawn decides how its shaders are built, so both of these ask the same question as render().
+  function onto(f){
+    if(high()&&!sceneTarget){sceneTarget=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1)});history=make();write=make();frame=0;}
+    renderer.setRenderTarget(high()?sceneTarget:null);try{return f();}finally{renderer.setRenderTarget(null);}
+  }
+  const compile=()=>onto(()=>renderer.compile(scene,cam)),tiny=new T.Vector4();
+  // One small frame, seen by nobody.
+  function peek(){
+    onto(()=>{if(high()){const v=sceneTarget.viewport.clone();sceneTarget.viewport.set(0,0,2,2);renderer.setRenderTarget(sceneTarget);renderer.render(scene,cam);sceneTarget.viewport.copy(v);}
+      else{renderer.getViewport(tiny);renderer.setViewport(0,0,2,2);renderer.render(scene,cam);renderer.setViewport(tiny);}});
+  }
+  return {render,compile,peek};
 })();

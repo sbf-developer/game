@@ -3,8 +3,33 @@ const T = THREE,
   tau = PI * 2;
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(69, 1, 0.08, 900),
-  renderer = new T.WebGLRenderer({ antialias: true });
+  renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+// Reading compile logs makes the page wait for the driver. Tests switch this on.
+renderer.debug.checkShaderErrors = false;
 renderer.toneMapping=T.ACESFilmicToneMapping;
+// Every lit surface pays for every lamp the renderer knows of, near or far, lit or
+// not, and a change in their number rebuilds every shader. So lamps keep their own
+// brightness and place, and the few that matter most here are lent four real lights.
+const lamps = (() => {
+  const all = [], POOL = 4, Point = T.PointLight, pool = Array.from({ length: POOL }, () => new Point(0xffffff, 0, 10)), held = Array(POOL).fill(null), at = new T.Vector3(), here = new T.Vector3();
+  T.PointLight = class extends Point { constructor(...a) { super(...a); all.push(this); } };
+  pool.forEach(l => scene.add(l));
+  function shown(l) { let o = l; for (; o.parent; o = o.parent) if (!o.visible) return o.parent === scene || o === scene ? 0 : lost(o); return o === scene ? (l.visible ? 1 : 0) : -1; }
+  function lost(o) { while (o.parent) o = o.parent; return o === scene ? 0 : -1; }
+  function frame() {
+    cam.getWorldPosition(here); const want = [];
+    for (const l of all) {
+      const s = shown(l); l.layers.set(s < 0 ? 0 : 31); if (s < 1 || l.intensity <= .01) continue;
+      l.getWorldPosition(at); const d = Math.max(0, at.distanceTo(here) - (l.distance || 12) * .6); if (d > 70) continue;
+      want.push([l.intensity * (held.includes(l) ? 1.35 : 1) / (1 + d * d * .06), l]);
+    }
+    want.sort((a, b) => b[0] - a[0]); const keep = want.slice(0, POOL).map(w => w[1]);
+    for (let i = 0; i < POOL; i++) if (held[i] && !keep.includes(held[i])) held[i] = null;
+    for (const l of keep) if (!held.includes(l)) held[held.indexOf(null)] = l;
+    pool.forEach((p, i) => { const l = held[i]; if (!l) { p.intensity = 0; return; } l.getWorldPosition(p.position); p.color.copy(l.color); p.intensity = l.intensity; p.distance = l.distance; p.decay = l.decay; });
+  }
+  return { frame, all, pool, held };
+})();
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
 scene.fog = new T.FogExp2(0xffe6c6, 0.0062);
@@ -68,8 +93,11 @@ const gridX = new Float64Array(65536).fill(NaN),
   gridY = new Float64Array(65536);
 // The foundry stands on a made terrace between the railway and the sea.
 const foundryPlot = { x: 122, z: -18, h: 3, a: 21, b: 14, near(u, v, r = 0) { return Math.abs(u - this.x) < this.a + r && Math.abs(v - this.z) < this.b + r; } };
+// Made ground for buildings and fields: level inside a by b, eased into the land around it.
+const plotOf = (x, z, h, a, b) => ({ x, z, h, a, b, near: foundryPlot.near });
+const hotelPlot = plotOf(168, -20, 3.2, 19, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), terraces = [foundryPlot, hotelPlot, farmPlot];
 function railReserve(u, v, wide = 9) {
-  if (foundryPlot.near(u, v, 1.2)) return true;
+  if (terraces.some((p) => p.near(u, v, 1.2))) return true;
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
   const q = railPath.near(u, v, railSpot);
   if (!q || railPath.inBore(q.s)) return false;
@@ -90,8 +118,10 @@ function plainGrade(u, v, h) {
   // The building plot was levelled before the masons came.
   const pad = Math.hypot(u + 4, v - 64);
   if (pad < 21) h = mix(16.7, h, smooth(Math.max(0, (pad - 10.5) / 10.5)));
-  const terrace = Math.max(Math.abs(u - foundryPlot.x) - foundryPlot.a, Math.abs(v - foundryPlot.z) - foundryPlot.b);
-  if (terrace < 10) h = mix(foundryPlot.h, h, smooth(Math.max(0, terrace / 10)));
+  for (const p of terraces) {
+    const edge = Math.max(Math.abs(u - p.x) - p.a, Math.abs(v - p.z) - p.b);
+    if (edge < 10) h = mix(p.h, h, smooth(Math.max(0, edge / 10)));
+  }
   for (const o of plains) {
     const e = plainEdge(u, v, o);
     if (e > 30) continue;

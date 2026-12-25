@@ -38,6 +38,9 @@ const feel = (() => {
   const mark = document.createElement("div"); mark.id = "hitMark"; mark.innerHTML = "<i></i><i></i><i></i><i></i>"; document.body.append(mark); let markAt = -9, markKind = "";
   function hit(o, blow, killed) { const blade = !["rifle", "revolver", "sniper", "caster", "carbine", "bow", "crossbow", "arrow", "bolt"].includes(blow?.id); markAt = t; markKind = killed ? "kill" : blow?.part === "head" ? "head" : ""; mark.className = markKind; if (blade) { freeze = killed ? .11 : .065; shake(killed ? .22 : .13); kick.vr += (gesture.age ? 1 : -1) * .5; } }
   function parry() { freeze = .13; shake(.30); kick.vp += .9; const p = V(x - sin(yaw) * .75, y + 1.4, z - cos(yaw) * .75); impacts.spark(p, V(sin(yaw) * .3, .8, cos(yaw) * .3), 34, 0xffe6b0, 8); foley.play("block", { gain: 1.1, rate: 1.06 }); lamp.position.copy(p); lamp.color.set(0xffdca0); lamp.intensity = 18; }
+  // Being hit: the head snaps with the blow, the knees give, and the breath takes a moment to come back.
+  function struck(dir, n, cause) { const k = min(1.7, n / 13) * prefs.shake / 100, side = dir ? dir.x * cos(yaw) - dir.z * sin(yaw) : 0, ahead = dir ? -(dir.x * sin(yaw) + dir.z * cos(yaw)) : 0; kick.vr += side * 5.2 * k; kick.vy += side * 2.4 * k; kick.vp += (ahead > 0 ? -2.2 : 1.6) * k; trauma = min(1, trauma + .30 * k); stress = min(1, stress + .30 * k); buckle = min(1, buckle + .55 * k); if (n > 14) freeze = max(freeze, .05); if (energy < 34 && t > gasp) { gasp = t + 2.6; foley.play("breath", { gain: .5, rate: .9 }); } }
+  let buckle = 0, gasp = 0;
   // The instant of contact holds for a few hundredths, so a blow has weight.
   function time(dt) { if (freeze > 0) { freeze -= dt; return dt * .07; } return dt; }
   function camera(dt) {
@@ -52,7 +55,7 @@ const feel = (() => {
     cam.rotation.x += kick.p * .1 + tr * .050 * wob(31, 1) + sway * wob(1.15, 4) + run_ * B * .0075 * sin(strideClock * 2 + .6);
     cam.rotation.y += kick.y * .1 + tr * .045 * wob(27, 2) + sway * wob(.83, 7) + run_ * B * .0085 * sin(strideClock);
     cam.rotation.z += kick.r * .06 + tr * .050 * wob(23, 3) + tilt + run_ * B * .0095 * sin(strideClock) + dip * .055 + (dash ? -dash.s * .075 * sin(PI * min(1, (t - dash.at) / .24)) : 0);
-    if (first) { cam.position.y -= .020 * stress * abs(wob(9, 5)); if (dash) cam.position.y -= .16 * sin(PI * min(1, (t - dash.at) / .24)); }
+    buckle *= Math.exp(-dt * 3.2); if (first) { cam.position.y -= .20 * buckle * sin(PI * min(1, buckle * 1.4)) + .020 * stress * abs(wob(9, 5)); if (dash) cam.position.y -= .16 * sin(PI * min(1, (t - dash.at) / .24)); }
     if (!aiming) { const want = run_ * 5 + dip * 9 + (dash ? 5 : 0); slack = mix(slack, want, 1 - Math.exp(-dt * 7)); } else slack = 0; if (slack > .05) { cam.fov += slack * (1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
     lamp.intensity *= Math.exp(-dt * 26); const u = t - markAt; mark.style.opacity = u < .22 ? (1 - max(0, u - .08) / .14).toFixed(2) : 0; mark.style.setProperty("--gap", (7 + 6 * min(1, u * 9)).toFixed(1) + "px");
     veil.style.opacity = min(.85, stress * .75 + (steady ? .18 : 0)).toFixed(3);
@@ -63,5 +66,5 @@ const feel = (() => {
     if (low > .01) { const k = min(1, low), s = max(0, low - 1) / .35; r.hips.y -= .40 * k + .22 * s; r.turn("spine", .34 * k - .75 * s, 0, 0); r.turn("chest", .16 * k, 0, 0); r.turn("neck", -.32 * k + .3 * s, 0, 0); r.turn("thighL", -1.15 * k - .25 * s, 0, .10 * k); r.turn("shinL", 1.75 * k - 1.35 * s, 0, 0); r.turn("footL", -.35 * k, 0, 0); r.turn("thighR", -.62 * k - .75 * s, 0, -.12 * k); r.turn("shinR", 1.55 * k + .35 * s, 0, 0); r.turn("footR", -.25 * k, 0, 0); if (s) { r.turn("armR", .5 * s, 0, -.6 * s); r.turn("armL", -.5 * s, 0, .4 * s); } }
     if (dash) { const u = sin(PI * min(1, (t - dash.at) / .24)); r.hips.y -= .20 * u; r.turn("hips", dash.f * -.30 * u, 0, dash.s * .34 * u); r.turn("thighL", -.5 * u, 0, .25 * u * (dash.s < 0 ? 1.6 : .6)); r.turn("thighR", -.5 * u, 0, -.25 * u * (dash.s > 0 ? 1.6 : .6)); r.turn("shinL", .8 * u, 0, 0); r.turn("shinR", .8 * u, 0, 0); }
   }
-  return { key, pace: pace_, drive, shake, recoil, whip, hit, parry, time, camera, pose, get low() { return low; }, get drop() { return .58 * min(1, low) + .75 * max(0, low - 1); }, get dodging() { return !!dash || t - dashAt < .28; }, get sliding() { return !!slide; }, get crouched() { return crouched; }, get stress() { return stress; }, reset() { crouched = false; slide = dash = null; trauma = stress = freeze = 0; } };
+  return { struck, key, pace: pace_, drive, shake, recoil, whip, hit, parry, time, camera, pose, get low() { return low; }, get drop() { return .58 * min(1, low) + .75 * max(0, low - 1); }, get dodging() { return !!dash || t - dashAt < .28; }, get sliding() { return !!slide; }, get crouched() { return crouched; }, get stress() { return stress; }, reset() { crouched = false; slide = dash = null; trauma = stress = freeze = 0; } };
 })();

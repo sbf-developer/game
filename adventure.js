@@ -571,6 +571,7 @@ function resolveAction() {
     if (h.balloon || h.airship) return;
     if (!hit) {
       if (h.owner?.h && h.kind === "wood" && tool === 3) hit = h.owner;
+      else if (gunnery.hew(h, dir, tool === 3 ? 1 : tool === 4 ? 0.34 : 0)) { impacts.respond(h, w, dir); return; }
       else {
         impacts.respond(h, w, dir);
         impacts.force(h, w, dir);
