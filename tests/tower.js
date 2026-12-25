@@ -1,0 +1,19 @@
+() => {
+  const check = (c, m) => { if (!c) throw Error(m); };
+  let n = performance.now(); const draw = renderer.render; renderer.render = () => {}; const st = (k, ms = 16.7) => { for (let i = 0; i < k; i++) { n += ms; energy = 100; frame(n); } };
+  const M = corvane, P = M.plot, X = P.x, Z = P.z, B = P.h; sanctuary = t + 1e6; third = false; tool = 0; keys = {}; hours = 11; prefs.weather = "clear";
+  const here = () => [x - X, z - Z, y - B], put = (a, b, h = .1) => { x = X + a; z = Z + b; y = B + h; vy = 0; travelX = travelZ = 0; keys = {}; stream(true); st(6); }, say_ = p => p.map(v => v.toFixed(2)).join();
+  const go = (a, b, most = 400) => { for (let i = 0; i < most; i++) { const [p, q] = here(); if (hypot(a - p, b - q) < .2) break; yaw = Math.atan2(-(a - p), -(b - q)); keys = { KeyW: true }; st(1); } keys = {}; st(8); return here(); };
+  put(0, -9.4); check(M.built && !annex.list.some(o => o.broken), "did not build"); for (let a = -10; a <= 10; a += 2) for (let b = -9; b <= 9; b += 2) { check(abs(ground(X + a, Z + b) - B) < .05, "not level"); const q = railPath.near(X + a, Z + b); check(!q || q.d > 10, "on the line"); }
+  let p = go(0, -4); check(p[1] > -4.4, "cannot enter " + say_(p)); st(120); check(M.within > .8, "not indoors"); p = go(3, -5.6); p = go(3, -9, 160); check(p[1] > -6.6, "through the window " + say_(p)); p = go(7, -4, 200); check(p[0] < 6.9, "through the wall " + say_(p));
+  // Ride to each floor: the deck carries you, the gates keep you in, and you can step off.
+  go(6, -5.4); go(0, -5.2); go(0, -2.6); p = go(0, 1.0); check(M.aboard(), "cannot board " + say_(p)); check(/counting/.test(M.hint()), "hint " + M.hint()); pitch = 0; M.use(); st(40); go(0, -2, 60); check(M.aboard(), "walked out of a moving lift " + say_(here())); let top = 0, gap = 0; for (let i = 0; i < 1200 && M.lift.moving; i++) { const y0 = y; st(1); top = max(top, abs(y - y0)); gap = max(gap, abs(y - B - M.lift.y)); } check(!M.lift.moving && abs(here()[2] - 18) < .1, "never arrived " + say_(here())); check(top < .09 && gap < .12, "rough ride " + top.toFixed(3) + " " + gap.toFixed(3)); st(40);
+  p = go(0, -1.4); check(p[1] < -1.1 && abs(p[2] - 18) < .1, "cannot step off " + say_(p)); p = go(5.6, -1.4, 200); check(p[0] < 5.6 && abs(p[2] - 18) < .1, "through the office wall"); check(M.crew.filter(w => /Clerk|Tele/.test(w.role)).length === 3, "no clerks"); go(0, -1.4); go(0, 1.0); pitch = 0; check(/terrace/.test(M.hint()), "hint " + M.hint()); M.use(); for (let i = 0; i < 1600 && M.lift.moving; i++) st(1); st(40); check(abs(here()[2] - 39.6) < .1, "no terrace " + say_(here())); p = go(0, -3.6); check(p[1] < -3.3 && abs(p[2] - 39.6) < .1, "no way out to the terrace " + say_(p)); check(!M.on === false && M.within < 1, "terrace"); p = go(2.6, -8, 200); check(p[1] > -4.8 && p[2] > 39.4, "over the parapet " + say_(p)); check(/glass/.test(M.hint()), "no seeing-glass " + M.hint());
+  // Send it away and call it back.
+  M.send(0); for (let i = 0; i < 1800 && M.lift.moving; i++) st(1); check(M.lift.at === 0, "did not go down"); go(0, -3.4); p = go(0, 1, 160); check(p[1] < .1 && p[2] > 39, "walked into the shaft " + say_(p)); check(/Call/.test(M.hint()), "cannot call " + M.hint()); M.use(); for (let i = 0; i < 1800 && M.lift.moving; i++) st(1); check(M.lift.at === 2, "did not come");
+  // Nothing flies through it.
+  check(M.peak(X, Z) > 60 && M.peak(X + 30, Z) === -Infinity && airspace.top(X, Z, 3, false) > 60, "flyers do not see it"); check(M.wall(X + 6, Z, B + 12) && !M.wall(X + 9, Z, B + 12), "hollow from outside");
+  // Bronze-framed glass at every floor, one mesh of it.
+  const s = panes.sheets.get(M.glass), g = panes.sheets.get(M.gems); check(s.list.size > 500 && g.list.size > 200, "panes " + s.list.size + "," + g.list.size);
+  renderer.render = draw; return "tower ok, " + (s.list.size + g.list.size) + " panes";
+}

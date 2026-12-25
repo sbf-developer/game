@@ -82,6 +82,7 @@ function obstructed(u, v, h) {
 function council(){kingdoms.council(inside.region);}
 // Lightweight nearby glazing and reusable hand props, keyed by structure.
 const broken = new Set(),
+  brokenAt = new Map(),
   windowPanes = new Map(),
   lootProps = [],
   glaze = new T.MeshStandardMaterial({
@@ -111,7 +112,7 @@ function paneFrame(local) {
           scene.add(p);
           windowPanes.set(key, p);
           p.position.set(o.x + s * 2.025, o.deck + 0.96, o.z);
-          panes.add(p, { weld: true, onFall: () => broken.add(key), onMend: () => broken.delete(key) });
+          panes.add(p, { weld: true, onFall: (q) => { broken.add(key); if (brokenAt.has(key)) q.at = brokenAt.get(key); else brokenAt.set(key, q.at); }, onMend: () => { broken.delete(key); brokenAt.delete(key); } });
           if (broken.has(key)) for (const q of panes.sheets.get(p).list.values()) panes.fall(q, null, null, 1, true);
         }
       }
