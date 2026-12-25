@@ -258,7 +258,9 @@ landscape.onBeforeCompile = (s) => {
  if(diffuseColor.g>diffuseColor.r||diffuseColor.r>.3)diffuseColor.rgb*=mix(vec3(.30,.27,.18),vec3(1.),smoothstep(20.,42.,length(cameraPosition-loc)));
  }else if(kind.y<.5 && loc.y>.38){
  float crag=smoothstep(.15,.56,1.-slope.y+.31*(pat-.4));
- bool meadow=diffuseColor.g>diffuseColor.b*1.5 && diffuseColor.g>.8*diffuseColor.r;
+ // Turf creeps up a rock face in ragged tongues, not along the edges of the mesh.
+ float creep=1.+1.1*(fb(loc.xz*.23+loc.y*vec2(.19,.11))-.5)+.45*(n(loc.xz*1.7+loc.y)-.5);
+ bool meadow=diffuseColor.g*creep>diffuseColor.b*1.5 && diffuseColor.g*creep>.8*diffuseColor.r;
  if(meadow&&crag<.45){
    float grass=reliefMap((loc.xz+.38*pat)/2.95,vec2(0.));
    diffuseColor.rgb*=mix(vec3(.64,.74,.62),vec3(1.13,1.11,.96),fb(loc.xz*.19+.35*pat))*(.21+1.93*grass);
@@ -267,8 +269,12 @@ landscape.onBeforeCompile = (s) => {
  vec2 fault=vec2(loc.x+.37*loc.z,loc.y+.32*loc.z-.22*loc.x);
  fault+=vec2(fb(fault*.24),fb(fault*.31+17.))*1.41;
  float granite=reliefMap(fault/7.8,vec2(1.,0.));
- granite=mix(granite,.46,.66*smoothstep(29.,95.,length(cameraPosition-loc)));
- vec3 stone=vec3(.29,.262,.245)*clamp(2.6*granite-.34,.17,1.7);
+ // Far off the grain gives way to the shape of the rock: buttresses, gullies and ledges.
+ float afar=smoothstep(26.,90.,length(cameraPosition-loc));
+ if(afar>.01){float big=reliefMap(fault/31.+.13,vec2(1.,0.));granite=mix(granite,.10+.78*big,afar*.9);}
+ vec2 fall=vec2(loc.x*.8-loc.z*.6,loc.y*.21);float gully=fb(fall*.085+vec2(fb(fall*.05+3.)*2.1,0.))+.5*fb(fall*vec2(.27,.16)+9.);
+ float ledge=fb(vec2(fault.x*.05,fault.y*.33));
+ vec3 stone=vec3(.29,.262,.245)*clamp(2.6*granite-.34,.17,1.7)*mix(1.,mix(.52,1.30,smoothstep(.45,1.0,gully))*mix(.84,1.12,ledge),smoothstep(7.,16.,loc.y));stone*=mix(vec3(.94,.98,1.06),vec3(1.07,1.,.92),ledge);
  float snow=diffuseColor.b>.58?1.:0.;
  float ridge=smoothstep(.57,.81,fb(fault*.28)+.34*(1.-slope.y)) *smoothstep(14.,25.,loc.y);
  float rock=max(ridge,max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65));

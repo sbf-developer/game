@@ -186,7 +186,7 @@ function cameraView(local, dt = 0.016) {
       ? 1
       : mounted
         ? rideWeight * 0.84
-        : pace * (keys.ShiftLeft ? 0.72 : 0.29),
+        : max(railway.feel.wind * 0.95, pace * (keys.ShiftLeft ? 0.72 : 0.29)),
     1 - Math.exp(-dt * 5),
   );
   let stride =

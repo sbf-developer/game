@@ -13,12 +13,13 @@ COVER={'jerkin':['shirt','trousers'],'bodice':['shirt'],'waistcoat':['shirt'],'c
  'helm':['BODY'],'hat':['BODY'],'tails':['trousers','skirt','bootL','bootR'],'robe':['BODY','bootL','bootR','soleL','soleR','trousers'],'shirt':['BODY','trousers'],'skirt':['trousers','mailskirt','bootL','bootR'],'mailskirt':['trousers'],'cloak':['shirt'],'belt':['jerkin','bodice','cuirass','shirt','skirt','waistcoat','apron','coat','tails','cuirass_edge','jerkin_edge','bodice_edge'],'sash':['robe','shirt','skirt','tails'],'rope':['shirt','skirt']}
 for s in 'LR':
     COVER['boot'+s]=['trousers']; COVER['greave'+s]=['boot'+s,'trousers']; COVER['bracer'+s]=['shirt','BODY']; COVER['vambrace'+s]=['shirt','BODY']; COVER['cuff'+s]=['boot'+s,'shirt']; COVER['cuffc'+s]=['coat']
+SOLID={'cuirass','jerkin','bodice','greaveL','greaveR','vambraceL','vambraceR','waistcoat','coat'}|{'cowl','kerchief','collar','aventail'}
 def bvh(P,F): return BVHTree.FromPolygons([Vector(p) for p in P],[tuple(dict.fromkeys(f)) for f in F.tolist()])
-def covered(P,op,near=.026,edge=.045,gap=.010,skin=None):
+def covered(P,op,near=.026,edge=.065,gap=.010,skin=None,solid=False):
     """Tuck an inner layer behind an outer one. Only surfaces well away from the
     outer garment's opening are reported as removable, so no cut edge shows."""
-    b=bvh(op['P'],op['F']); ring=op['name'] in('helm','belt','sash','rope','hat') or op['name'].startswith(('bracer','vamb','greave')); lv=np.array([],int) if ring else loopverts(op['F'])
-    t=cKDTree(op['P'][lv]) if len(lv) else None; m=np.zeros(len(P),bool); Q=P.copy()
+    b=bvh(op['P'],op['F']); ring=op['name'] in('helm','belt','sash','rope','hat') or op['name'].startswith(('bracer','vamb','greave')); lv=np.array([],int) if ring else loopverts(op['F']); ring=ring or not len(lv)
+    t=cKDTree(op['P'][lv]) if len(lv) else None; m=np.zeros(len(P),bool); Q=P.copy(); r_=.012 if ring else .018
     for i,p in enumerate(P):
         c,n,_,d=b.find_nearest(Vector(p),near)
         if c is None: continue
@@ -27,17 +28,36 @@ def covered(P,op,near=.026,edge=.045,gap=.010,skin=None):
         n=np.array(n); o_=skin[1][skin[0].query(c)[1]]
         if n@o_<0: n=-n
         s_=(p-c)@n
-        if s_>-gap: Q[i]=c-n*gap*min(1,e/.01)
-        m[i]=e>edge
+        # Under it means under it: a line outward from this point, and from a boot-lace's width
+        # around it, must meet the outer piece. Being beside a belt is not being beneath it.
+        u_=np.cross(o_,[0,1.,0]); u_=u_/(np.linalg.norm(u_)+1e-9) if np.linalg.norm(u_)>.2 else np.array([1.,0,0]); v_=np.cross(o_,u_)
+        def over(w): return b.ray_cast(Vector(p+w-o_*.03),Vector(o_),near+.06)[0]
+        h0=over(np.zeros(3))
+        if ring:
+            # Slide straight in beneath a belt or strap; never sideways onto its rim.
+            if h0 is None: continue
+            q_=np.array(h0)-o_*.004
+            if (p-q_)@o_>0 and not solid: Q[i]=q_
+        elif s_>-gap and not solid: Q[i]=c-n*gap*min(1,e/.01)
+        if h0 is None: continue
+        m[i]=(ring or e>edge) and all(over(w) is not None for w in (u_*r_,-u_*r_,v_*r_,-v_*r_))
     return m,Q
-def decimate(P,F,ratio,uv=None,fu=None):
+def decimate(P,F,ratio,uv=None,fu=None,hem=False):
     if ratio>=1: return P,F,(None if uv is None else (uv,fu))
     o=obj(P,F,'d')
+    if hem:
+        # Hems, cuffs and necklines keep every vertex: a collapsed edge reads as torn cloth.
+        lv=loopverts(F)
+        if len(lv):
+            d=cKDTree(P[lv]).query(P)[0]; g=o.vertex_groups.new(name='soft'); n_=len(P); free=d>.012
+            for i in np.where(free)[0]: g.add([int(i)],1.,'REPLACE')
+            T0=tri(F); k=(~free)[T0].all(1).mean(); ratio=min(.95,max(ratio,k+ratio*(1-k)))
     if uv is not None:
         l=o.data.uv_layers.new(name='u'); k=0
         for pi,p in enumerate(o.data.polygons):
             for j,li in enumerate(p.loop_indices): l.data[li].uv=uv[fu[pi][j]]
-    mod(o,'TRIANGULATE'); mod(o,'DECIMATE',ratio=ratio,use_collapse_triangulate=True)
+    mod(o,'TRIANGULATE'); dm=mod(o,'DECIMATE',ratio=ratio,use_collapse_triangulate=True)
+    if hem and o.vertex_groups: dm.vertex_group='soft'; dm.vertex_group_factor=1000.
     m=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); Q=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',Q); Q=Q.reshape(-1,3); T=np.array([list(p.vertices)[:3] for p in m.polygons]); U=None
     if uv is not None:
         l=m.uv_layers[0]; U=np.array([[l.data[i].uv[:] for i in list(p.loop_indices)[:3]] for p in m.polygons])
@@ -129,6 +149,42 @@ def build(name,Bn,budget,hero=False):
     t0=time.time(); reset(); d=pickle.load(open(f'c_{name}.pkl','rb')); V=d['V'];H=d['H'];info=d['info'];pcs=d['pieces']; k_=1.78/1.67 if hero else 1.0
     for p in pcs:
         if p['name'] in('robe','skirt','cloak'): lo=.022; q=p['P'][:,1]; p['P'][:,1]=np.where(q<.10,lo+(np.clip(q,-.06,.10)+.06)/.16*(.10-lo),q)
+    for p in pcs:
+        # Closed pieces (piping, plates, belts) must face outward or they light as black lines.
+        F0=p['F']
+        if not len(loopverts(F0)):
+            T0=tri(F0); a,b,c=p['P'][T0[:,0]],p['P'][T0[:,1]],p['P'][T0[:,2]]
+            if (np.cross(a-p['P'].mean(0),b-p['P'].mean(0))*(c-p['P'].mean(0))).sum()<0:
+                t3=F0[:,2]==F0[:,3]; G=F0[:,[0,3,2,1]].copy(); G[t3]=F0[t3][:,[0,2,1,1]]; p['F']=G
+    sk0=(cKDTree(V[:13380].copy()),vnorm(V,FV[(FV<13380).all(1)])[:13380])
+    for p in pcs:
+        # A thin double shell folds through itself at the waist. Keep its outer face and iron that.
+        if p['name'] not in('cuirass','jerkin','bodice','waistcoat','coat'): continue
+        F0=p['F']; C0=p['P'][F0].mean(1); fn=np.cross(p['P'][F0[:,1]]-p['P'][F0[:,0]],p['P'][F0[:,2]]-p['P'][F0[:,0]]); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
+        o0=sk0[1][sk0[0].query(C0)[1]]; F1=F0[(fn*o0).sum(1)>.15]
+        # largest connected sheets only
+        lab=np.arange(len(p['P']))
+        while True:
+            m0=lab[F1].min(1); l2=lab.copy()
+            for k in range(4): np.minimum.at(l2,F1[:,k],m0)
+            if (l2==lab).all(): break
+            lab=l2
+        ids,ct=np.unique(lab[F1[:,0]],return_counts=True); F1=F1[np.isin(lab[F1[:,0]],ids[ct>.12*ct.max()])]
+        P1=smooth(p['P'],F1,7,.5)
+        for q in pcs:
+            if q['name']=='shirt' or q['name']=='skirt': P1=pushout(P1,F1,q['P'],q['F'],.007)
+        p['shell']=(p['P'],p['F']); p['P']=smooth(P1,F1,3,.4); p['F']=F1; print(' ',p['name'],len(F0),'->',len(F1))
+    by0={}
+    for p in pcs: by0.setdefault(p['name'],[]).append(p)
+    for p in pcs:
+        # Collars crumple where the cloth solver folds them on the shoulders: iron them, then lay them on.
+        under={'cowl':['shirt','jerkin'],'kerchief':['shirt','waistcoat','jerkin','coat'],'collar':['robe'],'aventail':['cuirass','shirt'],'tails':['skirt']}.get(p['name'])
+        if not under: continue
+        n_=2 if p['name']=='tails' else 16
+        for k in range(3):
+            p['P']=smooth(p['P'],p['F'],n_ if k==0 else 3,.5)
+            for u in under:
+                for q in by0.get(u,[]): p['P']=pushout(p['P'],p['F'],*q.get('shell',(q['P'],q['F'])),.012 if p['name']=='tails' else .009)
     # body
     T4=FV; keep=np.isin(DOM,['head','neck','jaw','eyeL','eyeR','handL','handR'])|np.array([x[0]=='f' and x[1].isdigit() for x in DOM]); neckline=.15 if name in('lady','maid') else .10
     keep|=(V[:,1]>H[IDX['neck']][1]-neckline)&np.isin(DOM,['upchest','clavL','clavR','armL','armR','chest']); 
@@ -140,7 +196,7 @@ def build(name,Bn,budget,hero=False):
     for on,un in COVER.items():
         for op in byname.get(on,[]):
             for u in un:
-                near=.05 if on in('skirt','robe','tails') and u in('trousers','bootL','bootR','soleL','soleR','mailskirt') else .026
+                near=.06 if on in('skirt','robe','tails') and u in('trousers','bootL','bootR','soleL','soleR','mailskirt','skirt') else .026
                 if u=='BODY':
                     ix=np.where(keep&~hide)[0]; m,Q=covered(V[ix],op,.03,skin=skin); 
                     if on in('helm','hat'): up_=V[ix][:,1]>H[IDX['eyeL']][1]+.032; Q=np.where(up_[:,None],Q,V[ix]); m&=up_
@@ -150,7 +206,8 @@ def build(name,Bn,budget,hero=False):
                     hide[ix[m]]=True
                 else:
                     for up in byname.get(u,[]):
-                        m,Q=covered(up['P'],op,near,skin=skin); up['P']=Q; kill[id(up)]=kill.get(id(up),np.zeros(len(up['P']),bool))|m
+                        if not len(loopverts(up['F'])) or 'shell' in up and on!='coat': continue  # plates and trims stay whole
+                        m,Q=covered(up['P'],op,near,skin=skin,solid=not len(loopverts(up['F']))); up['P']=Q; kill[id(up)]=kill.get(id(up),np.zeros(len(up['P']),bool))|m
     ok=(FV<13380).all(1)&keep[FV].any(1)&~hide[FV].all(1); F=FV[ok];Fu=FU[ok]; f,u=tris(F,Fu)
     hands=np.array([x.startswith('hand') or (x[0]=='f' and x[1].isdigit()) for x in DOM]); eyes=proxy('proxies/eyes_'+('high' if hero else 'low')+'-poly.pack',V*10)
     parts=[]
@@ -174,7 +231,9 @@ def build(name,Bn,budget,hero=False):
     B=BVHTree.FromPolygons([Vector(p) for p in np.concatenate(allP)],allF); big=[p for p in cl if len(tri(p['cF']))>700]; small=tot-sum(len(tri(p['cF'])) for p in big); rat=max(.06,min(1,(budget-small)/(tot-small)))
     CP=[];CN=[];CW=[];CU=[];CC=[];CX=[];far=[]
     for p in cl:
-        r=rat if any(p is q for q in big) else 1; tP,tT,_=decimate(p['cP'],p['cF'],r); 
+        r=rat if any(p is q for q in big) else 1
+        if r<1 and p['name'] in SOLID: r=1 if p['name'][:-1] in('greave','vambrace') else max(r,.72)
+        tP,tT,_=decimate(p['cP'],p['cF'],r,hem=True); 
         if r>=1: tT=tri(p['cF'])
         _,i=cKDTree(p['cP']).query(tP); N_=p['cN'][i];W_=p['cW'][i]; 
         # keep collapsed facets facing with the smooth normals
@@ -187,7 +246,7 @@ def build(name,Bn,budget,hero=False):
         else: uv,ch=charts(tP,tT,W_,H,d['T'],p['name'])
         tint=1 if p['name'] in info['tint'] else 0; c=srgb(p['color']); n=len(tT)*3; g=tT.reshape(-1)
         CP.append(tP[g]);CN.append(N_[g]);CW.append(W_[g]);CU.append(uv.reshape(-1,2));CC.append(np.tile(c,(n,1))); sw=p['sway'][p['cU']][i][g] if cape else np.clip((H[0,1]-.05-tP[g][:,1])/.8,0,1)*(p['name'] in('skirt','tails','apron','robe'))*.5
-        CX.append(np.stack([np.full(n,8 if cape else p['layer']),np.full(n,tint*255),np.full(n,p['metal']*255),np.clip(sw,0,1)*255],1)); far.append((tP,tT,W_,c,tint))
+        CX.append(np.stack([np.full(n,8 if cape else p['layer']),np.full(n,tint*255),np.full(n,p['metal']*255),np.floor(np.clip(sw,0,1)*127)*2+(p['name'] in('tails','apron'))*(sw>0)],1))  # odd sway marks an outer layer; far.append((tP,tT,W_,c,tint))
     P_=np.concatenate(CP);N_=np.concatenate(CN);W_=np.concatenate(CW);U_=np.concatenate(CU);C_=np.concatenate(CC);X_=np.concatenate(CX)
     i,inv=weld((P_,2e4),(U_,2e3),(N_,30),(C_,1),(X_,1)); bi,bw=topw(W_[i]); A_=ao(P_[i],N_[i],B)
     J=dict(name=name,hair=info['haircol'],stubble=info.get('stubble',0),scale=k_)
@@ -233,5 +292,5 @@ def build(name,Bn,budget,hero=False):
     print(name,'cloth',tot,'->',len(J and CP and np.concatenate(CP))//3,'skin',sktri,'hair',len(inv)//3,'far',len(T_),round(time.time()-t0),'s',flush=True); return J
 if __name__=='__main__':
     B=Bin(); out=[]
-    for n in sys.argv[2:]: out.append(build(n,B,24000 if n=='ranger' else 9500,n=='ranger'))
+    for n in sys.argv[2:]: out.append(build(n,B,26000 if n=='ranger' else 19000,n=='ranger'))
     pickle.dump((out,B.b),open(sys.argv[1],'wb'))

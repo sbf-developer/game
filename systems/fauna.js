@@ -17,13 +17,13 @@ const fauna = (() => {
       s.uniforms.grain = { value: grain }; s.vertexShader = "varying vec3 hairAt,hairEye;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nhairAt=position;").replace("#include <project_vertex>", "#include <project_vertex>\nhairEye=-mvPosition.xyz;");
       s.fragmentShader = field + "varying vec3 hairAt,hairEye;\n" + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
         vec2 lay=vec2(hairAt.z*.9-hairAt.y*.35,hairAt.y+hairAt.z*.42+hairAt.x*.6);
-        float nearBy=1.-smoothstep(4.,13.,length(hairEye)),lash=n(lay*vec2(60.,420.))*.62+n(lay*vec2(30.,190.)+7.)*.38,dapple=fb(lay*8.5+hairAt.x*5.);
+        float nearBy=1.-smoothstep(4.,13.,length(hairEye)),lash=n(hairAt.zy*vec2(420.,90.)+hairAt.x*60.)*.62+n(hairAt.zy*vec2(200.,46.)+7.)*.38,dapple=fb(lay*8.5+hairAt.x*5.);
         float dark=dot(diffuseColor.rgb,vec3(.3,.6,.1));
-        diffuseColor.rgb*=1.+nearBy*(lash-.5)*.34;
+        diffuseColor.rgb*=1.+nearBy*(lash-.5)*.09;
         diffuseColor.rgb*=mix(1.,.80+.40*dapple,smoothstep(.03,.4,dark));`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(roughness-.30*(1.-smoothstep(.0,.028,dark))+.12*(lash-.5),.12,1.);if(dark<.004)roughnessFactor=.12;")
         .replace("#include <normal_fragment_maps>", `vec3 dpx=dFdx(hairEye),dpy=dFdy(hairEye);float hx=dFdx(lash),hy=dFdy(lash);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dtm=dot(dpx,r1);
-          normal=normalize(abs(dtm)*normal-.0011*nearBy*sign(dtm)*(hx*r1+hy*r2)*step(.004,dark));`)
+          normal=normalize(abs(dtm)*normal-.00030*nearBy*sign(dtm)*(hx*r1+hy*r2)*step(.004,dark));`)
         .replace("#include <opaque_fragment>", `float skim=pow(1.-clamp(abs(dot(normal,normalize(hairEye))),0.,1.),2.6);
           outgoingLight+=diffuseColor.rgb*skim*.55*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse+.02);
           #include <opaque_fragment>`);

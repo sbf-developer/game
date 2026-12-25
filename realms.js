@@ -189,14 +189,15 @@ sky.material.fragmentShader = sky.material.fragmentShader
   .replace(
     "gl_FragColor=vec4(c,1.);",
     `
- float star=smoothstep(.996,1.,n(floor(d.xz/(d.y+1.02)*430.)+.5))*smoothstep(.0,.4,d.y);
+ vec2 sp=d.xz/(d.y+1.02)*330.,cell=floor(sp);float pick=n(cell+.5),mag=n(cell*1.7+31.5);vec2 off=fract(sp)-.5-.3*vec2(mag-.5,pick*7.-6.8);
+ float wide=max(.06,length(fwidth(sp))*.52),star=smoothstep(.985,.999,pick)*smoothstep(wide,0.,length(off))*(.25+1.5*mag*mag*mag)*smoothstep(.10,.46,d.y)*smoothstep(.42,.10,lightness);
  vec3 night=mix(vec3(.12,.21,.33),vec3(.02,.04,.12),smoothstep(.0,.58,d.y))+star*.86+vec3(.76,.87,.96)*(1.-smoothstep(.029,.033,length(d+normalize(solar))));
  c+=vec3(.28,.025,-.12)*exp(-4.*abs(d.y))*(1.-abs(2.*lightness-1.));
  gl_FragColor=vec4(mix(night,c,lightness),1.);`,
   );
 sea.material.fragmentShader = sea.material.fragmentShader.replace(
   /}\s*$/,
-  "gl_FragColor.rgb*=mix(vec3(.13,.25,.39),vec3(1.),cameraPosition.y<0.?1.:lightness);}",
+  "gl_FragColor.rgb*=mix(vec3(.07,.14,.22),vec3(1.),cameraPosition.y<0.?1.:lightness);}",
 );
 const daylightColor = new T.Color(),
   nightFog = new T.Color(0x203752);
@@ -211,8 +212,8 @@ function cycle(dt) {
     level = smooth(max(0, min(1, k * 2.8 + 0.43)));
   sunLevel.value = level;
   solar.value.set(0.82 * cos(angle), 0.73 * k, -0.8);
-  sun.intensity = 0.23 + 1.87 * level;
-  ambient.intensity = 0.65 + level;
+  sun.intensity = 0.40 + 1.70 * level;
+  ambient.intensity = 0.95 + 0.70 * level;
   ambient.color.set(0x8597dc).lerp(daylightColor.set(0xfffaff), level);
   if (cam.position.y >= 0)
     scene.fog.color.copy(nightFog).lerp(daylightColor.set(0xb5d6e8), level);

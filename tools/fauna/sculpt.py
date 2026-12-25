@@ -37,6 +37,15 @@ def horn(pts,r0,r1,col,n=8,ridge=0,m=None):
     for i in range(m-1):
         for j in range(n): a,b=i*n+j,i*n+(j+1)%n; F+=[[a,b,a+n],[b,b+n,a+n]]
     c=lin(rgb(col))*np.repeat(.62+.5*u,n)[:,None]; return P,np.array(F),N,c
+def lock(pts,w,col,out,m=7):
+    "A flat tapering lock of hair: three strips across, lighter in the middle, facing outward."
+    from scipy.interpolate import CubicSpline
+    pts=np.array(pts,float); u=np.linspace(0,1,m); C=CubicSpline(np.linspace(0,1,len(pts)),pts)(u); T_=np.gradient(C,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True); o=np.array(out,float); S_=np.cross(T_,o); S_/=np.linalg.norm(S_,axis=1,keepdims=True)+1e-9; O=np.cross(S_,T_)
+    W_=w*np.minimum(1,.55+u*2.2)*(1-u**2.4*.93); k=np.array([-1,-.34,.34,1]); P=np.concatenate([C+S_*(W_*a)[:,None]+O*(W_*.30*(1-a*a))[:,None] for a in k]); N=np.concatenate([O*(1-.45*abs(a))+S_*a*.55 for a in k]); N/=np.linalg.norm(N,axis=1,keepdims=True)
+    F=[]
+    for j in range(3):
+        for i in range(m-1): a,b=j*m+i,(j+1)*m+i; F+=[[a,b,a+1],[b,b+1,a+1]]
+    c=lin(rgb(col))*np.concatenate([(.60+.45*u)*(1.12 if abs(a)<.5 else .74) for a in k])[:,None]; return P,np.array(F),N,c
 def cat(L):
     o=0;P=[];F=[];N=[];C=[]
     for p,f,n,c in L: P.append(p);F.append(f+o);N.append(n);C.append(c);o+=len(p)
@@ -49,8 +58,8 @@ def horse_parts():
     body=[('e',(0,1.33,-.05),(.31,.385,.62)),('e',(0,1.37,.47),(.265,.40,.36)),('e',(0,1.40,-.60),(.30,.37,.38)),('e',(0,1.60,.40),(.10,.16,.34)),('e2',(.17,1.30,.55),(.13,.30,.22)),('e2',(.19,1.33,-.66),(.135,.33,.27)),('c',(0,1.36,.55),(0,1.56,.78),.27,.20,.72),('e',(0,1.62,-.70),(.17,.13,.30)),('e2',(.10,1.12,.72),(.09,.15,.12)),('e',(0,1.10,-.30),(.22,.16,.35))]
     neck=[('c',(0,1.42,.56),(0,1.86,.90),.265,.165,.60),('c',(0,1.80,.86),(0,2.13,1.07),.17,.128,.72),('c',(0,1.28,.68),(0,1.80,.99),.15,.10,.7),('e',(0,2.10,1.15),(.112,.155,.17)),('e2',(.070,2.02,1.19),(.055,.12,.10)),('c',(0,2.08,1.24),(0,1.80,1.52),.106,.074,.86),('e',(0,1.775,1.555),(.078,.080,.088)),('e',(0,1.735,1.50),(.052,.045,.07)),('c2',(.055,2.14,1.23),(.050,1.96,1.40),.030,.020),('e2',(.093,2.125,1.215),(.026,.032,.045)),('e2',(.092,2.108,1.232),(.018,.020,.024),dict(cut=1,k=.012)),('e2',(.050,1.795,1.615),(.020,.028,.018),dict(cut=1,k=.014)),('e',(0,1.742,1.60),(.09,.007,.05),dict(cut=1,k=.012)),
       ('c2',(.062,2.225,1.065),(.080,2.345,1.040),.036,.012,.62),('c2',(.076,2.255,1.092),(.090,2.330,1.058),.020,.008,dict(cut=1,k=.01))]
-    upper=lambda e:[('e',(0,-.02,0),(.115,.25,.19)),('c',(0,-.12,.0),(0,-.44,-.035*e),.112 if e>0 else .135,.066),('c',(.0,-.40,-.035*e),(0,-.60,-.05*e),.064,.052),('e',(0,-.70,-.045*e),(.056,.080,.064)),('c',(0,-.58,-.05*e),(0,-.74,-.05*e),.050,.050)]
-    lower=lambda e:[('e',(0,0,0.004),(.054,.072,.060)),('c',(0,-.04,.0),(0,-.38,.012),.040,.034),('c',(0,-.06,-.022),(0,-.38,-.012),.018,.018),('e',(0,-.40,.014),(.046,.052,.052)),('c',(0,-.40,.014),(0,-.50,.058),.040,.040)]
+    upper=lambda e:[('e',(0,.02,0),(.098,.25,.18)),('c',(0,-.12,.0),(0,-.42,-.035*e),.088 if e>0 else .118,.052 if e>0 else .058),('c',(.0,-.38,-.035*e),(0,-.60,-.05*e),.052,.044),('e',(0,-.70,-.045*e),(.043,.085,.050)),('c',(0,-.58,-.05*e),(0,-.74,-.05*e),.044,.041)]
+    lower=lambda e:[('e',(0,0,0.004),(.041,.075,.047)),('c',(0,-.04,.0),(0,-.38,.010),.034,.026),('c',(0,-.06,-.024),(0,-.38,-.014),.015,.015),('e',(0,-.40,.012),(.038,.046,.044)),('c',(0,-.40,.014),(0,-.50,.058),.033,.036)]
     hoof=[('c',(0,-.525,.062),(0,-.575,.085),.050,.066),('e',(0,-.61,.09),(.16,.028,.18),dict(cut=1,k=.004))]
     return body,neck,upper,lower,hoof
 def build_horse(coat,mane,sock,blaze,muzz):
@@ -87,18 +96,23 @@ def build_horse(coat,mane,sock,blaze,muzz):
         for a in np.linspace(-.9,1.0,11): o=e_+fw*np.sin(a)*er*1.08+up*np.cos(a)*er*.62+d*er*(.46+.42*np.cos(a)); L.append(horn([o,o+d*.012-up*.002+fw*.003,o+d*.021-up*.009+fw*.006],.0011,.0003,0x14100e,3,0,4))
     # Mane: fine overlapping hair locks in three depths, falling mostly to one side, and a forelock.
     rng=np.random.default_rng(5)
-    for i in range(150):
-        u=(i+rng.random())/150; a=v(0,1.70+.585*u,.555+.515*u+.05*np.sin(u*3)); w=.088+.022*(i%3)+.008*rng.normal(); l=.34*(1-.38*u)*(.72+.45*rng.random()); s=1 if i%6 else -1; tint=1+.22*rng.normal(); wv=.012*rng.normal()
-        q=[a,a+v(s*w*.62,.018,-.010),a+v(s*(w+.052),-l*.42,.012+wv),a+v(s*(w+.040+.01*rng.normal()),-l*.75,.018-wv),a+v(s*(w+.030+.015*rng.normal()),-l,.028+2.4*wv)]; P,F,N,C=horn(q,.0125,.0016,mane,4,0,7); C=np.clip(C*tint,0,1); L.append((P,F,N,C))
-    for i in range(22): x=(i-10.5)*.0042; y_=.02*rng.normal(); L.append(horn([(x,2.285,1.055),(x*1.7,2.283,1.14),(x*2.3+.006*rng.normal(),2.18,1.246),(x*2.2+.01*rng.normal(),2.05+y_,1.342)],.0095,.0014,mane,4,0,7))
+    for i in range(320):
+        u=(i+rng.random())/320; a=v(0,1.70+.585*u,.555+.515*u+.05*np.sin(u*3)); w=.088+.022*(i%3)+.008*rng.normal(); l=.34*(1-.38*u)*(.72+.45*rng.random()); s=1 if i%7 else -1; tint=1+.13*rng.normal(); wv=.005*rng.normal()
+        q=[a,a+v(s*w*.62,.018,-.010),a+v(s*(w+.052),-l*.42,.012+wv),a+v(s*(w+.040+.01*rng.normal()),-l*.75,.018-wv),a+v(s*(w+.030+.007*rng.normal()),-l,.028+2.4*wv)]; P,F,N,C=lock(q,.0135+.004*rng.random(),mane,(s,.25,.05)); C=np.clip(C*tint,0,1); L.append((P,F,N,C))
+    for i in range(60): x=(i-29.5)*.00165; y_=.02*rng.normal(); L.append(lock([(x,2.285,1.055),(x*1.7,2.283,1.14),(x*2.3+.006*rng.normal(),2.18,1.246),(x*2.2+.01*rng.normal(),2.05+y_,1.342)],.0080,mane,(0,.45,1.)))
     # bridle cut from the head's own surface
-    for test,tr in ((lambda P:np.maximum(1.455-(P[...,2]*.72-P[...,1]*.69+1.76)*1-.0,0)*0+np.abs((P[...,2]-1.43)*.72-(P[...,1]-1.86)*.69)-.012,420),(lambda P:np.maximum(np.abs((P[...,2]-1.155)*.72-(P[...,1]-2.15)*.69+.0)-.011,0*P[...,1]),420)):
+    for test,tr in ((lambda P:np.abs((P[...,2]-1.43)*.72-(P[...,1]-1.86)*.69)-.012,420),):
         L.append(shell(lambda P,test=test:np.maximum.reduce([fn(P)-.010,-(fn(P)+.008),test(P),1.62-P[...,1],1.02-P[...,2]]),((-.2,1.6,.95),(.2,2.36,1.65)),.0085,tr,0x3d2417,0))
+    # The browband follows the forehead below the ears, well clear of the eyes.
+    bb=[]
+    for a in np.linspace(-1.25,1.25,15):
+        d_=v(np.sin(a),.62*np.cos(a)+.30,.78*np.cos(a)); d_/=np.linalg.norm(d_); q_=v(0,2.12,1.09)+np.outer(np.linspace(0,.34,500),d_); h_=np.argmax(fn(q_)>0); bb.append(tuple(q_[h_]+d_*.003))
+    L.append(horn(bb,.0065,.0065,0x3d2417,6,0,28))
     for s in(1,-1): L.append(horn([(s*.112,2.21,1.10),(s*.124,2.06,1.21),(s*.112,1.93,1.35),(s*.092,1.83,1.45)],.0085,.0085,0x3d2417,6)); L.append(horn([(s*.095,1.80,1.49),(s*.19,1.72,1.18),(s*.24,1.72,.80),(s*.17,1.80,.40)],.007,.007,0x3d2417,5)); L.append(ball((s*.095,1.812,1.485),.017,0xc79a4a,6,(.5,1,1)))
     out['neck']=cat(L)
     L=[]; 
-    for i in range(84):
-        a=i*2.4; r=.058*np.sqrt(i/84); x,z=r*np.cos(a),r*np.sin(a)*.7; q=[(x*.4,.02,z*.3),(x*1.2,.0,-.09+z),(x*2.0+.008*rng.normal(),-.35,-.20+z*1.6),(x*2.6+.02*rng.normal(),-.72,-.20+z*2.1+.02*rng.normal()),(x*2.0+.03*rng.normal(),-1.0-.16*rng.random(),-.15+z*1.7+.03*rng.normal())]; P,F,N,C=horn(q,.0150,.0014,mane,4,0,8); L.append((P,F,N,np.clip(C*(1+.2*rng.normal()),0,1)))
+    for i in range(170):
+        a=i*2.4; r=.058*np.sqrt(i/170); x,z=r*np.cos(a),r*np.sin(a)*.7; q=[(x*.4,.02,z*.3),(x*1.2,.0,-.09+z),(x*2.0+.008*rng.normal(),-.35,-.20+z*1.6),(x*2.6+.02*rng.normal(),-.72,-.20+z*2.1+.02*rng.normal()),(x*2.0+.03*rng.normal(),-1.0-.16*rng.random(),-.15+z*1.7+.03*rng.normal())]; P,F,N,C=lock(q,.0130+.004*rng.random(),mane,(x+1e-3,.1,z-.03),8); L.append((P,F,N,np.clip(C*(1+.2*rng.normal()),0,1)))
     out['tail']=cat(L)
     for e,k in((1,'fore'),(-1,'hind')):
         P,F,N=mesh(lambda q:U(q,upper(e),.05),(-.2,-.85,-.26),(.2,.30,.26),.0125,900); C=np.tile(c0,(len(P),1)); d=sm(-.45,-.72,P[:,1])[:,None]; C=C*(1-d*sock[0])+m0*d*sock[0]; out[k]=(P,F,N,C)
@@ -168,6 +182,6 @@ if __name__=='__main__':
     B=Bin(); out={}
     for k in('Stag','Dune oryx','Alpine ibex','Wolf','Tiger','Bear'): out[k]=store(B,quad(k)); print(k,out[k]['t'],flush=True)
     H={}
-    for name,a in dict(grey=(0xd9d2c6,0xa9a196,(.35,0),0,0x6f625c),bay=(0x7a3f22,0x17110f,(.85,.9),1,0x2c1d18),dark=(0x3f2a22,0x120d0c,(.6,.0),0,0x1c1412),cream=(0xd8c19a,0xefe4cd,(.0,.6),1,0x8a6a58),chestnut=(0x86462a,0x6d3a22,(.1,.9),1,0x4a2a20)).items():
+    for name,a in dict(grey=(0xb4ada2,0x8f887e,(.45,.15),0,0x4f4540),bay=(0x7a3f22,0x17110f,(.85,.9),1,0x2c1d18),dark=(0x3f2a22,0x120d0c,(.6,.0),0,0x1c1412),cream=(0xd8c19a,0xefe4cd,(.0,.6),1,0x8a6a58),chestnut=(0x86462a,0x6d3a22,(.1,.9),1,0x4a2a20)).items():
         g=build_horse(*a); H[name]={k:store(B,x) for k,x in g.items()}; print(name,sum(x['t'] for x in H[name].values()),flush=True)
     raw=b''.join(B.b); s='// Sculpted wildlife and horses. Built by tools/fauna, see assets/SOURCES.md.\nconst faunaPack={meta:'+json.dumps(dict(wild=out,horse=H),separators=(',',':'))+',data:"'+base64.b64encode(gzip.compress(raw,9)).decode()+'"};\n'; open('/home/claude/game/assets/fauna.js','w').write(s); print('js',len(s))

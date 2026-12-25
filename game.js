@@ -1118,7 +1118,7 @@ function frame(now) {
     p.h = 4 * scale;
   }
   animateItems(dt);
-  if (!glide) rollAngle = 0;
+  if (!glide) rollAngle = railway.aboard ? railway.brace(dt).roll : (railway.feel.wind = 0);
   rideFrame(dt);
   cameraView(local, dt);
   bridge.camera(dt);

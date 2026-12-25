@@ -35,7 +35,7 @@ const figures = (() => {
         cloth: surface(f.cloth), skin: surface(f.skin), hairs: surface(f.hairm) };
       c.inverses = rest.map(v => new T.Matrix4().makeTranslation(-v.x, -v.y, -v.z));
       c.local = rest.map((v, i) => parents[i] < 0 ? v.clone() : v.clone().sub(rest[parents[i]]));
-      grips(c);
+      grips(c); c.clear = berth(c);
       c.far = distant(read(f.far.pos), read(f.far.col), read(f.far.ix), c);
     }
     for (const [n, c] of Object.entries(meta.clips)) clips[n] = { ...c, q: read(c.q), root: read(c.root) };
@@ -54,6 +54,12 @@ const figures = (() => {
     g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("color", new T.BufferAttribute(C, 3));
     g.setAttribute("portraitUV", new T.BufferAttribute(new Float32Array(n * 3), 3)); g.computeVertexNormals();
     return soften({ geometry: g }).geometry;
+  }
+  // How far the arms must hang from the body so hands pass beside a skirt, not through it.
+  function berth(c) {
+    const p = c.cloth.attributes.position.array, a = c.cloth.attributes.aux.array, S = c.rest[ix.armL], hip = c.rest[ix.hips].y, L = c.rest[ix.foreL].distanceTo(S) + c.rest[ix.handL].distanceTo(c.rest[ix.foreL]) + .05; let w = 0;
+    for (let i = 0, j = 0; i < a.length; i += 4, j += 3) if (a[i + 3] > 4 && p[j + 1] < hip + .02 && p[j + 1] > hip - .22 && Math.abs(p[j + 2]) < .12) w = Math.max(w, Math.abs(p[j]));
+    return w ? Math.min(.30, Math.max(0, Math.asin(Math.min(.8, (w + .045 - Math.abs(S.x)) / L)) - .10)) : 0;
   }
   // Natural hand axes come from each skeleton, since every body differs.
   function grips(c) {
@@ -92,10 +98,15 @@ const figures = (() => {
     weave.wrapS = weave.wrapT = T.RepeatWrapping; weave.magFilter = T.LinearFilter; weave.minFilter = T.LinearMipmapLinearFilter; weave.generateMipmaps = true; weave.anisotropy = min(4, renderer.capabilities.getMaxAnisotropy()); weave.needsUpdate = true;
     const make = skinned => {
       const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 1, metalness: 1 });
-      m.customProgramCacheKey = () => "tailored" + skinned;
+      m.customProgramCacheKey = () => "tailored-legs" + skinned;
       m.onBeforeCompile = s => {
         Object.assign(s.uniforms, { weave: { value: weave }, fabrics: { value: fabrics }, dampness: wet, hemNodes: { value: hemNodes }, clothSpeed, breeze: time, tailWind: windPower });
-        s.vertexShader = `attribute vec4 dye,aux;varying vec4 vDye,vAux;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;
+        s.vertexShader = (skinned ? `
+          // Push a point of cloth out, away from the body's middle, until it clears one leg bone.
+          vec3 drapeOver(vec3 p,vec3 o,vec3 a,vec3 b,float r){
+            vec3 ab=b-a;float k=clamp(dot(p-a,ab)/dot(ab,ab),0.,1.);vec3 q=a+ab*k,d=p-q;d.y*=.35;float h=dot(d,o),c=dot(d,d)-h*h;
+            if(c<r*r){float reach_=-h+sqrt(r*r-c);if(reach_>0.&&reach_<.5)p+=o*reach_;}return p;}
+        ` : "") + `attribute vec4 dye,aux;varying vec4 vDye,vAux;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;
           uniform vec2 hemNodes[5];uniform float clothSpeed,breeze,tailWind;\n` + s.vertexShader
           .replace("#include <begin_vertex>", `#include <begin_vertex>
            vDye=dye;vAux=aux;vThread=aux.x>7.5?uv*32767./8000.:uv*32767./8000.;vRegion=vec3(1.);
@@ -110,6 +121,11 @@ const figures = (() => {
              transformed.x+=hung*(.012+.02*tailWind)*sin(breeze*2.7+position.y*3.);
              transformed.z-=hung*(.01+.03*tailWind)*(1.+sin(breeze*3.1+position.x*9.));
            }else transformed.xz+=hung*hung*(.012+.02*tailWind)*vec2(sin(drift*1.9+position.y*5.),cos(drift*1.6+position.x*7.));` : ""}`)
+          .replace("#include <skinning_vertex>", `#include <skinning_vertex>
+           ${skinned ? `if(aux.w>2.&&aux.x<7.5){mat4 L=getBoneMatrix(${count + 1}.);vec3 hl=L[3].xyz,hr=vec3(L[3].w,hl.yz),kl=L[0].xyz,kr=vec3(L[0].w,L[1].xy),al=vec3(L[1].zw,L[2].x),ar=L[2].yzw;
+             vec3 mid=(hl+hr)*.5,o=vec3(transformed.x-mid.x,0.,transformed.z-mid.z);float l=length(o);if(l>.02){o/=l;vec3 was=transformed;float over=mod(aux.w+.5,2.)>1.?.026:0.;
+             transformed=drapeOver(transformed,o,hl,kl,.098+over);transformed=drapeOver(transformed,o,hr,kr,.098+over);transformed=drapeOver(transformed,o,kl,al,.082+over);transformed=drapeOver(transformed,o,kr,ar,.082+over);
+             transformed=mix(was,transformed,smoothstep(.0,.12,aux.w/255.));}}` : ""}`)
           .replace("#include <project_vertex>", "#include <project_vertex>\nvEyeAt=-mvPosition.xyz;");
         s.fragmentShader = `precision highp sampler2DArray;uniform sampler2DArray weave;uniform sampler2D fabrics;uniform float dampness;
           varying vec4 vDye,vAux;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;\n` + perturb + "\n" + s.fragmentShader
@@ -121,18 +137,18 @@ const figures = (() => {
            vec3 cloth=pow(vDye.rgb,vec3(2.2));
            if(cape){vec3 star=pow(texture2D(fabrics,vThread).rgb,vec3(1.75));cloth=star*1.18;}
            cloth*=mix(vec3(1.),vRegion,vAux.y/255.);
-           float relief=slot==3.?1.5:slot==2.?1.15:.95;
+           float relief=slot==3.?1.5:slot==2.?1.15:slot==4.?.30:.95;
            cloth*=1.+relief*(woven.z-.6)*1.45;
            float shadeAO=cape?1.:vDye.a;
            float soak=dampness*(1.-vAux.z/255.);
            diffuseColor.rgb=max(cloth,vec3(0.))*mix(.74,1.,shadeAO)*(1.-.34*soak);`)
           .replace("#include <roughnessmap_fragment>", `float metalPart=vAux.z/255.;
-           float roughnessFactor=slot<1.5?.93:slot<2.5?.62-.3*(woven.z-.5):slot<3.5?.42:slot<4.5?.34-.5*(woven.z-.6):slot<5.5?.9:slot<6.5?.33-.4*(woven.z-.6):slot<7.5?.8:.46-.35*(woven.z-.55);
+           float roughnessFactor=slot<1.5?.93:slot<2.5?.62-.3*(woven.z-.5):slot<3.5?.42:slot<4.5?.30-.22*(woven.z-.6):slot<5.5?.9:slot<6.5?.33-.4*(woven.z-.6):slot<7.5?.8:.46-.35*(woven.z-.55);
            roughnessFactor=clamp(roughnessFactor-.3*dampness,.16,1.);`)
           .replace("#include <metalnessmap_fragment>", "float metalnessFactor=metalPart*.92;")
           .replace("#include <normal_fragment_maps>", `
            float crisp=1.-smoothstep(6.,17.,length(vEyeAt));
-           vec3 bumpy=vec3((woven.xy*2.-1.)*crisp*(slot==4.||slot==8.?.5:.85),1.);
+           vec3 bumpy=vec3((woven.xy*2.-1.)*crisp*(slot==4.?.22:slot==8.?.5:.85),1.);
            normal=clothNormal(-vEyeAt,normal,thread,normalize(bumpy),faceDirection);`)
           .replace("#include <aomap_fragment>", `reflectedLight.indirectDiffuse*=shadeAO;reflectedLight.indirectSpecular*=shadeAO*shadeAO;reflectedLight.directDiffuse*=mix(.72,1.,shadeAO);`)
           .replace("#include <opaque_fragment>", `
@@ -215,17 +231,20 @@ const figures = (() => {
   })().catch(e => console.warn("Detailed people unavailable, keeping simple bodies", e));
 
   // ---- One rig ----
-  const v1 = new Vec(), v2 = new Vec(), v3 = new Vec(), m1 = new T.Matrix4(), q1 = new Q(), q2 = new Q(), q3 = new Q();
+  const v1 = new Vec(), v2 = new Vec(), v3 = new Vec(), m1 = new T.Matrix4(), q1 = new Q(), q2 = new Q(), q3 = new Q(); const inv = new T.Matrix4(), v9 = new Vec();
   const mapped = meta.clipBones.map(n => ix[n]);
   class Rig {
     constructor(c, pieces) {
       this.cast = c; this.root = new T.Group(); this.root.rotation.y = PI;
       this.bones = c.local.map(p => { const b = new T.Bone(); b.position.copy(p); return b; });
       this.bones.forEach((b, i) => { if (parents[i] < 0) this.root.add(b); else this.bones[parents[i]].add(b); });
-      this.skeleton = new T.Skeleton(this.bones.concat(new T.Bone()), c.inverses.concat(new T.Matrix4()));
+      this.skeleton = new T.Skeleton(this.bones.concat(new T.Bone(), new T.Bone()), c.inverses.concat(new T.Matrix4(), new T.Matrix4()));
       this.mine = [0, 0, c.mscale, c.stubble, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1];
       const update = T.Skeleton.prototype.update, me = this;
-      this.skeleton.update = function () { update.call(this); this.boneMatrices.set(me.mine, count * 16); };
+      this.skeleton.update = function () { update.call(this); this.boneMatrices.set(me.mine, count * 16);
+        // Where the legs are now, so a skirt can lie over them instead of being cut by them.
+        inv.copy(me.root.matrixWorld).invert(); const m = this.boneMatrices, at = (count + 1) * 16, put = (n, k) => { v9.setFromMatrixPosition(me.bones[ix[n]].matrixWorld).applyMatrix4(inv); m[at + k] = v9.x; m[at + k + 1] = v9.y; m[at + k + 2] = v9.z; };
+        put("shinL", 0); put("shinR", 3); put("footL", 6); put("footR", 9); put("thighR", 12); const rx = m[at + 12]; put("thighL", 12); m[at + 15] = rx; };
       this.meshes = (pieces || [[c.cloth, clothMat], [c.skin, c.skinMat], [c.hairs, c.hairMat]]).map(([g, m]) => {
         const o = new T.SkinnedMesh(g, m); this.root.add(o); o.bind(this.skeleton, new T.Matrix4()); o.receiveShadow = true;
         o.boundingSphere = new T.Sphere(new Vec(0, .9, 0), 1.6); o.raycast = () => {}; return o;
@@ -474,7 +493,7 @@ const figures = (() => {
     }
     r.look.x = mix(r.look.x, lx, 1 - Math.exp(-dt * 4)); r.look.y = mix(r.look.y, ly, 1 - Math.exp(-dt * 4));
     r.turn("neck", -r.look.y * .3, r.look.x * .35, 0); r.turn("head", -r.look.y * .4, r.look.x * .42, 0);
-    r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); r.turn("armL", 0, 0, .10); r.turn("armR", 0, 0, -.10);
+    r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); { const w = .10 + (r.cast?.clear || 0); r.turn("armL", 0, 0, w); r.turn("armR", 0, 0, -w); }
     const breath = sin(clock * 1.45); r.turn("chest", -.011 * breath, 0, 0); r.turn("upchest", -.009 * breath, 0, 0);
     const G = body.userData.fighting > t ? null : motion === "Sky rider" ? AIRHOLD : body.userData.grip;
     for (const s of ["L", "R"]) r.curl(s, G?.[s] || o?.hostile > t || work > .5 ? fist : talk > .5 ? open : relaxed, dt);
@@ -587,7 +606,8 @@ const figures = (() => {
         const open_ = 1 + .34 * go * min(1, speed / 7); for (const n of ["thighL", "thighR"]) { const q = r.goal[ix[n]]; const ang = 2 * Math.acos(min(1, abs(q.w))); if (ang > .001) { q.slerp(q1.identity(), 1 - open_ > 0 ? 1 - open_ : 0); if (open_ > 1) { const s = sin(ang * open_ / 2) / sin(ang / 2), g = Math.sign(q.w) || 1; q.set(q.x * s * g, q.y * s * g, q.z * s * g, cos(ang * open_ / 2)); } } }
         const strafe = max(-.75, min(.75, Math.atan2(-sidePace, max(1.4, abs(forwardPace))) * go)) * back; r.turn("hips", 0, strafe, 0); r.turn("chest", 0, -strafe * .8, 0);
         r.turn("spine", .05 * run + landingDip * .5, 0, 0); r.hips.y -= landingDip * .3; r.turn("thighL", -landingDip * .8, 0, 0); r.turn("thighR", -landingDip * .8, 0, 0); r.turn("shinL", landingDip * 1.6, 0, 0); r.turn("shinR", landingDip * 1.6, 0, 0);
-        r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); r.turn("armL", 0, 0, .10); r.turn("armR", 0, 0, -.10);
+        r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); { const w = .10 + (r.cast?.clear || 0); r.turn("armL", 0, 0, w); r.turn("armR", 0, 0, -w); }
+        if (railway.aboard) { const b = railway.feel, d = .10 + .30 * b.wind + .25 * abs(b.side), wob = sin(t * 5.3) * .012 * b.wind; r.turn("hips", b.fore * .55, 0, b.side * .5 + wob); r.turn("spine", b.fore * .45, 0, b.side * .5 - wob); r.turn("neck", -b.fore * .6, 0, -b.side * .6); r.hips.y -= d * .10; for (const s of ["L", "R"]) { const e = s === "L" ? 1 : -1; r.turn("thigh" + s, -d * .55, 0, e * d * .22); r.turn("shin" + s, d * 1.0, 0, 0); r.turn("arm" + s, -.15 * b.wind, 0, e * (.35 * b.wind + 1.2 * abs(b.side))); r.turn("fore" + s, -.5 * b.wind, 0, 0); } }
         r.turn("neck", -pitch * .35, 0, 0); r.turn("head", -pitch * .35, 0, 0);
       } else established();
       const breath = sin(t * 1.5) * (1 + 2 * (1 - min(1, energy / 100))); r.turn("upchest", -.012 * breath, 0, 0);

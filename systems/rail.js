@@ -321,6 +321,13 @@ const railway = (() => {
   function climbOn(q) { quit = 0; board(q.c, q.u, q.v, q.h); ride.grounded = true; ride.wu = ride.wv = 0; vy = 0; tumble = 0; foley.step("stepWood", 1.2); }
   // A near miss on a passing carriage still catches its side.
   function reachable(ray, far) { let best = null; const q = V(), e = V(); for (const c of trains) for (const k of c.cars) { const d = k.g.position.distanceTo(ray.origin); if (d > far + 6) continue; for (let u = -k.half + .5; u < k.half; u += .7) for (const h of [1.7, 2.8, 3.9]) { k.g.localToWorld(e.set(u, h, 0)); const l = q.copy(e).sub(ray.origin).dot(ray.direction); if (l < 2 || l > far) continue; const off = q.copy(ray.origin).addScaledVector(ray.direction, l).distanceTo(e) - 1.45; if (off < .35 + l * .022 && (!best || off + l * .02 < best.w)) best = { w: off + l * .02, object: k.g, point: e.clone(), dist: l }; } } return best; }
+  // What a standing body has to brace against: the wind of travel, the pull of the engine and the throw of a curve.
+  const feel = { fore: 0, side: 0, wind: 0, roll: 0 };
+  function brace(dt) {
+    const on = ride && !ride.ladder && !ride.c.manual, k = 1 - Math.exp(-dt * 5); let fx = 0, fz = 0, wind = 0;
+    if (on) { const { c, car } = ride, f = V(1, 0, 0).applyQuaternion(car.g.quaternion), v = c.speed, open_ = ride.h > 2.6 ? 1 : car.doors && !inCar() ? .5 : 0, throw_ = max(-3, min(3, (car.turned || 0) / max(dt, .004) * v)); wind = open_ * min(1, v * v / 230); const a = max(-1.6, min(1.6, c.push || 0)) * .055 + Math.sign(v) * wind * .16; fx = f.x * a - f.z * -throw_ * .016; fz = f.z * a + f.x * -throw_ * .016; }
+    const s = sin(yaw), q = cos(yaw); feel.fore = mix(feel.fore, -fx * s - fz * q, k); feel.side = mix(feel.side, fx * q - fz * s, k); feel.wind = mix(feel.wind, wind, k); feel.roll = mix(feel.roll, on ? max(-.05, min(.05, feel.side * .30 + sin(t * 5.3) * .0035 * min(1, abs(ride.c.speed) / 12))) : 0, k); return feel;
+  }
   function near() { if (ride) return; return trains.find(c => { const p = local(c, x, y, z); return p && abs(p.v) < 4 && abs(p.h - 1.4) < 1.5; }); }
   const inCab = () => ride && ride.u > E && ride.u < E + 2.95 && ride.h < 2, atBar = () => !!ride && ride.h < 2 && abs(ride.u - 4.2) < 2.1 && ride.v < .6;
   function key(k) {
@@ -348,5 +355,5 @@ const railway = (() => {
     place(); if (!r.grounded && base === -Infinity) { const w = surface(x, z); if (abs(r.v) > 1.5 || y < w + .5 || r.u > 22.6 || r.u < -24.9) leave(); } return true;
   }
   function hud() { if (ride) { const { c } = ride, speed = Math.round(abs(c.speed) * 3.6) + " km/h", where = c.wait ? names[c.stop] + " · leaves in " + Math.ceil(c.wait) + " s" : "Next stop " + names[c.next]; north.textContent = "Crown & Skeld Railway · " + speed; hint.textContent = where + " · " + (c.manual ? "W/S Drive, reverse · Space Brake · F Whistle · E Release" : ride.ladder ? "W Climb" : ride.h > 2.6 ? "Roof · G Glide" : inCab() ? "E Drive" : atBar() ? "T Tea · C Coffee · 2 crowns" : inCar() ? "Walk through the end doors" : abs(ride.v) < 1.6 && ride.car.doors ? "W Climb the ladder · Push a gate to step or jump off" : "Follow the gangway past the coal"); } else if (near()?.wait) hint.textContent = "Walk aboard by the end platforms · leaves in " + Math.ceil(near().wait) + " s"; else if (hypot(x + 12, z - 10) < 5 && t < 24) hint.textContent = "Crown Central · 58 m east · Gold squares on radar"; }
-  return { vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, perch, spot, climbOn, reachable, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
+  return { vault, pane, shatter, strikeGlass, people, release() { if (ride) { ride.c.manual = false; ride = null; } }, frame, move, key, hud, wall, camera, surface, land, perch, brace, feel, spot, climbOn, reachable, stops, stations, names, trains, solids, local, whistle, sections, atBar, inCab, get aboard() { return ride; } };
 })();

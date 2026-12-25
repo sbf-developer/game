@@ -4,7 +4,7 @@ const arms = (() => {
   const stage = new T.Scene(), eye = new T.PerspectiveCamera(62, 1, .015, 8), V = armory.V, Q = T.Quaternion;
   const key = new T.DirectionalLight(0xffe6c6, 2.2), sky_ = new T.HemisphereLight(0xfffaff, 0x8f8272, 1.5), spark = new T.PointLight(0xffb45e, 0, 3);
   key.position.set(-2, 4, 1); stage.add(key, sky_, spark);
-  const models = new Map(), worn = new Map(); let rig, flash, last = null, lastId = null, drawn = 0, sight = 0, lagX = 0, lagY = 0, yawWas = 0, pitchWas = 0, roll = 0, age0 = 9, shotSeed = 0, breathing = 0;
+  const models = new Map(), worn = new Map(); let rig, flash, last = null, lastId = null, drawn = 0, sight = 0, lagX = 0, lagY = 0, yawWas = 0, pitchWas = 0, roll = 0, shown = 0, age0 = 9, shotSeed = 0, breathing = 0;
   const euler = (x, y, z) => new Q().setFromEuler(new T.Euler(x, y, z, "YXZ")), { ramp, hump } = armory;
   // Only the sleeves, bracers and hands are needed, not the torso behind the lens.
   function limbsOnly(g) {
@@ -101,8 +101,10 @@ const arms = (() => {
       if (d.kind === "haft") { wL = 1; take("L", GL, 1); } else place("L", V(-.30 - k.bobX, -.52 - k.low + k.bobY, -.22), V(.2, .5, -.8), V(1, 0, 0)); if (d.kind !== "haft") L = figures.relaxed;
     } else {
       // Bare hands: loose at the edge of view, a straight punch, or a push.
-      const punch = sin(PI * min(1, max(0, (yard.punch - t) / .34))), swing_ = k.step * .05 * k.move_;
-      place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - k.low + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76];
+      // At rest they hang out of sight. Walking brings each one up at the front of its swing, running more so.
+      const punch = sin(PI * min(1, max(0, (yard.punch - t) / .34))), stride = .30 * k.move_ + .70 * k.run; shown = mix(shown, max(punch > .02 ? 1 : 0, stride), 1 - Math.exp(-dt * (punch > .02 ? 30 : 6)));
+      const swing_ = k.step * (.05 + .10 * k.run) * k.move_, sink = side => .19 * (1 - shown) + .05 * k.move_ * max(0, side * k.step); k = { ...k, low: k.low + sink(1) }; const lowL = k.low - sink(1) + sink(-1);
+      place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - lowL + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76];
     }
     if (wristLine.aim() && !(d && wL > .5)) { wL = 0; place("L", V(-.160, -.158, -.36), V(.10, .16, -1), V(.72, -.62, .1)); L = figures.fist; }
     for (const [s, pose_] of [["R", R], ["L", L]]) { rig.curl(s, pose_, dt); for (let i = 1; i < 6; i++) for (let j = 1; j < 4; j++) { const n = figures.ix["f" + i + j + s]; rig.bones[n].quaternion.copy(rig.goal[n]); } }
