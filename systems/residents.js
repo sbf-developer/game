@@ -247,42 +247,18 @@ function routine(o, c, dt) {
     }
   }
   if (!o.plan || t >= o.next || day !== o.planDay) {
-    const off = hash(o.ox + day, o.oz) < 0.25;
-    const church = c.objects.find((p) => sacred(p.name)),
-      shop = c.objects.find(
-        (p) =>
-          p.name === "Market" ||
-          p.name.includes("market") ||
-          p.name.includes("inn"),
-      );
-    const roll = Math.random();
-    let site =
-      hours < 7 || hours >= 20
-        ? o.home
-        : church && (o.role === "Monk" || roll < 0.21)
-          ? church
-          : shop && (off || roll < 0.49)
-            ? shop
-            : !off && o.role === "Farmer"
-              ? o.home
-              : null;
+    const first = o.planDay === undefined;
+    const { site, plan } = agenda.choose(o, c);
     o.planDay = day;
     o.next = t + 19 + Math.random() * 12;
     o.completed = false;
-    o.plan = !site
-      ? "Stroll"
-      : site === church
-        ? "Worship"
-        : site === shop
-          ? "Shopping"
-          : hours >= 7 && hours < 20
-            ? "Tending crops"
-            : "Home";
+    o.plan = plan;
     o.destination = site;
     o.goalX = site ? site.x : o.ox + Math.random() * 6 - 3;
     o.goalZ = site
       ? site.z + (site.open ? 4.24 : site.r + 1)
       : o.oz + Math.random() * 2;
+    if (first) agenda.arrive(o);
     if (o.plan === "Tending crops") {
       const rows = c.objects.filter((p) => p.crop && !p.gone);
       const row = rows[floor(Math.random() * rows.length)];
@@ -310,6 +286,7 @@ function routine(o, c, dt) {
         o.shoppingDay = day;
       }
       o.completed = true;
+      agenda.met(o);
     }
     if (o.destination?.open && o.plan !== "Tending crops") {
       o.residence ??= o.home;
