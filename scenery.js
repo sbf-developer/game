@@ -280,6 +280,7 @@ landscape.onBeforeCompile = (s) => {
  float rock=max(ridge,max(crag,(1.-snow)*smoothstep(10.,19.,loc.y)*.65));
  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.42*granite),stone,rock);
  float frost=smoothstep(27.,36.,loc.y+6.*(granite-.5)+3.*pat)*smoothstep(.42,.79,slope.y+.13*pat);
+ frost=max(frost,snow*(1.-rock)*smoothstep(.50,.86,slope.y+.22*(pat-.5)+.18*(granite-.5))*.88);
  // Wind combs snow into ripples. Exposed rock follows tilted bedding planes.
  float strata=abs(fract(.67*fault.y+.21*granite)-.5);
  float fracture=(1.-smoothstep(.012,.06,strata))*(1.-smoothstep(20.,74.,length(cameraPosition-loc)));

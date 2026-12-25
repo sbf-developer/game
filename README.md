@@ -17,7 +17,6 @@ Swim alongside a fleet ship and press **E**, or land on its deck. These ships re
 **Mining**
 Walk through a new timber entrance or use **E**. Turn back towards the opening to see outside. You can walk back out or use **E**. Most faces are barren. Gold first becomes possible nine metres below entry and diamond at eighteen metres.
 
-
 **Walk inside** · Approach the south entrance of a house or keep to open the door. Walk out the same way. **V** cycles first person, close chase and wide chase. Tight walls shorten the camera distance temporarily. Look for an open camp at **20 W, 45 S**. The wider lodge has the larger entrance canopy. Sun dunes camps use earthen walls and thatch.
 
 **Western sea battle** · Alder Crown and the Saffron Court start at war. Watch the red and violet markers on the minimap or follow the relative distances in the encounter message. Larger markers are flagships. Distant flagships stay at the map edge to show their direction. The fleets are ambient, and the Dawnstar and skiffs remain available to sail.
@@ -34,7 +33,7 @@ Explore an endless fantasy coast in first or third person. The first town, **Ald
 
 **Alder Crown** has a two-room Hearth inn at 6 E, 15 N. Buy supper at the rear counter for three crowns. The armoury and cloth market trade while staffed between 08:00 and 19:00. At 24 E, 26 N, look for the hatch near the cathedral organ. Follow the torchlit junction to three destinations or press E to retrace your steps.
 
-![Alder Crown coast and ridge in the running game](docs/coastline.jpg)
+![The bay and ridge below Alder Crown](docs/coastline.jpg)
 
 **Try the wind spire.** Walk west from the meadow to **18 W, 9 S**. Face the floating turquoise crystal and press **E**. The rising air carries your glider above the trees. Steer toward the harbour, press **C** to break out of the updraft or **G** to fold the wing. Spires also appear near other settlements and in the wilderness.
 
@@ -42,7 +41,7 @@ Approach stags at walking pace. Sprinting close to them or riding past at speed 
 
 [Download the ZIP](https://github.com/sbf-developer/game/archive/refs/heads/main.zip), extract the whole folder and open **index.html** in a desktop browser with WebGL enabled. Keep the JavaScript files alongside it. No server, npm or account required.
 
-![Amberwood houses and meadow](docs/amberwood.jpg)
+![Alder Crown, the balloon and Crown Central station](docs/castle.jpg)
 
 ## People, weapons and animals
 
@@ -56,11 +55,11 @@ Watch from a few metres away. Some residents open their front doors, spend time 
 
 Stags, wolves and tigers alternate between browsing, resting and moving. Give them space to settle. Wolves sit back on their haunches, while stags and tigers fold their legs beneath them.
 
-![A resting stag near the meadow](docs/resting.jpg)
+![A stag in the meadow](docs/resting.jpg)
 
 In freefall, hold **C** to tuck into a dive or **Space** to spread out and slow down. Air resistance changes gradually. Allow room to recover before landing.
 
-![Banking over the Dawnstar](docs/crosswind.jpg)
+![Gliding out over the harbour](docs/crosswind.jpg)
 
 ## NPC voices
 
@@ -74,7 +73,7 @@ Click **Begin journey** to start audio. **F8** cycles between full volume, low a
 
 Weather fronts move across the coast. Watch for mist at dusk, wet stone after rain and drifting snow in cold regions. Balanced and High add a close layer of grass that bends underfoot. Press **Q** to switch to Economy if needed.
 
-![Alder Crown after a shower](docs/dusk.jpg)
+![Evening over the bay](docs/dusk.jpg)
 
 ## From the rooftops to the Dawnstar
 
@@ -82,7 +81,7 @@ Fold the glider with **G**. Steer with the mouse and **WASD**, spread out with *
 
 Inside a house, stand beside a side window facing out. Click to break the glass, then press **Space** to vault. **Y** picks up a nearby clay pot and a click throws it. In a keep, visit the outer rooms and follow the window prompt to leap outside. The eastern council room lets you declare war with **Y** and a second confirmation.
 
-![The Dawnstar off the coast of Alder Crown](docs/dawnstar.jpg)
+![The Dawnstar and the submarine at the quay](docs/dawnstar.jpg)
 
 Find the Dawnstar at **36 W, 32 N**. Land on deck or swim alongside the middle and press **E**. Use **E** at the forward mast to climb with **W/S**, beside sailors to trade, inside the cabin to rest or behind the wheel to take command. Steer with **WASD** and release with **E**. The ship stops at shoals.
 
@@ -92,9 +91,9 @@ Watch for the horse coach between the keep and the café in Alder Crown. Look fo
 
 Press **V** to cycle between first person, shoulder and wide chase views. Hold right click with ranged equipment to zoom. With other equipment, switch to third person. Scroll closer, then hold the right mouse button and drag sideways to see the ranger's face. Release to return to the chase camera. Walk up to a villager and they will turn to face you.
 
-![Ranger in gilded steel regalia](docs/regalia.jpg)
+![The ranger beside the white horse](docs/regalia.jpg)
 
-![The polar coast at 552 E, 229 N](docs/polar-coast.jpg)
+![Snow in Isenreach, 552 E, 229 N](docs/polar-coast.jpg)
 
 ## From the meadow to orbit
 
@@ -106,11 +105,7 @@ Launch with **G**. Skim deep water at a shallow angle to leave a wake. Dive stee
 
 At 145 metres or higher press **O** to engage the flight suit. Hold **Space** to rise, **C** to descend or **Shift** to boost. Use the mouse and A/D to steer, W/S to thrust along your line of sight. Release the controls to hold altitude. You can turn back at any height. From orbit, face Earth and press E in range, then hold C to return to the glider.
 
-![Above the clouds during a player-controlled climb](docs/ascent.jpg)
-
 The flight uses a compressed altitude scale. A cloud layer covers the handoff from the streamed landscape to the orbital globe. Your steering affects where you return within Evermere. The globe does not map every terrain chunk onto a sphere.
-
-![The flight suit over Earth](docs/orbit.jpg)
 
 Look around for a destination. Centre a marker and hold **Shift + W** until cruise engages. Release the keys to coast toward your destination. S brakes. Fly manually with WASD, Space/C and Shift, or use F to toggle cruise on a centred destination. Press **E** on arrival. The Moon, Mercury, Venus and Mars have procedural landing areas. The four giant planets allow orbital exploration only.
 
@@ -122,15 +117,9 @@ The planets start from [JPL approximate J2000 elements](https://ssd.jpl.nasa.gov
 
 **Lumen Gate** leads to glass towers, gardens and air traffic. Walk through a south-facing Lumen entrance. Trade with the receptionist on the left or walk into the lift at the back. Press E to ride to the observatory and again in the lift to return. Walk out through the lobby. Fly beyond the central boulevard to discover new districts. Approach pedestrians to talk with E or trade with I. Select the axe with 4 and click three times near a garden tree to gather timber.
 
-![The sky observatory in Lumen](docs/observatory.jpg)
-
 **Syntax Gate** leads to a walkable programming landscape. Press E beside a display to change a value and see its effect. Head east from the first array to explore Python instances, SQL filtering, HTML lists and CSS grids. The five interactive models repeat across generated blocks. The game illustrates the examples without running arbitrary code.
 
-![A C array visualized in Syntax](docs/syntax.jpg)
-
 ## Exchange and diplomacy
-
-![Trading at the Alder bazaar](docs/pack.jpg)
 
 The compass shows nearby buildings, markets and caves. Press **Tab** to use the mouse on the bottom bar. Click the backpack or press **I** to open the illustrated pack. Click an item to see its actions. Close the panel to resume mouse control. Near a market, trader, city pedestrian or aboard a craft, the same panel shows local prices. Use ↑ and ↓ to select, Enter to equip, B to buy, S to sell and X to discard. On dry ground in Evermere you can recover dropped gear with E. Elsewhere confirm permanent equipment disposal with X twice. You start with 60 crowns and the Crown rifle in slot 7. The six equipment slots travel with you. Materials stack separately. Reloading resets the session.
 
@@ -146,7 +135,7 @@ Look for oryx in the dunes, ibex on alpine slopes and birds of prey inland. Swim
 
 ## Your first expedition
 
-![Alder Crown throne hall](docs/court.jpg)
+![The throne hall in Alder Crown](docs/court.jpg)
 
 1. Press **M** to see your position. North is up. Walk northeast to the market. Gather flowers with E and speak with a traveller. Press E again to accept a trade.
 2. Approach from the south. Press E to open a door, then walk through. In the keep, pass through the side arches to find the royal chamber and council room. Walk into caves directly. Use T to rest until morning. A day lasts ten minutes of outdoor simulation. Seasons advance daily.
@@ -155,7 +144,7 @@ Look for oryx in the dunes, ibex on alpine slopes and birds of prey inland. Swim
 
 5. Walk into the domed Star Archive east of the keep. Read the chart with E for a lead on a hidden grotto.
 
-![Mirror Lake and the crystal grotto](docs/falls.jpg)
+![Mirror Lake falls and the rope bridge](docs/falls.jpg)
 
 ## Gathering and building
 
@@ -202,7 +191,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 
 Prepare soil with the spade, then use seeds in the same spot. Gather berries or approach downed wildlife and press E for food. Stags and wolves have three health, tigers have five and gulls have one. Tigers can attack nearby travellers. Wolves and wayfarers can retaliate. Use E beside a fallen wayfarer to collect their purse. Health regenerates after seven seconds without damage. At zero HP you are rescued in the meadow. Some share food, offer directions or trade. Other travellers sail and glide independently.
 
-![Underwater near Mirror Lake](docs/turtle.jpg)
+![Coral on the sea floor](docs/reef.jpg)
 
 ## Wind, trails and water
 
@@ -265,6 +254,10 @@ During a regional war, two squadrons can appear in sufficiently deep, open water
 ## Crown & Skeld Railway
 
 Walk east from the starting meadow toward the gold radar marker. Two steam trains run in opposite directions around one double-tracked loop: Crown Central, Skeld Vale and Eastmere in the valley, over the stone viaduct, up to Highvale, then through the mountain tunnel and home. Stay off the rails. A fast impact costs all your health and respawns you beside the line. You can also board on the move: fire the wrist line (**F**) at a passing carriage and the winch sets you on its roof.
+
+![Riding the roof into a station](docs/train.jpg)
+
+![An express on the stone viaduct](docs/viaduct.jpg)
 
 - Walk aboard by the open platforms at the ends of each coach. No key is needed. Doors open as you reach them and close behind you.
 - Push against a platform gate to swing it open, then step or jump off, even while the train is moving. A fast landing hurts.

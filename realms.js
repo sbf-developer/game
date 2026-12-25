@@ -212,8 +212,8 @@ function cycle(dt) {
     level = smooth(max(0, min(1, k * 2.8 + 0.43)));
   sunLevel.value = level;
   solar.value.set(0.82 * cos(angle), 0.73 * k, -0.8);
-  sun.intensity = 0.40 + 1.70 * level;
-  ambient.intensity = 0.95 + 0.70 * level;
+  sun.intensity = 0.70 + 1.40 * level;
+  ambient.intensity = 1.55 + 0.10 * level;
   ambient.color.set(0x8597dc).lerp(daylightColor.set(0xfffaff), level);
   if (cam.position.y >= 0)
     scene.fog.color.copy(nightFog).lerp(daylightColor.set(0xb5d6e8), level);
