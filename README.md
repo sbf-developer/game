@@ -290,6 +290,16 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 - **Heron gorge** has a rope bridge that sags and swings under your steps. **Kings' bridge** is stone. **Mill lock** is a drawbridge: press **E** at the windlass.
 - A timber house south of the start, a trestle by the mill and a breach in the Crown wall are built piece by piece. Walk on whatever is finished. **E** beside the stack or the working joint lends a hand for 2 crowns.
 
+### Emberfall Foundry
+
+![Iron being poured at Emberfall Foundry](docs/foundry.jpg)
+
+- A working iron works at **122 E, 18 N**, between the railway and the sea, about 75 metres east of the first station. It shows as an orange square on the compass map.
+- A beam engine turns the flywheel. Belts carry the power along a line shaft to two trip hammers, a grindstone and a cannon-boring bench. Every forty seconds the furnace is tapped and a crane carries the ladle to the moulds.
+- Walk in at the front gate, the cart track or the boiler room. A stair leads to the iron gallery and the foreman's office.
+- **E** at the gauge post starts, slows or stops the engine. **E** at the grindstone sharpens your blade for seven minutes, so it cuts half as deep again. **E** at the ingot stack buys iron ore. **E** inside the gate pulls the whistle.
+- Molten iron burns. Stand clear of the runner, the ladle and fresh moulds.
+
 ### Wrist line (F or middle click)
 
 - Stone, timber and turf hold and pull you. Sand and snow plough up and let go. Silk and gas cells rip. Glass breaks. Loose things skid to you. Animals and people are hooked, bleed and fight the line until you release it.

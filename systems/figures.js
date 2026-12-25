@@ -351,7 +351,7 @@ const figures = (() => {
   const wardrobe = ["captain", "maid", "smith", "lady", "captain"];
   // Crews and heavy trades are men; the look and the voice follow the job.
   const STOKE = [["armR", [[.71, .81, .28], [-.04, .03, .35], [0, .72, .11]]], ["foreR", [[-.17, .15, -.87], [-.26, .52, .3], [-.22, .57, -.82]]], ["armL", [[-.71, -.2, -.7], [-1.09, -.14, -.69], [-.4, -1.0, 0]]], ["foreL", [[.44, .04, -.23], [.51, .11, -.21], [.18, .42, .1]]]];
-  const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Guard: "captain", Helmsman: "smith", Skier: "" };
+  const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Guard: "captain", Helmsman: "smith", Grinder: "smith", Borer: "smith", Founder: "smith", "Crane hand": "smith", Stoker: "smith", Carter: "smith", Fitter: "smith", Foreman: "captain", carrier: "smith", joiner: "smith", hauler: "smith", carpenter: "smith", sawyer: "smith", foreman: "captain", Skier: "" };
   function choose(body) { const job = owners.get(body)?.role || body.userData.job, trade = job === "Skier" ? (body.id % 2 ? "captain" : "smith") : trades[job], look = dressed(body); if (!trade || /^(knight|monk|hanM|duneM)$/.test(look)) return look; body.userData.feminine = false; return look === "duneF" ? "duneM" : look === "hanF" ? "hanM" : trade; }
   function dressed(body) {
     const role = owners.get(body)?.role || body.userData.job, o = owners.get(body), s = body.userData.style;
@@ -512,7 +512,7 @@ const figures = (() => {
     feet(r, body, p, dt, distance, go);
     const col = body.material?.color; r.mine[4] = mix(1, (col?.r ?? 1) * 1.55, .8) * (.62 + r.tone.r * .6); r.mine[5] = mix(1, (col?.g ?? 1) * 1.55, .8) * (.62 + r.tone.g * .6); r.mine[6] = mix(1, (col?.b ?? 1) * 1.55, .8) * (.62 + r.tone.b * .6);
     headgear(r, o?.role || body.userData.job || (body.userData.monarch ? "Princess" : null), o?.region);
-    if (r.meshes[2]) r.meshes[2].visible = distance < 22;
+    if (r.meshes[2]) r.meshes[2].visible = distance * min(1, cam.fov / 55) < 64;
   }
   // Keep planted feet on uneven earth without reaching through floors.
   function feet(r, body, p, dt, distance, go) {

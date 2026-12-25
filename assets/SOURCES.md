@@ -25,7 +25,7 @@ Horses and wildlife (fauna.js) and the weapon models (systems/armory.js) are ori
 ## Crowds, trees, grass and battles
 
 - `legion.js` holds reduced copies of the people in `cast.js`, same source and licence, made with `tools/legion` (meshoptimizer, MIT). Their animation is baked at run time.
-- Trees (`systems/arbor.js`), grass (`systems/sward.js`), the keep interior, bridges, building sites, field guns, smoke and battle sounds are generated in code. No downloads.
+- Trees (`systems/arbor.js`), grass (`systems/sward.js`), the foundry (`systems/foundry.js`), the keep interior, bridges, building sites, field guns, smoke and battle sounds are generated in code. No downloads.
 - Animal and horse gaits (`systems/gaits.js`) follow published footfall orders and duty factors for walk, trot and gallop. No motion files.
 
 ## Recorded sounds (sounds.js)

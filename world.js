@@ -66,7 +66,10 @@ function noise(x, z, s) {
 const gridX = new Float64Array(65536).fill(NaN),
   gridZ = new Float64Array(65536),
   gridY = new Float64Array(65536);
+// The foundry stands on a made terrace between the railway and the sea.
+const foundryPlot = { x: 122, z: -18, h: 3, a: 21, b: 14, near(u, v, r = 0) { return Math.abs(u - this.x) < this.a + r && Math.abs(v - this.z) < this.b + r; } };
 function railReserve(u, v, wide = 9) {
+  if (foundryPlot.near(u, v, 1.2)) return true;
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
   const q = railPath.near(u, v, railSpot);
   if (!q || railPath.inBore(q.s)) return false;
@@ -87,6 +90,8 @@ function plainGrade(u, v, h) {
   // The building plot was levelled before the masons came.
   const pad = Math.hypot(u + 4, v - 64);
   if (pad < 21) h = mix(16.7, h, smooth(Math.max(0, (pad - 10.5) / 10.5)));
+  const terrace = Math.max(Math.abs(u - foundryPlot.x) - foundryPlot.a, Math.abs(v - foundryPlot.z) - foundryPlot.b);
+  if (terrace < 10) h = mix(foundryPlot.h, h, smooth(Math.max(0, terrace / 10)));
   for (const o of plains) {
     const e = plainEdge(u, v, o);
     if (e > 30) continue;

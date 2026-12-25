@@ -419,7 +419,7 @@ function deck(u, v) {
 }
 function walkSurface(u, v, local) {
   let h = ground(u, v);
-  h = max(h,dynamics.surface(u,v), railway.surface(u,v), spans.surface(u,v), works.surface(u,v), wharf(u, v), benchTop(u, v));
+  h = max(h,dynamics.surface(u,v), railway.surface(u,v), spans.surface(u,v), works.surface(u,v), foundry.surface(u,v), wharf(u, v), benchTop(u, v));
   const deckY = max(shipFloor(u, v),escortDeck(u,v));
   if (y >= deckY - 0.25) h = max(h, deckY);
   for (let c of local)

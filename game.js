@@ -520,7 +520,7 @@ onkeydown = (e) => {
   if (k === "KeyE" && (wyrm.riding || dragonNear())) return rideDragon();
   if (wyrm.riding && k === "KeyG") return rideDragon();
   if (wyrm.riding && ["KeyO", "KeyF"].includes(k)) return;
-  if (k === "KeyE" && (spans.use() || works.use())) return;
+  if (k === "KeyE" && (spans.use() || works.use() || foundry.use())) return;
   if (k === "KeyE" && deckAction(true)) return;
   if (k === "KeyE" && nearbySkiff()) return standInSkiff(nearbySkiff());
   if (helm.active && k !== "KeyV" && k !== "Escape") return;
@@ -651,7 +651,7 @@ function recoverOverlap(local,r){
       }else if(o.open&&y>=o.y-1&&y<(o.deck??o.y)+(o.hall?.eaves??2.8)&&blocked(u,v,o))return true;
       else if(!o.open&&!o.door&&y<o.y+(o.h||o.wallHeight||1)&&hypot(u-o.x,v-o.z)<o.r+r)return true;
     }
-    return tentWall(u,v)||solidPiece(u,v)||railway.wall(u,v)||spans.wall(u,v)||works.wall(u,v)||shipWall(u,v);
+    return tentWall(u,v)||solidPiece(u,v)||railway.wall(u,v)||spans.wall(u,v)||works.wall(u,v)||foundry.wall(u,v)||shipWall(u,v);
   }
   for(let i=1;i<=38;i++){
     const d=i*.08;
@@ -801,8 +801,8 @@ function move(dt, local) {
   }
   if(coachBlocks(u,z,radius))u=x;
   if(coachBlocks(u,v,radius))v=z;
-  if (alps.wall(u,z)||spans.wall(u,z)||works.wall(u,z)||railway.wall(u,z) || outsideHull(u,z) || shipWall(u, z) || skiffWall(u, z)) u = x;
-  if (alps.wall(u,v)||spans.wall(u,v)||works.wall(u,v)||railway.wall(u,v) || outsideHull(u,v) || shipWall(u, v) || skiffWall(u, v)) v = z;
+  if (alps.wall(u,z)||spans.wall(u,z)||works.wall(u,z)||foundry.wall(u,z)||railway.wall(u,z) || outsideHull(u,z) || shipWall(u, z) || skiffWall(u, z)) u = x;
+  if (alps.wall(u,v)||spans.wall(u,v)||works.wall(u,v)||foundry.wall(u,v)||railway.wall(u,v) || outsideHull(u,v) || shipWall(u, v) || skiffWall(u, v)) v = z;
   if (benchTop(u, z) > y + 0.26) u = x;
   if (benchTop(u, v) > y + 0.26) v = z;
   if (tentWall(u, z)) u = x;
@@ -1280,7 +1280,7 @@ function frame(now) {
         : (tool>=5?"Right click · Aim   Click · Shoot   ":tool>=3?"Click · Strike   ":"")+"G · Open glider";
     if (near?.down && near.name === "Wayfarer")
       hint.textContent = "E · Take purse";
-    const local_ = spans.hint() || works.hint();
+    const local_ = spans.hint() || works.hint() || foundry.hint();
     if (local_) hint.textContent = local_;
     const shipHint = deckAction(false);
     if (shipHint && !climb) hint.textContent = shipHint;
@@ -1361,6 +1361,7 @@ function frame(now) {
   if (active) { touch.frame(dt); airspace.frame(dt); disasters.frame(dt); combat.after(); impacts.frame(dt); timber.frame(dt); gunnery.frame(dt); ragdoll.frame(dt); combat.frame(dt); wars.frame(dt); }
   spans.frame(active ? dt : 0);
   works.frame(active ? dt : 0);
+  foundry.frame(active ? dt : 0);
   arbor.frame();
   craft.frame();
   shipwright.frame(active ? dt : 0);

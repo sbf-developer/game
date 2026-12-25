@@ -50,6 +50,7 @@ function miniMap() {
   };
   if (realm === "home") {
     for(const a of railway.stations) marker(a.x,a.z,"#ffb428",5);
+    marker(foundry.plot.x,foundry.plot.z,"#ff6a2a",5);
     for (const c of chunks.values())
       if (hypot(c.a * 32 + 16 - u, c.b * 32 + 16 - v) < 76) {
         for (const o of c.objects)
