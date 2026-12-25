@@ -1,4 +1,4 @@
-// Bodies take up room. Walking into someone moves them, stops you, and they mind.
+// Bodies take up room (people: manners.js). Walking into someone moves them, stops you, and they mind.
 // Loose things give way by weight, and loud noises empty the trees.
 const touch = (() => {
   const V = (...a) => new Vec(...a), p = V(), q = V(), upset = new Map(), hold = { a: 0, b: 0, until: 0 };
@@ -15,17 +15,11 @@ const touch = (() => {
     if (line) dialogue.speak({ ...o, role, body, x: o.x, y: o.y, z: o.z, id: undefined, label: o.label }, line); }
   const cast = []; let listed = -1;
   function near() { if (listed === t) return cast; listed = t; cast.length = 0; for (const c of neighbourhood) for (const o of c.actors) if (o.body?.visible && !o.down && !o.gone && (o.name === "Wayfarer" || bulk[o.name]) && abs(o.x - x) < 16 && abs(o.z - z) < 16) cast.push(o); return cast; }
-  function others() { return movingCast().filter(o => abs(o.x - x) < 3 && abs(o.z - z) < 3 && abs(o.y - y) < 1.2); }
-  function stepAside(o, u, v) { if (!o.id && !o.ox && o.ox !== 0) return false; const a = o.x + u, b = o.z + v; if (o.home?.hall || !groundTravel.clear(o, a, b, groundTravel.foot)) return false; o.x = a; o.z = b; o.y = ground(a, b); o.body.position.set(a, o.y, b); return true; }
-  function people(dt) {
-    const pace = hypot(travelX, travelZ), list = near().filter(o => o.name === "Wayfarer"); for (const g of others()) if (!list.some(o => o.body === g.body)) list.push(g);
-    for (const o of list) { if (o === mounted || abs(o.y - y) > 1.3) continue; const reach = (mounted ? .85 : .30) + .27, dx = o.x - x, dz = o.z - z, d = hypot(dx, dz); if (d >= reach || d < 1e-4) continue; const nx = dx / d, nz = dz / d, deep = reach - d, into = travelX * nx + travelZ * nz, free = stepAside(o, nx * deep * (mounted ? 1 : .55), nz * deep * (mounted ? 1 : .55)), mine = mounted ? 0 : free ? .5 : 1;
-      if (mine) { const u = x - nx * deep * mine, v = z - nz * deep * mine; if (!railway.wall(u, v) && !shipWall(u, v)) { x = u; z = v; } if (into > 0) { travelX -= nx * into * .8; travelZ -= nz * into * .8; } } if (into > .5 || mounted) shoved(o, o.body, nx, nz, into); } }
+  // The record behind a body: a resident of the tile, or a guest of some place.
+  function who(body) { return near().find(o => o.body === body) || { body, x: body.position.x, y: body.position.y, z: body.position.z, guest: true, name: "Wayfarer" }; }
   function beasts(dt) {
     for (const o of near()) { const s = bulk[o.name]; if (!s || o === mounted) continue; const r = o.body.rotation.y, dx = x - o.x, dz = z - o.z, along = dx * sin(r) + dz * cos(r), across = dx * cos(r) - dz * sin(r), half = max(-s[1] + s[0], min(s[1] - s[0], along)), a = along - half, d = hypot(a, across), reach = s[0] + (mounted ? .5 : .28); if (d >= reach || abs(o.y - y) > 1.4) continue; const na = a / (d || 1), nc = across / (d || 1), nx = na * sin(r) + nc * cos(r), nz = na * cos(r) - nc * sin(r), deep = reach - d, give = min(.45, 70 / s[2]); const u = x + nx * deep * (1 - give), v = z + nz * deep * (1 - give); if (!railway.wall(u, v)) { x = u; z = v; } const into = -(travelX * nx + travelZ * nz); if (into > 0) { travelX += nx * into * .85; travelZ += nz * into * .85; }
       if (into > .6 && !(o.nudged > t)) { o.nudged = t + 2.4; if (o.name === "Horse") { o.startled = t + 1.2; foley.play("neigh", { at: o, gain: .22, rate: 1.25 }); } else { o.flee = t + 2.5; o.escape = Math.atan2(-nx, -nz); } } } }
-  // Neighbours keep a shoulder's width from each other.
-  function crowd() { const l = near().filter(o => o.name === "Wayfarer" && !o.home?.hall); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz); if (d > .56 || d < 1e-4) continue; const k = (.56 - d) * .5 / d; stepAside(a, -dx * k, -dz * k); stepAside(b, dx * k, dz * k); } }
   // Crates and fruit: light things roll off your shin, heavy ones take a push.
   function things(dt) { if (mounted) return; for (const m of yard.props) { if (m === heldProp) continue; const d = m.userData, c = m.position, r = d.crate ? .46 : d.r, dx = c.x - x, dz = c.z - z, top = c.y + (d.crate ? .43 : r); if (abs(dx) > 1 || abs(dz) > 1 || c.y - r > y + 1.6 || top < y + .10) continue; const D = hypot(dx, dz), reach = r + .24; if (D >= reach || D < 1e-4) continue; const nx = dx / D, nz = dz / D, into = max(0, travelX * nx + travelZ * nz), heavy = d.crate ? .86 : .12, deep = reach - D; x -= nx * deep * heavy; z -= nz * deep * heavy; travelX -= nx * into * heavy; travelZ -= nz * into * heavy; if (into > .3) { dynamics.push?.(m, nx, nz, into, d.crate ? .35 : 1.25); if (!(m.userData.rubbed > t)) { m.userData.rubbed = t + (d.crate ? .5 : .3); foley.play(d.crate ? "crackTimber" : "cloth", { at: c, gain: d.crate ? .10 : .22, rate: d.crate ? .5 : 1 }); } } } }
   // ---- Birds ----
@@ -40,6 +34,6 @@ const touch = (() => {
   function fly(dt) { if (!flock.visible) return; let any = false; const beat = flock.geometry.attributes.beat; birds.forEach((b, i) => { if (b.life > 0 && (b.wait -= dt) < 0) { b.life -= dt; b.v.applyAxisAngle(up_, b.turn * dt); const k = b.life / b.max; b.v.y += ((k > .6 ? 2.6 : .5) - b.v.y) * dt * .8; b.p.addScaledVector(b.v, dt); const lift = ground(b.p.x, b.p.z) + 3; if (b.p.y < lift) b.p.y += (lift - b.p.y) * dt * 3; b.beat += dt * (k > .7 ? 46 : 30); } if (b.life > 0) { any = true; O.position.copy(b.p); O.rotation.set(-Math.atan2(b.v.y, hypot(b.v.x, b.v.z)) * .6, Math.atan2(b.v.x, b.v.z), -b.turn * .8, "YXZ"); O.scale.setScalar(b.wait > 0 ? 0 : b.size * min(1, b.life)); beat.setXY(i, b.beat, sin(b.beat * .11 + i) > .55 && b.life / b.max < .6 ? .15 : .75); } else { O.scale.setScalar(0); } O.updateMatrix(); flock.setMatrixAt(i, O.matrix); }); flock.instanceMatrix.needsUpdate = beat.needsUpdate = true; flock.visible = any; }
   const up_ = V(0, 1, 0);
   function insects() { for (const c of neighbourhood) for (const o of c.actors) if (o.name === "Butterfly" && !o.gone && o.body.visible && hypot(o.x - x, o.z - z) < 1.1 && abs(o.y - y - 1) < 1.4 && !(o.startled > t)) { o.startled = t + 2.6; o.phase += .6; } }
-  function frame(dt) { if (!dt || realm !== "home") return; fly(dt); if (inside) return; insects(); crowd(); if (!solidPlayer()) return; people(dt); beasts(dt); things(dt); }
-  return { frame, noise, flush, shoved, near, bulk, upset };
+  function frame(dt) { if (!dt || realm !== "home") return; fly(dt); if (inside) return; insects(); if (!solidPlayer()) return; beasts(dt); things(dt); }
+  return { frame, noise, who, solidPlayer, flush, shoved, near, bulk, upset };
 })();

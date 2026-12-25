@@ -91,18 +91,11 @@ function societyFrame(dt) {
       actor.rotation.set(0, PI, 0, "YXZ");
       unit.walk = actor.material;
     }
-    const distance = hypot(u - p.x, v - p.z);
-    const step = min(distance, dt * 1.24);
-    const nx = mix(p.x, u, step / max(0.001, distance)),
-      nz = mix(p.z, v, step / max(0.001, distance));
-    const moving =
-      distance > 0.08 && ground(nx, nz) > 0.16 && groundTravel.clear(p,nx,nz,groundTravel.foot);
-    if (moving) {
-      actor.rotation.y = Math.atan2(p.x - u, p.z - v);
-      p.set(nx, ground(nx, nz), nz);
-    } else
-      actor.rotation.y =
-        (watch ? PI : (side * PI) / 2) + 0.16 * sin(t * 0.71 + i);
+    const post = unit.post ??= { body: actor, phase: i };
+    post.x = p.x; post.z = p.z;
+    const moving = hypot(u - p.x, v - p.z) > 0.09 && ground(p.x, p.z) > 0.16 && manners.walk(post, u, v, dt, 1.24);
+    if (moving) p.set(post.x, ground(post.x, post.z), post.z);
+    else { manners.halt(post); const e = (watch ? PI : (side * PI) / 2) + 0.16 * sin(t * 0.71 + i) - actor.rotation.y; actor.rotation.y += Math.atan2(sin(e), cos(e)) * (1 - Math.exp(-dt * 5)); }
     actor.userData.realm=owner;
     actor.material = moving ? unit.walk : restingCloth(owner);
     actor.visible = p.y > 0.1 && !animalWall(p.x, p.z);

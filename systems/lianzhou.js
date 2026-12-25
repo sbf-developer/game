@@ -267,7 +267,7 @@ const lotusCity=(()=>{
   }
   function routine(o,dt){
     const h=o.home;
-    const meet=hypot(x-o.x,z-o.z,y-o.y)<2.78||o.wait>t;
+    const meet=manners.met(o,2.78);
     if(!o.goal||hypot(o.x-o.goal.x,o.z-o.goal.z)<.06){
       if(!o.pauseUntil)o.pauseUntil=t+2+o.ward%3;
       if(t>=o.pauseUntil){
@@ -292,7 +292,7 @@ const lotusCity=(()=>{
     o.body.material=moving?walking:restingCloth(0);
     o.robe.rotation.z=moving?.043*sin(o.stride):0;
     o.body.rotation.x=o.bow>t?.18*sin((o.bow-t)*PI):0;
-    o.body.position.set(o.x,o.y+(moving?.038*abs(sin(o.stride)):0),o.z);
+    o.body.position.set(o.x,o.y,o.z);
   }
   function talk(o){
     if(o.hostile>t||o.down)return;

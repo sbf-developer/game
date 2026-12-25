@@ -155,7 +155,7 @@ def dune(sex):
     return f,dict(skin='young_african_female' if fem else 'middleage_african_male',eyes='darkbrown',hair=None,haircol=0x1a1310,stubble=0 if fem else .5,tint=['none'])
 
 def suit():
-    f=Fig(person(sex='male',race={C:1},age=.4,muscle=.55,weight=.48,height=.68,prop=.6,extra={'chin/chin-width-incr':.2})); w=base(f)
+    f=Fig(person(sex='male',race={C:1},age=.78,muscle=.68,weight=.60,height=.68,prop=.6,extra={'chin/chin-prominent-incr':.3,'chin/chin-width-incr':.3,'head/head-square':.35})); w=base(f)
     trousers(f,0x1b1d23,low=.05,tuck=.05,shr=-.03); shirt(f,0xe9e4d8,LINEN,hem=w-.05); jerk(f,0xcfc3a4,w-.03,VELVET,0xb08a45,name='waistcoat',off=.006,thick=.003)
     shirt(f,0x17191f,WOOL,.024,name='coat',cuff=.90,hem=w-.05,frames=40,shr=-.03,neck=f.j('neck')[1]-.02)
     p=f.pieces[-1]; cc=p['P'][p['F']].mean(1); gap=np.where(cc[:,1]>w,.020+.075*np.clip((cc[:,1]-w)/.3,0,1),.05); p['F']=p['F'][~((np.abs(cc[:,0])<gap)&(cc[:,2]>.02))]
@@ -166,13 +166,13 @@ def suit():
             y=w+.06+i*.07; x=s*(.075+.05*np.clip((y-w)/.3,0,1)); q=cp[(np.abs(cp[:,0]-x)<.02)&(np.abs(cp[:,1]-y)<.02)]
             if len(q): knob(f,'button',np.array([x,y,q[:,2].max()+.004]),.007,0xb8b2a0,bone='chest')
     neckerchief(f,0xf2eee4)
-    return f,dict(skin='young_caucasian_male2',eyes='blue',hair='short02',haircol=0x2e2119,stubble=.25,tint=['none'])
+    return f,dict(skin='middleage_caucasian_male',eyes='blue',hair='short04',haircol=0x6b6157,stubble=1.,tint=['none'])
 def gown():
-    f=Fig(person(sex='female',race={C:1},age=.40,muscle=.45,weight=.44,height=.62,prop=.7)); w=base(f)+.02
+    f=Fig(person(sex='female',race={C:1},age=.60,muscle=.50,weight=.54,height=.62,prop=.7)); w=base(f)+.02
     shirt(f,0x1f5a4c,VELVET,.006,hem=w-.05,neck=f.j('neck')[1]-.045,sleeve=False); skirt(f,0x1f5a4c,w+.02,.045,.27,VELVET,.022,15,rows=40,col=(),hipkeep=.2,back=.25)
     jerk(f,0x2a6e5d,w-.02,VELVET,0xd2b06a,wide=.13,top=.12,off=.006,thick=.003,name='bodice'); band(f,'hips',0,0xd2b06a,w-.012,w+.016,.006,'sash',ref=['shirt','skirt','bodice'],bw='spine',layer=VELVET,rows=4)
     boots(f,0x1c1614,.12); c=f.j('neck'); q=f.V[:13380]; y=c[1]-.055; z=q[(np.abs(q[:,0])<.02)&(np.abs(q[:,1]-y)<.015)][:,2].max(); knob(f,'pendant',np.array([0,y,z+.005]),.011,0xe0b75f)
-    return f,dict(skin='young_caucasian_female',eyes='blue',hair='rehmanpolanski_hair_bun_brown',haircol=0x8a5f34,tint=['shirt','skirt','bodice'])
+    return f,dict(skin='middleage_caucasian_female',eyes='blue',hair='rehmanpolanski_hair_bun_brown',haircol=0x8a5f34,tint=['shirt','skirt','bodice'])
 def trunks(f,color,low,top,name='trunks',off=.007,layer=LINEN,trim=None):
     P,F,N,w_=f.select(lambda P,d:(P[:,1]<top)&(P[:,1]>low)&~isin(d,*SIDES('arm','fore','twist','hand','clav')))
     bd=np.zeros(len(P),bool)
@@ -200,7 +200,17 @@ def swimF():
         C_=np.array(pts); th=np.linspace(0,2*np.pi,8,endpoint=False); R=np.concatenate([c+np.stack([.010*np.sin(th),0*th,.004*np.cos(th)],1) for c in C_]); G=np.array([[i*8+j,i*8+(j+1)%8,(i+1)*8+(j+1)%8,(i+1)*8+j] for i in range(13) for j in range(8)]); f.add('strap'+('L' if s>0 else 'R'),R,G,f.weights(R),LINEN,0xefe6d2)
     return f,dict(skin='middleage_caucasian_female',eyes='green',hair='braid01',haircol=0x7a4a28,tint=['trunks','top'])
 
-CAST=dict(suit=suit,gown=gown,swimM=swimM,swimF=swimF,duneF=lambda:dune('female'),duneM=lambda:dune('male'),ranger=ranger,maid=maid,smith=smith,lady=lady,captain=captain,knight=knight,monk=monk,hanF=lambda:robed('female','young_asian_female','elvs_reverse_french_braid_bun',0x9c5a56),hanM=lambda:robed('male','middleage_asian_male','rehmanpolanski_hair_bun_brown',0x44615f))
+def nightM():
+    # What a man of the time slept in: a linen vest and long drawers to the knee.
+    f=Fig(person(sex='male',race={C:1},age=.78,muscle=.68,weight=.60,height=.68,prop=.6,extra={'chin/chin-prominent-incr':.3,'chin/chin-width-incr':.3,'head/head-square':.35})); k=f.j('shinL')[1]; h=f.j('hips')[1]; w=base(f)
+    trunks(f,0xcfc8b6,k+.05,h+.085,name='drawers',off=.013); shirt(f,0xe6dfcd,LINEN,hem=w-.11,sleeve=False,neck=f.j('neck')[1]-.03); band(f,'hips',0,0xd8d0bc,h+.045,h+.088,.012,'waistband',ref=['drawers','shirt'],bw='hips',layer=LINEN,rows=4)
+    return f,dict(skin='middleage_caucasian_male',eyes='blue',hair='short04',haircol=0x6b6157,stubble=1.,tint=['none'])
+def nightF():
+    # A plain linen nightdress: long sleeves, high neck, hem at mid shin.
+    f=Fig(person(sex='female',race={C:1},age=.60,muscle=.50,weight=.54,height=.62,prop=.7)); w=base(f)+.05
+    shirt(f,0xe4dccb,LINEN,.020,cuff=.84,hem=w-.05,neck=f.j('neck')[1]-.012); skirt(f,0xe4dccb,w+.02,.27,.17,LINEN,.012,14,rows=34,col=(),hipkeep=.15)
+    return f,dict(skin='middleage_caucasian_female',eyes='blue',hair='braid01',haircol=0x8a5f34,tint=['none'])
+CAST=dict(nightM=nightM,nightF=nightF,suit=suit,gown=gown,swimM=swimM,swimF=swimF,duneF=lambda:dune('female'),duneM=lambda:dune('male'),ranger=ranger,maid=maid,smith=smith,lady=lady,captain=captain,knight=knight,monk=monk,hanF=lambda:robed('female','young_asian_female','elvs_reverse_french_braid_bun',0x9c5a56),hanM=lambda:robed('male','middleage_asian_male','rehmanpolanski_hair_bun_brown',0x44615f))
 if __name__=='__main__':
     for n in sys.argv[1:]:
         t=time.time(); reset(); f,i=CAST[n](); pickle.dump(dict(V=f.V,H=f.H,T=f.T,pieces=f.pieces,info=i),open(f'c_{n}.pkl','wb')); print(n,round(time.time()-t),'s',sum(len(tri(p['F'])) for p in f.pieces),flush=True)

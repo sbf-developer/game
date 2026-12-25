@@ -353,6 +353,15 @@ landscape.onBeforeCompile = (s) => {
        diffuseColor.rgb=mix(diffuseColor.rgb,litter,wood_);
      }
    }
+ // Clean sand on the bathing beach, rippled when dry and dark where the swell reaches.
+   vec2 bay_=abs(loc.xz-vec2(163.,-53.))-vec2(16.5,15.);float shore_=max(bay_.x,bay_.y);
+   if(shore_<10.){
+     float k_=(1.-smoothstep(-1.,6.,shore_+5.*(n(loc.xz*.33)-.5)+2.*(n(loc.xz*1.9)-.5)))*smoothstep(-1.4,-.1,loc.y);
+     float grain_=n(loc.xz*46.),comb_=.5+.5*sin(loc.z*7.+2.6*n(loc.xz*.9)+loc.x*.8);
+     vec3 sand_=mix(vec3(.66,.53,.33),vec3(.88,.75,.52),.45*pat+.35*grain_+.2*comb_);
+     sand_*=mix(.60,1.,smoothstep(.08,.50,loc.y+.12*(n(loc.xz*.6)-.5)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,sand_,k_);
+   }
  }
  // Moving cloud shadow and wet sand along the tide line.
  float shade=smoothstep(.31,.63,n(loc.xz*.037+clock*.027)+.19*n(loc.xz*.082));
