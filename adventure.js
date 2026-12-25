@@ -566,8 +566,10 @@ function resolveAction() {
     if (h.actor && !h.actor.down) {
       hit = h.actor;
       h.normal = dir.clone().negate();
-      impacts.respond(h, w, dir);
-      return impacts.wounds(h, w, dir);
+      const hard = blow.heavy && bladeName() ? { ...w, dmg: w.dmg * 2.5, push: w.push * 2.4 } : blow.move === "thrust" && tool === 4 ? { ...w, dmg: w.dmg * 1.5, push: w.push * .8 } : w;
+      impacts.respond(h, hard, dir); impacts.wounds(h, hard, dir);
+      if (bladeName()) { for (const q of impacts.others(tool, h.actor)) { const to = new T.Vector3(q.point.x - x, 0, q.point.z - z).normalize(); q.normal = to.clone().negate(); impacts.respond(q, w, to); impacts.wounds(q, w, to); } if (blow.heavy) feel.shake(.12); }
+      return;
     }
     if (h.balloon || h.airship) return;
     if (!hit) {

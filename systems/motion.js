@@ -17,19 +17,23 @@ const performanceClips = [
 let bladeAlt=false,gunAlt=false;
 const regularBlade=performanceClips[4],regularRifle=performanceClips[6];
 const sidearm={length:.34,capacity:6,refill:2.7,tint:0xffbd63};
-let savedCylinder=6;
+// Shells go into the trench gun one at a time, and loading can be broken off to fire.
+const trenchGun={length:.80,capacity:6,refill:3.9,tint:0xffb45e,single:true,open:.40,each:.50,close:.42};
+const savedCharges={rifle:5,revolver:6,shotgun:6};
+const gunName=()=>gunAlt===2?"shotgun":gunAlt?"revolver":"rifle",gunTitle={rifle:"Crown rifle",revolver:"Revolver",shotgun:"Trench gun"};
 function variant(slot,alt){
   if(!owned[slot])return say("Recover your "+tools[slot]+" first");
   resetGesture();focusView(false);
   if(slot===4){
     bladeAlt=alt;performanceClips[4]=alt?{length:.34,cue:.14}:regularBlade;
   }else if(slot===6&&gunAlt!==alt){
+    savedCharges[gunName()]=charges[6];
     gunAlt=alt;
-    [charges[6],savedCylinder]=[savedCylinder,charges[6]];
-    performanceClips[6]=alt?sidearm:regularRifle;
+    charges[6]=savedCharges[gunName()];
+    performanceClips[6]=alt===2?trenchGun:alt?sidearm:regularRifle;
   }
   arms.fit(slot);pickEquipped=false;tool=slot;if(pickSlot===slot)pickSlot=null;
-  closePack();say(alt?(slot===4?"Knife":"Revolver"):tools[slot]);
+  closePack();say(slot===6?gunTitle[gunName()]:alt?"Knife":tools[slot]);
 }
 const charges = performanceClips.map((c) => c?.capacity);
 const gesture = { slot: 0, age: 0, loading: false, pending: false };
@@ -42,9 +46,21 @@ function resetGesture() {
   gesture.pending = gesture.loading = false;
   swing = 0;
 }
+const strokes = { sword: ["cut", "back", "thrust"], axe: ["chop", "sweep"], knife: ["thrust", "cut"] };
+const blow = { button: false, move: null, step: 0, last: -9, next: false, charge: 0, heavy: false, let: false };
+addEventListener("mousedown", (e) => { if (e.button === 0) blow.button = true; }, true);
+addEventListener("mouseup", (e) => { if (e.button === 0) blow.button = false; }, true);
+addEventListener("blur", () => { blow.button = false; });
+const bladeName = () => tool === 3 ? "axe" : tool === 4 ? (bladeAlt ? "knife" : "sword") : null;
+// A swing carries the body with it when someone is just out of reach.
+function stepIn(power) {
+  let best = null, far = 3.9; for (const b of combat.foes) { const o = combat.fights.get(b)?.o; if (!o || o.down) continue; const u = o.x - x, v = o.z - z, d = hypot(u, v), front = -(u * sin(yaw) + v * cos(yaw)) / (d || 1); if (d > 1.5 && d < far && front > .8 && abs(o.y - y) < 1.2) { far = d; best = [u / d, v / d, d]; } }
+  if (best && vy === 0 && !railway.aboard) { const k = min(1, best[2] - 1.4) * power; travelX += best[0] * 5.2 * k; travelZ += best[1] * 5.2 * k; }
+}
 function readyPose() {
   return (
     realm === "home" &&
+    !drone.busy &&
     !inside &&
     !ascend &&
     !glide &&
@@ -67,14 +83,19 @@ function refill() {
   )
     return;
   focusView(false);
-  Object.assign(gesture, { slot: tool, age: 0, loading: true, pending: false });
+  if (c.single) c.refill = c.open + c.each * (c.capacity - charges[tool]) + c.close;
+  Object.assign(gesture, { slot: tool, age: 0, loading: true, pending: false, from: charges[tool] });
   swing = c.refill;
   foley.begin("load", c.refill);
 }
 function action() {
-  if (!readyPose() || swing > 0) return;
+  if (!readyPose()) return;
   const c = performanceClips[tool];
-  if (!c) return;
+  if (c?.single && gesture.loading && gesture.slot === tool && charges[tool] > 0) { foley.stop(); resetGesture(); }
+  // A click late in one stroke is remembered and becomes the next.
+  if (swing > 0 && c?.cue && bladeName() && gesture.slot === tool && gesture.age > c.cue * .9) blow.next = true;
+  if (swing > 0 || !c) return;
+  const blade_ = bladeName(); if (blade_) { const l = strokes[blade_]; blow.step = t - blow.last < .75 ? (blow.step + 1) % l.length : 0; blow.move = l[blow.step]; blow.charge = 0; blow.heavy = blow.let = blow.next = false; stepIn(.7); }
   if (c.capacity && !charges[tool]) return refill();
   Object.assign(gesture, {
     slot: tool,
@@ -87,9 +108,10 @@ function action() {
   if (c.cue) return;
   if (c.capacity) {
     charges[tool]--;
-    if(tool!==10)meadowReport(x,y+1.4,z,tool===6&&gunAlt?24:34);
+    if(tool!==10)meadowReport(x,y+1.4,z,tool!==6||!gunAlt?34:gunAlt===2?40:24);
     const port = tool !== 10 && figures.loaded && arms.outlet("muzzle");
     if (port) armory.puff(port.p, port.ahead.multiplyScalar(2.4), tool === 7 || tool === 8 ? 3 : 8, tool === 7 ? 0xbdf6ff : tool === 8 ? 0xd9c4ff : 0xd8d4cc, tool === 9 ? .62 : .46);
+    if (port && tool === 6 && gunAlt === 2) impacts.muzzleBlast(port.p, cam.getWorldDirection(new Vec()));
   }
   feel.recoil();
   resolveAction();
@@ -101,9 +123,19 @@ function advanceGesture(dt) {
     return resetGesture();
   }
   foley.follow(dt);
-  const c = performanceClips[tool];
-  gesture.age += dt;
+  const c = performanceClips[tool], blade_ = bladeName();
+  // Held down, the weapon stays raised and gathers weight until the button comes up.
+  if (blade_ && gesture.pending && blow.button && !blow.let && gesture.age >= c.cue * .70) {
+    blow.charge += dt; if (blow.charge > .16 && !blow.heavy) { blow.heavy = true; blow.move = blade_ === "axe" ? "chop" : "over"; foley.play("cloth", { gain: .5, rate: .8 }); }
+    if (blow.charge < 1.5) { swing = max(.01, c.length - gesture.age); return; } blow.let = true;
+  }
+  if (blow.heavy && !blow.let) { blow.let = true; stepIn(1.2); foley.play("heavyWhoosh", { gain: .7 }); }
+  gesture.age += dt * (blow.heavy ? .85 : 1);
   swing = max(0, (gesture.loading ? c.refill : c.length) - gesture.age);
+  if (gesture.loading && c.single) {
+    const n = min(c.capacity, gesture.from + max(0, floor((gesture.age - c.open) / c.each + .28)));
+    if (n > charges[tool]) { charges[tool] = n; foley.play("clip", { gain: .24, rate: .84, vary: .10 }); }
+  }
   if (gesture.pending && gesture.age >= c.cue) {
     gesture.pending = false;
     if (tool === 5) foley.begin("loose");
@@ -111,7 +143,7 @@ function advanceGesture(dt) {
   }
   if (!swing) {
     if (gesture.loading) charges[tool] = c.capacity;
-    resetGesture();
+    const again = blade_ && blow.next; blow.last = t; blow.next = false; resetGesture(); if (again) return action();
     if (c.capacity && !charges[tool]) refill();
   }
 }

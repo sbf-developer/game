@@ -1,0 +1,14 @@
+() => {
+  // Strokes follow one another, a held blow lands harder, a wide one reaches a second person, and foes throw things over walls.
+  const check = (c, m) => { if (!c) throw Error(m); };
+  let n = performance.now(); const draw = renderer.render; renderer.render = () => {}; const st = (k, ms = 16) => { for (let i = 0; i < k; i++) { n += ms; energy = 100; frame(n); } };
+  sanctuary = t + 1e6; third = false; keys = {}; day = 1; hours = 11; prefs.weather = "clear"; x = 176; z = 176; y = ground(x, z); yaw = 0; pitch = 0; stream(true); owned[3] = owned[4] = owned[6] = true; tool = 4; blow.button = false; st(30);
+  const seen = []; action(); seen.push(blow.move); st(20); action(); check(blow.next, "a late click is lost"); st(24); seen.push(blow.move); while (swing > 0) st(1); st(2); action(); seen.push(blow.move); check(seen.join() === "cut,back,thrust", "strokes " + seen); while (swing > 0) st(1); st(70); action(); check(blow.move === "cut", "does not begin again"); while (swing > 0) st(1); st(60);
+  blow.button = true; action(); st(45); check(gesture.pending && blow.heavy, "not held back"); blow.button = false; st(20); check(!gesture.pending, "never falls"); while (swing > 0) st(1); st(60);
+  // Harder, and wider.
+  const men = impacts.living().filter(o => o.name === "Wayfarer" && !o.down && !o.gone && o.body && !o.home && !o.guest).slice(0, 2); if (men.length === 2) { const place = (o, a, d) => { o.x = x + sin(a) * -d; o.z = z - cos(a) * d; o.y = ground(o.x, o.z); o.hp = 9; o.body.position.set(o.x, o.y, o.z); o.body.visible = true; o.body.updateMatrixWorld(true); }; tool = 4; blow.move = "cut"; place(men[0], 0, 1.4); place(men[1], .5, 1.5); cam.position.set(x, y + 1.6, z); cam.rotation.set(-.12, 0, 0, "YXZ"); cam.updateMatrixWorld(true); const more = impacts.others(4, men[0]); check(more.some(h => h.actor === men[1]), "the edge stops at the first"); blow.move = "thrust"; check(!impacts.others(4, men[0]).length, "a thrust goes through the crowd"); blow.move = "cut"; }
+  // Guns: quick fire opens the spread, and it closes again.
+  tool = 6; variant(6, false); st(20); charges[6] = 5; const calm = feel.bloom; action(); st(1); const hot = feel.bloom; check(hot > calm + .05, "no bloom"); st(200); check(feel.bloom < hot, "never settles");
+  // A grenade over the wall.
+  const o = men[0] || impacts.living().find(o => o.name === "Wayfarer" && !o.down && o.body); if (o) { x = o.x + 12; z = o.z; y = ground(x, z); o.hostile = t + 60; st(4); const f = combat.fights.get(o.body); if (f?.kit.gun) { f.state = "lob"; f.at = t; f.lobbed = false; f.lobKind = "frag"; const had = powder.bombs.length; st(60); check(powder.bombs.length > had || f.lobbed, "throws nothing"); st(40); check(["square", "aim", "reload", "tocover", "cover", "peek", "lob", "bash", "stagger", "flee"].includes(f.state), f.state); } o.hostile = 0; } check(isFinite(x) && isFinite(z), "lost"); tool = 0; renderer.render = draw;
+}

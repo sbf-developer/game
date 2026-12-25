@@ -21,7 +21,7 @@ const emblems = [
   '<circle cx="32" cy="32" r="20" fill="#284459"/><path d="M32 4V60M4 32H60"/><circle cx="32" cy="32" r="5" fill="#98dff9"/>',
   '<path d="M10 55L50 12" stroke="#cf9957" stroke-width="7"/><path d="M13 8Q46 18 55 50L13 8M23 41L13 8M23 41L55 50" stroke-width="3"/>',
 ];
-const itemTitle = (i) => (i < 4 ? goods[i] : i===8&&bladeAlt?"Knife":i===10&&gunAlt?"Revolver":tools[i - 4]);
+const itemTitle = (i) => (i < 4 ? goods[i] : i===8&&bladeAlt?"Knife":i===10&&gunAlt?gunTitle[gunName()]:tools[i - 4]);
 const heldCount = (i) => (i < 4 ? bag[goods[i]] : Number(owned[i - 4]));
 const icon = (i) =>
   '<svg aria-hidden="true" viewBox="0 0 64 64" stroke="#ffe2ad" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
@@ -72,9 +72,10 @@ const itemFacts = {
   8: ["A forged blade. Hold right mouse to guard.", { Damage: 5, Reach: 3, Speed: 7 }], 9: ["Draw and loose. Arrows drop over distance.", { Damage: 4, Range: 4, Speed: 5, Accuracy: 6 }],
   10: ["Bolt-action service rifle, five rounds.", { Damage: 6, Range: 7, Speed: 5, Accuracy: 7 }], 11: ["Throws a burning arc. Sets cloth and gas alight.", { Damage: 7, Range: 5, Speed: 4, Accuracy: 5 }], 12: ["Fast energy bolts with little recoil.", { Damage: 4, Range: 5, Speed: 9, Accuracy: 5 }],
   13: ["Long-range rifle with a glass scope. Right mouse to look through it.", { Damage: 10, Range: 10, Speed: 2, Accuracy: 10 }], 14: ["Heavy bolts, quiet and accurate. Slow to wind.", { Damage: 6, Range: 5, Speed: 2, Accuracy: 7 }],
-  knife: ["Short and quick. Best up close.", { Damage: 3, Reach: 1, Speed: 10 }], revolver: ["Six-shot sidearm, quick to draw.", { Damage: 4, Range: 4, Speed: 8, Accuracy: 5 }]
+  knife: ["Short and quick. Best up close.", { Damage: 3, Reach: 1, Speed: 10 }], revolver: ["Six-shot sidearm, quick to draw.", { Damage: 4, Range: 4, Speed: 8, Accuracy: 5 }],
+  shotgun: ["Pump-action trench gun. Nine pellets a shell, terrible up close. Fire at any time to stop loading.", { Damage: 10, Range: 2, Speed: 4, Accuracy: 2 }]
 };
-const factsOf = i => itemFacts[i === 8 && bladeAlt ? "knife" : i === 10 && gunAlt ? "revolver" : i] || ["", null];
+const factsOf = i => itemFacts[i === 8 && bladeAlt ? "knife" : i === 10 && gunAlt ? gunName() : i] || ["", null];
 let bulk = 1;
 function drawPack() {
   if (choosingPick) return drawShortcuts();
@@ -89,7 +90,8 @@ function drawPack() {
     return '<button data-index="' + k + '" aria-pressed="' + (k === i) + '" class="item' + (k === i ? " focus" : "") + (n || buyable ? "" : " absent") + '">' + (img ? '<img alt="" src="' + img + '">' : icon(k)) + "<span>" + itemTitle(k) + "</span>" + (k < 4 ? "<em>" + n + (trading ? " · shop " + shop.stock[k] : "") + "</em>" : n ? "<em>" + (k - 3 === 10 ? 0 : k - 3) + "</em>" : "") + tag + "</button>";
   };
   const group = (title, list, extra = "") => "<h4>" + title + '</h4><div class="items">' + list.map(tile).join("") + extra + "</div>";
-  const alt = trading || realm !== "home" ? "" : [4, 6].map(k => owned[k] ? '<button class="item small" data-variant="' + k + '">' + (showcase.thumb(k === 4 ? (bladeAlt ? "sword" : "knife") : gunAlt ? "rifle" : "revolver") ? '<img alt="" src="' + showcase.thumb(k === 4 ? (bladeAlt ? "sword" : "knife") : gunAlt ? "rifle" : "revolver") + '">' : icon(k + 4)) + "<span>" + (k === 4 ? (bladeAlt ? "Sword" : "Knife") : gunAlt ? "Crown rifle" : "Revolver") + "</span><b>Swap into " + (k + 1) + "</b></button>" : "").join("");
+  const swap = (k, value, id, label) => '<button class="item small" data-variant="' + k + '" data-alt="' + value + '">' + (showcase.thumb(id) ? '<img alt="" src="' + showcase.thumb(id) + '">' : icon(k + 4)) + "<span>" + label + "</span><b>Swap into " + (k + 1) + "</b></button>";
+  const alt = trading || realm !== "home" ? "" : (owned[4] ? swap(4, bladeAlt ? 0 : 1, bladeAlt ? "sword" : "knife", bladeAlt ? "Sword" : "Knife") : "") + (owned[6] ? ["rifle", "revolver", "shotgun"].map((id, v) => id === gunName() ? "" : swap(6, v, id, gunTitle[id])).join("") : "");
   const kit = trading || realm !== "home" ? "" : ["Skis", "Snowboard"].map((kind, j) => '<button class="item" data-winter="' + kind + '"><img alt="" src="' + showcase.thumb(j ? "board" : "skis") + '"><span>' + kind + "</span><b>" + (alps.kit === kind ? "Take off" : "Put on") + "</b></button>").join("") + '<button class="item" data-pick="true"><img alt="" src="' + showcase.thumb("pick") + '"><span>Pickaxe</span><b>' + (pickSlot === null ? "Choose a key" : "Key " + (pickSlot + 1)) + "</b></button>";
   const available = inStock(i), cost = trading && i !== 4 ? price(i) : 0, gain = trading && i !== 4 ? max(1, floor(price(i) * .56)) : 0, n = i < 4 ? bulk : 1, room = i < 4 || equipmentCount() < capacity;
   const [words, stats] = factsOf(i), mine = tool > 0 && tool + 4 !== i && !pickEquipped ? factsOf(tool + 4)[1] : null;
@@ -116,7 +118,7 @@ satchel.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.bulk) { bulk = +button.dataset.bulk; return drawPack(); }
-  if(button.dataset.variant){const k=+button.dataset.variant;return variant(k,k===4?!bladeAlt:!gunAlt);}
+  if(button.dataset.variant){const k=+button.dataset.variant,v=+button.dataset.alt;return variant(k,v===2?2:!!v);}
   if(button.dataset.winter)return alps.wear(button.dataset.winter);
   if (button.dataset.pick) {
     choosingPick=true;drawPack();

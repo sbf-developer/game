@@ -25,7 +25,7 @@ const grounding = (() => {
     const base = floorAt(cx, cz), rise = lo - base; if (rise > 7 || rise < -1.4) return;
     let m = live.get(key); if (!m) { m = free.pop() || make(); live.set(key, m); } m.visible = true; m.userData.seen = stamp;
     const u = m.material.uniforms; sunward.copy(solar.value).normalize(); if (sunward.y < .02) sunward.y = -sunward.y; sunward.y = max(.30, sunward.y); sunward.normalize(); u.ray.value.copy(sunward);
-    u.strength.value = .62 * sunLevel.value * (1 - .75 * (weather.rain || 0)) * (inside ? 0 : 1) * max(0, 1 - rise / 7); u.count.value = min(N, caps.length);
+    u.strength.value = .62 * sunLevel.value * (1 - .72 * (weather.cover || 0)) * (inside ? 0 : 1) * max(0, 1 - rise / 7); u.count.value = min(N, caps.length);
     let top = 0, wide = .3; caps.slice(0, N).forEach((c, i) => { u.a.value[i].set(c[0], c[1], c[2], c[6]); u.b.value[i].set(c[3], c[4], c[5], c[6]); top = max(top, c[1], c[4]); wide = max(wide, hypot(c[0] - cx, c[2] - cz) + c[6], hypot(c[3] - cx, c[5] - cz) + c[6]); });
     const run = (top - base) / sunward.y, sx = -sunward.x * run, sz = -sunward.z * run, half = wide + .35, len = hypot(sx, sz);
     const dx = len ? sx / len : 0, dz = len ? sz / len : 1, ex = cx + sx * .5, ez = cz + sz * .5, L = len / 2 + half;

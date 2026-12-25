@@ -123,17 +123,23 @@ void main(){
    c+=vec3(.17,.28,.28)*smoothstep(.76,1.09,wave)*incidence;
    c=mix(vec3(.025,.25,.32),c,exp(-.037*length(p-cameraPosition)));
  }
+ // Water under the jungle is brown with leaves and dark with shade.
+ float shadeW=1.-smoothstep(48.,80.,length(p.xz-vec2(120.,345.)));
+ if(shadeW>0.)c=mix(c,vec3(.020,.033,.017)*(.7+.8*wave)+c*vec3(.075,.105,.080)*(.35+1.1*pow(1.-clamp(abs(d.y),0.,1.),3.)),shadeW*.96);
  gl_FragColor=vec4(mix(c,cameraPosition.y<0.?vec3(.025,.25,.32):vec3(.71,.84,.91),smoothstep(25.,cameraPosition.y<0.?46.:mix(195.,115.,smoothstep(15.,60.,cameraPosition.y)),length(p.xz-cameraPosition.xz))),1.);
 }`;
 const treeFade = { value: new T.Vector2(1e8, 1e8) };
 const windPower = { value: 1 };
 // One travelling pressure front for solid branches and instanced leaf sprays.
 const windField = `
+// Where the wind blows from turns slowly. weather.js reads the same angle.
+vec2 windWay(float clock){float a=.447+.9*sin(clock*.0071)+.5*sin(clock*.0163);return vec2(cos(a),sin(a));}
 vec2 woodlandWind(vec3 p,float clock){
  float front=sin(dot(p.xz,vec2(.132,.065))-clock*1.29);
  float rush=.45+.55*smoothstep(-.8,.91,front);
  float bend=.087*sin(clock*1.7-p.x*.28-p.z*.14)+.087*rush;
- return vec2(bend,.48*bend+.028*sin(2.42*clock+p.x*.18))*rush;
+ vec2 way=windWay(clock);
+ return (way*bend*1.109+vec2(-way.y,way.x)*.028*sin(2.42*clock+p.x*.18))*rush;
 }`;
 const gust = { value: new T.Vector4(0, 0, 0, 0) };
 // Tag tree vertices at chunk creation. Ground and architecture stay stationary.
@@ -187,7 +193,7 @@ const landscape = new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSid
 const brushPoint = {value:new T.Vector4(0,0,0,-10)};
 landscape.onBeforeCompile = (s) => {
   s.uniforms.brushPoint = brushPoint;
-  s.uniforms.wetness = dampGround;
+  s.uniforms.wetness = dampGround; s.uniforms.pools = poolLevel; s.uniforms.falling = rainAmount; s.uniforms.poolSky = { value: scene.fog.color };
   s.uniforms.sunUnder = underSun;
   s.uniforms.portals = railPortals;
   s.uniforms.grain = { value: grain };
@@ -223,7 +229,7 @@ landscape.onBeforeCompile = (s) => {
     field +
     `uniform float sunUnder;uniform vec4 portals[2];
     float seaWeb(vec2 p,float k){vec2 q=p*.62;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.7+k*.9+float(i)*2.1),cos(q.x*1.5-k*.8+float(i)))*.55;a+=1./(1.+abs(sin(q.x+q.y*.4)+cos(q.y-q.x*.3))*9.);}return a*.62;}
-    uniform float wetness;uniform vec3 sunVector; uniform sampler2D surfaces;
+    uniform float wetness,pools,falling;uniform vec3 poolSky;uniform vec3 sunVector; uniform sampler2D surfaces;
     // Mirrored coordinates retain mip gradients and avoid bleeding across tiles.
     float n3(vec3 p){float k=floor(p.z),f=p.z-k;f=f*f*(3.-2.*f);return mix(n(p.xy+k*vec2(37.,17.)),n(p.xy+(k+1.)*vec2(37.,17.)),f);}
     float reliefMap(vec2 uv,vec2 cell){
@@ -317,11 +323,36 @@ landscape.onBeforeCompile = (s) => {
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.9,1.),smoothstep(.81,1.,season)*smoothstep(.19,.62,pat));
  }
  // In winter the snow lies on every slope that will hold it, short of the desert and the shore.
- if(season>.98&&kind.y<.5&&kind.x<.08&&loc.y>.4&&loc.y<27.){
+ if(season>.98&&length(loc.xz-vec2(120.,345.))>70.&&kind.y<.5&&kind.x<.08&&loc.y>.4&&loc.y<27.){
    float land_=mod(floor((loc.x+144.+24.*sin(loc.z/70.))/288.),4.);
    float lie=smoothstep(.52,.80,slope.y+.20*(pat-.5))*smoothstep(.45,.95,loc.y+.4*(pat-.5))*(land_>2.5?0.:1.);
    vec3 powder_=mix(vec3(.90,.93,.985),vec3(.60,.74,.95),clamp(1.6*(1.-slope.y),0.,1.))*(.95+.10*n(loc.xz*1.7));
    diffuseColor.rgb=mix(diffuseColor.rgb,powder_,lie*.94);
+ }
+ // The jungle floor: dead leaves lying every way, moss between them, always damp.
+ if(kind.y<.5&&kind.x<.08&&loc.y>.02){
+   float wood_=length(loc.xz-vec2(120.,345.));
+   if(wood_<96.){
+     wood_=1.-smoothstep(54.,80.,wood_+11.*(n(loc.xz*.11)-.5)+5.*(n(loc.xz*.7)-.5));
+     wood_*=smoothstep(.02,.5,loc.y)*smoothstep(.55,.80,slope.y+.14*(pat-.5));
+     if(wood_>.01){
+       float near_=1.-smoothstep(14.,34.,length(cameraPosition-loc));vec3 litter=mix(vec3(.055,.036,.018),vec3(.12,.078,.036),pat);
+       for(int L_=0;L_<3;L_++){
+         vec2 g_=loc.xz*(5.2+float(L_)*1.7)+float(L_)*vec2(17.3,9.1),c_=floor(g_),f_=fract(g_)-.5;
+         float r1=n(c_*7.13+3.),r2=n(c_*5.31+11.),r3=n(c_*9.7+29.),a_=r1*21.;
+         f_+=vec2(r2-.5,r3-.5)*.45;f_=mat2(cos(a_),-sin(a_),sin(a_),cos(a_))*f_;
+         float w_=.17*(1.-pow(abs(f_.y)*2.15,2.)),leaf_=smoothstep(.0,.05,w_-abs(f_.x))*step(abs(f_.y),.46)*near_;
+         vec3 tone_=mix(mix(vec3(.17,.095,.038),vec3(.27,.17,.065),r2),vec3(.13,.15,.045),step(.78,r3));
+         tone_*=(.72+.55*smoothstep(-.5,.5,f_.x*4.))*(1.-.45*(1.-smoothstep(.0,.022,abs(f_.x))));
+         litter=mix(litter,tone_,leaf_*.92);
+         cragH+=leaf_*(.012+.020*(f_.x+.2))*wood_;
+       }
+       litter=mix(litter,vec3(.17,.105,.045)*(.6+.8*pat),(1.-near_)*.6);
+       float moss_=smoothstep(.52,.72,fb(loc.xz*.55+7.)+.12*(pat-.5));
+       litter=mix(litter,vec3(.060,.105,.022)*(.55+1.1*n(loc.xz*23.)),moss_*.85);
+       diffuseColor.rgb=mix(diffuseColor.rgb,litter,wood_);
+     }
+   }
  }
  // Moving cloud shadow and wet sand along the tide line.
  float shade=smoothstep(.31,.63,n(loc.xz*.037+clock*.027)+.19*n(loc.xz*.082));
@@ -369,6 +400,16 @@ landscape.onBeforeCompile = (s) => {
  if(diffuseColor.g>diffuseColor.b*1.6)wet*=.27;
  float sheen=pow(max(0.,dot(normal,normalize(lightView+eye))),32.);
  outgoingLight=outgoingLight*(1.-.33*wet)+vec3(.29,.36,.44)*wet*(sheen+.41*pow(1.-abs(dot(normal,eye)),3.));
+ if(pools>.02&&kind.y<.5&&kind.x<.08&&slope.y>.985&&loc.y>.5&&loc.y<26.){
+   // Rain gathers in the hollows of level ground and gives back the sky, broken by rings while it falls.
+   float far_=length(cameraPosition-loc),dip=.62*n(loc.xz*.33+5.)+.27*n(loc.xz*1.05)+.11*n(loc.xz*4.1),edge=mix(.86,.60,pools);
+   float pool=smoothstep(edge,edge+.035,dip)*smoothstep(.987,.997,slope.y)*(1.-smoothstep(26.,60.,far_));
+   if(pool>.01){vec3 v_=normalize(cameraPosition-loc);vec2 wob=vec2(0.);
+     if(falling>.02&&far_<14.)for(int i=0;i<2;i++){vec2 g=loc.xz*(2.6+float(i)*1.3),id=floor(g);float s_=n(id*3.1+float(i)*9.),age=fract(clock*(1.1+s_)+s_*17.);vec2 r_=fract(g)-.5;float l_=length(r_);wob+=r_/max(l_,.02)*(1.-smoothstep(.0,.07,abs(l_-.45*age)))*(1.-age)*falling;}
+     vec3 nn=normalize(vec3(wob.x*.55+.03*(n(loc.xz*3.+clock*.9)-.5),1.,wob.y*.55));float fres=.06+.94*pow(1.-max(0.,dot(v_,nn)),4.);vec3 r=reflect(-v_,nn);
+     vec3 sky_=poolSky*mix(1.05,.72,max(0.,r.y))+vec3(1.,.86,.62)*pow(max(0.,dot(r,normalize(sunVector))),180.)*.9;
+     outgoingLight=mix(outgoingLight,mix(outgoingLight*.38,sky_,min(1.,fres*1.15)),pool);}
+ }
  float backlight=max(0.,dot(normalize(loc-cameraPosition),normalize(sunVector)));
  outgoingLight+=vec3(.25,.135,.054)*pow(backlight,5.)*smoothstep(.02,.4,sunVector.y)*(smoothstep(8.,95.,length(vViewPosition))+.65*kind.x);
  #include <opaque_fragment>`,
@@ -807,7 +848,7 @@ function animatedMaterial(name, pose) {
   }
   m.onBeforeCompile = (s) => {
     drive(s);
-    if (["Stag", "Wolf", "Tiger","SnowTiger","Bear"].includes(name)) peltShader(s, name);
+    if (["Stag", "Wolf", "Tiger","SnowTiger","Bear","Lion","Tapir","Gazelle"].includes(name)) peltShader(s, name);
   };
   return m;
 }

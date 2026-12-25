@@ -96,6 +96,32 @@ const foundryPlot = { x: 122, z: -18, h: 3, a: 21, b: 14, near(u, v, r = 0) { re
 // Made ground for buildings and fields: level inside a by b, eased into the land around it.
 const plotOf = (x, z, h, a, b) => ({ x, z, h, a, b, near: foundryPlot.near });
 const hotelPlot = plotOf(162.5, -20, 3.2, 18.5, 14), farmPlot = plotOf(110, 190, 6.5, 17, 15), museumPlot = plotOf(166, 130, 8.4, 22, 14), millPlot = plotOf(-54, 40, 3.4, 8, 8), terraces = [foundryPlot, hotelPlot, farmPlot, museumPlot, millPlot];
+// A warm hollow on the southern shore where the forest never loses its leaves.
+// A brook drops off a low bluff into a pool, and a creek carries it west to the sea.
+const junglePlot = { x: 120, z: 345, r: 82, pool: { x: 130, z: 337, a: 11, b: 8 } };
+function jungleness(u, v) {
+  const d = Math.hypot(u - junglePlot.x, v - junglePlot.z);
+  if (d > 92) return 0;
+  return 1 - smooth(Math.min(1, Math.max(0, (d + 14 * (noise(u + 77, v, 19) - 0.5) - 56) / 26)));
+}
+const creekLine = (u) => 341 + 8 * Math.sin((124 - u) / 19) - (124 - u) * 0.1;
+function jungleGrade(u, v, h) {
+  const d = Math.hypot(u - junglePlot.x, v - junglePlot.z), ease = (e) => smooth(Math.min(1, Math.max(0, e)));
+  if (d < 100) {
+    const p = junglePlot.pool, a = u - p.x, b = v - p.z;
+    let j = 1.9 + 2.4 * noise(u + 31, v, 29) + 0.9 * noise(u + 9, v, 11) + 0.7 * ease((d - 20) / 40);
+    const bluff = ease((-b - 7.6) / 3) * (1 - ease((Math.abs(a) - 15) / 13)) * (1 - ease((-b - 27) / 20));
+    j += 6.6 * bluff;
+    j -= 0.75 * bluff * (1 - ease((Math.abs(a - 1.6 * Math.sin((b + 10) / 6)) - 0.7) / 1.9));
+    j = mix(-2.1, j, ease((Math.hypot(a / p.a, b / p.b) - 0.5) / 0.62));
+    h = mix(j, h, ease((d - 60) / 36));
+  }
+  if (u > -34 && u < 126 && v > 300 && v < 372) {
+    const w = Math.abs(v - creekLine(u));
+    if (w < 12) h = Math.min(h, mix(-0.62, Math.max(h, 0.5), ease((w - 1.3) / 5.5)));
+  }
+  return h;
+}
 function railReserve(u, v, wide = 9) {
   if (terraces.some((p) => p.near(u, v, 1.2))) return true;
   if(u>=206&&u<=248&&v>=0&&v<=5)return true;
@@ -189,7 +215,7 @@ function height(x, z) {
   if (gridX[slot] === x && gridZ[slot] === z) return gridY[slot];
   gridX[slot] = x;
   gridZ[slot] = z;
-  const h=terraced(x,z,civic.level(x,z,valleyLevel(x,z,railGrade(x,z,plainGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z))))))));
+  const h=terraced(x,z,civic.level(x,z,valleyLevel(x,z,railGrade(x,z,jungleGrade(x,z,plainGrade(x,z,passHeight(x,z,sculpt(x,z,sampleHeight(x,z)))))))));
   const base=typeof kingdoms==="undefined"?h:forts.grade(x,z,kingdoms.level(x,z,h));
   return gridY[slot]=soilCuts.size?base-min(.24,soilCuts.get(x+","+z)||0):base;
 }
@@ -335,6 +361,8 @@ function buildChunk(a, b) {
         if (w > 25)
           col.lerp(new T.Color(0xe8ecf1), min(1, (w - 25 + rough * 6) / 9));
         terrainTint(col, u, l, w);
+        const wood = jungleness(u, l);
+        if (wood > 0) col.lerp(new T.Color(0x3d3a1c), wood * 0.9 * min(1, max(0, w + 0.3)));
         pos.push(...v);
         colors.push(col.r, col.g, col.b);
       }
@@ -353,6 +381,17 @@ function buildChunk(a, b) {
       Object.assign(actors.at(-1),{role:"Innkeeper",region:1,pub:objects.find(o=>o.hall)});
     }
     chunks.set(a+","+b,{a,b,land,objects,actors,meadow:[],detailStart:end});
+    return;
+  }
+  if (typeof jungle !== "undefined" && jungle.site(X, Z)) {
+    jungle.build(X, Z, add);
+    const land = mesh(landscape);
+    finishGround(land.geometry, terrainVertices); windWeights(land, objects);
+    for (const obj of objects) { obj.land = land; if (harvested.has(obj.id)) erase(obj); }
+    land.castShadow = land.receiveShadow = true; scene.add(land);
+    const c = { a, b, land, objects, actors, meadow: [], detailStart: terrainVertices };
+    jungle.populate(X, Z, spawn, actors, objects, c);
+    chunks.set(a + "," + b, c);
     return;
   }
   const quarter=kingdoms.site(X+16,Z+16);
@@ -675,7 +714,7 @@ function buildChunk(a, b) {
         : name === "Wayfarer"
           ? villager(style || 1 + floor(hash(floor(x * 2), floor(z)) * 4))
           : creature(name);
-    if (["Horse", "Stag", "Wolf", "Tiger","Bear","Snow tiger", ...uplandGame].includes(name)) {
+    if (["Horse", "Stag", "Wolf", "Tiger","Bear","Snow tiger", "Lion", "Tapir", "Gazelle", ...uplandGame].includes(name)) {
       const overlaps = () => !groundTravel.spawnClear(name,x,z,objects);
       if (overlaps()) {
         const u = x,
@@ -785,6 +824,8 @@ function buildChunk(a, b) {
       }
     }
   }
+  // Herds and lions keep to the heart of the dry country, away from its green borders.
+  const drylands = k === 3 && province(X - 24, Z + 16) === 3 && province(X + 56, Z + 16) === 3;
   if(a===-1&&b===1)spawn("Bear",-17,39);
   if (a === -1 && b === 0) spawn("Stag", -9, 3);
   for (let i = 0; !ward && i < 4; i++) {
@@ -796,15 +837,17 @@ function buildChunk(a, b) {
       spawn(
         i > 1
           ? "Butterfly"
-          : ground(x,z)>23 ? (hash(a+17,b)<.26?"Snow tiger":"Alpine ibex")
+          : // Each kind keeps to its own country: tigers to the jungle, snow tigers to the ice.
+          k === 2 && (ground(x,z)>23 ? hash(a+17,b)<.5 : hash(a+17,b)<.12) ? "Snow tiger"
+          : ground(x,z)>23 ? "Alpine ibex"
           : k === 3
-            ? "Dune oryx"
+            ? drylands && hash(a+61,b-7)<.30 ? "Lion" : "Dune oryx"
             : k === 1 && ground(x, z) > 7
               ? "Alpine ibex"
               : k === 2
                 ? "Wolf"
                 : hash(a+14,b)<.18?"Bear": noise(x + 341, z, 60) > 0.67
-                  ? "Tiger"
+                  ? "Stag"
                   : rand() < 0.5
                     ? "Stag"
                     : "Wolf",
@@ -812,6 +855,11 @@ function buildChunk(a, b) {
         z,
       );
   }
+  if (drylands && !objects.some((o) => o.door) && hash(a + 23, b + 41) < 0.34)
+    for (let i = 0; i < 5; i++) {
+      const u = X + 14 + 5 * cos(i * 1.9), v = Z + 14 + 5 * sin(i * 1.9);
+      if (ground(u, v) > 1) spawn("Gazelle", u, v);
+    }
   const offshore = ground(X + 16, Z + 16),
     sighting = hash(a + 655, b + 95);
   if (offshore < -16 && sighting < 0.67) {
@@ -869,6 +917,7 @@ function buildChunk(a, b) {
 }
 const models = {};
 function creature(name) {
+  if (typeof jungle !== "undefined" && jungle.has(name)) return jungle.specimen(name);
   if (typeof sealife !== "undefined" && sealife.has(name)) return sealife.specimen(name);
   if (!models[name]) {
     if (name === "Wayfarer") outfit(2);

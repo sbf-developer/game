@@ -54,7 +54,7 @@ function waterLevel(u, v) {
   );
 }
 function sailDrive(a) {
-  const wind = t * 0.028 + 0.5 * sin(t * 0.067);
+  const wind = PI / 2 - weather.angle;
   return 0.82 + 0.21 * cos(a - wind) + 0.19 * rainAmount.value;
 }
 function floatHull(g) {

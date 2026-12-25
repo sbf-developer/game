@@ -108,7 +108,7 @@ function societyFrame(dt) {
     actor.visible = p.y > 0.1 && !animalWall(p.x, p.z);
     banner.rotation.y = 0.23 * sin(t * 3 + i) * windPower.value;
     banner.material.color.set(
-      realms[edge && side > 0 ? (edge.a === id ? edge.b : edge.a) : owner][2],
+      (realms[edge && side > 0 ? (edge.a === id ? edge.b : edge.a) : owner] ?? realms[id])[2],
     );
   }
 }

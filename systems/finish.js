@@ -99,7 +99,7 @@ const finish=(()=>{
   function update(){
     if(loaded&&detailed!==(qualityIndex>0)){detailed=!detailed;configure();}
     amount.value=loaded?[0,.81,1][qualityIndex]:0;
-    light.value=(.035+.49*sunLevel.value)*(1-.45*weather.rain);
+    light.value=(.035+.49*sunLevel.value)*(1-.22*weather.cover-.23*weather.gloom);
     architecture.envMapIntensity=landscape.envMapIntensity=light.value;
     renderer.toneMappingExposure=(1.03+.13*(1-sunLevel.value))*prefs.bright/100;
   }

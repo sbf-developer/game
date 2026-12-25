@@ -56,10 +56,10 @@ function wildObstacle(o,u,v,r,height=1.45,h=o.y){
 }
 
 // Herds keep together and bolt together. Hunters pick one out, run it down or lose it.
-const hunters = ["Wolf", "Tiger", "Snow tiger"];
+const hunters = ["Wolf", "Tiger", "Snow tiger", "Lion"], quarry = ["Stag", "Tapir", "Gazelle"];
 function herd(o, dt) {
   if (o.down || t < (o.mindAt || 0)) return; o.mindAt = t + .5 + .3 * Math.random();
-  const kin = [], game = []; for (const c of neighbourhood) for (const q of c.actors) if (q !== o && !q.down && !q.gone && q.body?.visible) { const d = hypot(q.x - o.x, q.z - o.z); if (q.name === o.name && d < 18) kin.push([q, d]); else if (d < 17 && hunters.includes(o.name) && (q.name === "Stag" || uplandGame.includes(q.name))) game.push([q, d]); }
+  const kin = [], game = []; for (const c of neighbourhood) for (const q of c.actors) if (q !== o && !q.down && !q.gone && q.body?.visible) { const d = hypot(q.x - o.x, q.z - o.z); if (q.name === o.name && d < 18) kin.push([q, d]); else if (d < 17 && hunters.includes(o.name) && (quarry.includes(q.name) || uplandGame.includes(q.name))) game.push([q, d]); }
   if (!hunters.includes(o.name)) {
     if (o.flee > t) { for (const [q, d] of kin) if (d < 13 && !(q.flee > t)) { q.flee = t + 1.6 + Math.random(); q.escape = (isFinite(o.escape) ? o.escape : o.heading) + (Math.random() - .5) * .7; } return; }
     const far = kin.filter(([, d]) => d > 7); if (kin.length && far.length === kin.length && o.mode === "walk") o.heading = Math.atan2(far[0][0].x - o.x, far[0][0].z - o.z); return;
@@ -75,7 +75,7 @@ function hunt(o, dt) {
   return true;
 }
 function animalFrame(o, c, dt) {
-  const stag = o.name === "Stag" || uplandGame.includes(o.name),
+  const stag = o.name === "Stag" || o.name === "Gazelle" || uplandGame.includes(o.name),
     m = o.body;
   if (!o.pose) {
     o.pose = new T.Vector4(o.phase, 0, 0, 0);

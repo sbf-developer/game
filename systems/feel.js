@@ -29,14 +29,19 @@ const feel = (() => {
   function shake(k, d = 0, reach = 20) { trauma = min(1, trauma + k * Math.exp(-d / reach)); }
   const climb_ = { 6: [2.6, .55, .7], 7: [1.1, .4, .3], 8: [.75, .5, .25], 9: [4.6, .7, 1.1], 10: [.9, .3, .4] };
   function recoil() {
-    const c = climb_[tool]; if (!c) return; const g = (prefs.shake / 100) * (aiming ? .72 : 1) * (1 - .32 * low) * (tool === 6 && gunAlt ? 1.25 : 1), side = Math.random() < .62 ? 1 : -1; kick.vp += c[0] * g; kick.vy += c[1] * side * g * (.5 + Math.random()); kick.vr += c[2] * side * g;
+    const heavy = tool === 6 && gunAlt === 2, c = heavy ? [6.4, 1.0, 1.7] : climb_[tool]; if (!c) return; fired(); if (heavy) { shake(.22); if (vy === 0 && !crouched) { travelX += sin(yaw) * .9; travelZ += cos(yaw) * .9; } } const g = (prefs.shake / 100) * (aiming ? .72 : 1) * (1 - .32 * low) * (tool === 6 && gunAlt && gunAlt !== 2 ? 1.25 : 1), side = Math.random() < .62 ? 1 : -1; kick.vp += c[0] * g; kick.vy += c[1] * side * g * (.5 + Math.random()); kick.vr += c[2] * side * g;
     pitch = min(1.5, pitch + c[0] * .0026 * g); if (tool !== 10) { const p = arms.outlet?.("muzzle")?.p || V(x - sin(yaw) * .8, y + 1.4, z - cos(yaw) * .8); lamp.position.copy(p); lamp.color.set(tool === 7 ? 0x7fe6ff : tool === 8 ? 0xc79bff : 0xffb766); lamp.intensity = tool === 9 ? 60 : 38; if (tool === 6 || tool === 9) shake(tool === 9 ? .16 : .09); }
   }
+  // Shots in a hurry spread, running shakes the aim, and a hot barrel trails smoke when it rests.
+  let heat = 0, firedAt = -9, wisp = 0; function fired() { heat = min(1, heat + ({ 6: gunAlt === 2 ? .30 : gunAlt ? .24 : .20, 7: .16, 8: .10, 9: .34 }[tool] || 0)); firedAt = t; }
+  const bloom_ = () => min(1, heat * .75 + .30 * min(1, hypot(travelX, travelZ) / 8) + .25 * stress + (vy ? .3 : 0)) * (1 - .4 * min(1, low));
+  function barrel(dt) { heat = max(0, heat - dt * .55); if (heat > .22 && t - firedAt > .22 && t > wisp && tool >= 6 && tool !== 10 && !gesture.loading) { wisp = t + .05; const p = arms.outlet?.("muzzle")?.p; if (p) blaze.puff(p, V(rnd_(.12), .28, rnd_(.12)), { from: .02, to: .20 + .15 * heat, life: 1.0, alpha: .22 * heat + .06, rise: .32, drag: 1.4, drift: .5, tint: 0xd6d4cf }); } }
+  const rnd_ = k => (Math.random() - .5) * 2 * k;
   const lamp = new T.PointLight(0xffb766, 0, 16, 1.5); scene.add(lamp);
   // A round that misses by an arm's length cracks, and nerves take a moment to settle.
   function whip(miss, side) { const k = max(0, 1 - miss / 2.6); if (k <= 0) return; foley.play("crack", { at: V(x + cos(yaw) * side * 1.2, y + 1.6, z - sin(yaw) * side * 1.2), gain: .35 + .55 * k, vary: .16 }); stress = min(1, stress + .16 + .30 * k); shake(.05 + .10 * k); kick.vr += side * .5 * k; }
   const mark = document.createElement("div"); mark.id = "hitMark"; mark.innerHTML = "<i></i><i></i><i></i><i></i>"; document.body.append(mark); let markAt = -9, markKind = "";
-  function hit(o, blow, killed) { const blade = !["rifle", "revolver", "sniper", "caster", "carbine", "bow", "crossbow", "arrow", "bolt"].includes(blow?.id); markAt = t; markKind = killed ? "kill" : blow?.part === "head" ? "head" : ""; mark.className = markKind; if (blade) { freeze = killed ? .11 : .065; shake(killed ? .22 : .13); kick.vr += (gesture.age ? 1 : -1) * .5; } }
+  function hit(o, blow, killed) { const blade = !["rifle", "revolver", "shotgun", "pellet", "splinter", "sniper", "caster", "carbine", "bow", "crossbow", "arrow", "bolt"].includes(blow?.id); markAt = t; markKind = killed ? "kill" : blow?.part === "head" ? "head" : ""; mark.className = markKind; if (blade) { freeze = killed ? .11 : .065; shake(killed ? .22 : .13); kick.vr += (gesture.age ? 1 : -1) * .5; } }
   function parry() { freeze = .13; shake(.30); kick.vp += .9; const p = V(x - sin(yaw) * .75, y + 1.4, z - cos(yaw) * .75); impacts.spark(p, V(sin(yaw) * .3, .8, cos(yaw) * .3), 34, 0xffe6b0, 8); foley.play("block", { gain: 1.1, rate: 1.06 }); lamp.position.copy(p); lamp.color.set(0xffdca0); lamp.intensity = 18; }
   // Being hit: the head snaps with the blow, the knees give, and the breath takes a moment to come back.
   function struck(dir, n, cause) { const k = min(1.7, n / 13) * prefs.shake / 100, side = dir ? dir.x * cos(yaw) - dir.z * sin(yaw) : 0, ahead = dir ? -(dir.x * sin(yaw) + dir.z * cos(yaw)) : 0; kick.vr += side * 5.2 * k; kick.vy += side * 2.4 * k; kick.vp += (ahead > 0 ? -2.2 : 1.6) * k; trauma = min(1, trauma + .30 * k); stress = min(1, stress + .30 * k); buckle = min(1, buckle + .55 * k); if (n > 14) freeze = max(freeze, .05); if (energy < 34 && t > gasp) { gasp = t + 2.6; foley.play("breath", { gain: .5, rate: .9 }); } }
@@ -44,6 +49,7 @@ const feel = (() => {
   // The instant of contact holds for a few hundredths, so a blow has weight.
   function time(dt) { if (freeze > 0) { freeze -= dt; return dt * .07; } return dt; }
   function camera(dt) {
+    barrel(dt);
     const S = prefs.shake / 100, B = prefs.bob / 100, speed = hypot(forwardPace, sidePace), foot = afoot(), k9 = 1 - Math.exp(-dt * 9);
     low = mix(low, slide ? 1.35 : crouched && foot ? 1 : 0, 1 - Math.exp(-dt * (slide ? 13 : 10))); if (!foot) { crouched = false; slide = dash = null; }
     // Spring: the shoulder throws the view up, muscle brings it back a little low, then level.
@@ -66,5 +72,5 @@ const feel = (() => {
     if (low > .01) { const k = min(1, low), s = max(0, low - 1) / .35; r.hips.y -= .40 * k + .22 * s; r.turn("spine", .34 * k - .75 * s, 0, 0); r.turn("chest", .16 * k, 0, 0); r.turn("neck", -.32 * k + .3 * s, 0, 0); r.turn("thighL", -1.15 * k - .25 * s, 0, .10 * k); r.turn("shinL", 1.75 * k - 1.35 * s, 0, 0); r.turn("footL", -.35 * k, 0, 0); r.turn("thighR", -.62 * k - .75 * s, 0, -.12 * k); r.turn("shinR", 1.55 * k + .35 * s, 0, 0); r.turn("footR", -.25 * k, 0, 0); if (s) { r.turn("armR", .5 * s, 0, -.6 * s); r.turn("armL", -.5 * s, 0, .4 * s); } }
     if (dash) { const u = sin(PI * min(1, (t - dash.at) / .24)); r.hips.y -= .20 * u; r.turn("hips", dash.f * -.30 * u, 0, dash.s * .34 * u); r.turn("thighL", -.5 * u, 0, .25 * u * (dash.s < 0 ? 1.6 : .6)); r.turn("thighR", -.5 * u, 0, -.25 * u * (dash.s > 0 ? 1.6 : .6)); r.turn("shinL", .8 * u, 0, 0); r.turn("shinR", .8 * u, 0, 0); }
   }
-  return { struck, key, pace: pace_, drive, shake, recoil, whip, hit, parry, time, camera, pose, get low() { return low; }, get drop() { return .58 * min(1, low) + .75 * max(0, low - 1); }, get dodging() { return !!dash || t - dashAt < .28; }, get sliding() { return !!slide; }, get crouched() { return crouched; }, get stress() { return stress; }, reset() { crouched = false; slide = dash = null; trauma = stress = freeze = 0; } };
+  return { get bloom() { return bloom_(); }, struck, key, pace: pace_, drive, shake, recoil, whip, hit, parry, time, camera, pose, get low() { return low; }, get drop() { return .58 * min(1, low) + .75 * max(0, low - 1); }, get dodging() { return !!dash || t - dashAt < .28; }, get sliding() { return !!slide; }, get crouched() { return crouched; }, get stress() { return stress; }, reset() { crouched = false; slide = dash = null; trauma = stress = freeze = 0; } };
 })();

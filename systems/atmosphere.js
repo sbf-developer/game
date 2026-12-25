@@ -37,11 +37,6 @@ const cloudsAbove = new T.Mesh(
 );
 scene.add(cloudsAbove);
 function atmosphere() {
-  windPower.value =
-    0.72 +
-    0.45 * sin(t * 0.031) +
-    0.17 * sin(t * 0.79 + 0.4 * sin(t * 0.56)) +
-    1.47 * rainAmount.value;
   if (sailing)
     wake.value.set(
       x,

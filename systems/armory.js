@@ -113,6 +113,49 @@ const armory = (() => {
         moving("cell", [part(at(barrel([[0, 0], [.016, 0], [.018, .006], [.018, .05], [.016, .056], [0, .056]], 22), 0, 0, 0), 0x6f7f8c, STEEL)], 0, -.028, -.05); const g = light(new T.CylinderGeometry(.0186, .0186, .02, 20), 0x8df5ff, 0, -.028, -.078); g.rotation.x = PI / 2; d.cell.attach?.(g);
       }
       d.main = grip([0, -.052, .054], [0, .93, -.36], [-1, 0, 0]); d.off = grip([0, .026, arcane && !sn ? -.225 : -.29], [.16, .0, -1], [0, 1, 0]); d.kind = "gun"; d.long = true;
+    } else if (id === "shotgun") {
+      // Pump-action trench gun: outside hammer, tube magazine, ribbed slide and a slotted heat guard.
+      add(loft([[.375, -.050, .0195, .066, 2.8], [.33, -.046, .0225, .066, 2.6], [.24, -.032, .0212, .051, 2.5], [.15, -.012, .0180, .034, 2.3], [.10, .004, .0160, .0250, 2.2], [.065, .016, .0170, .0260, 2.6]], 28), 0x5b3722, WOOD, 0, 2);
+      add(loft([[.389, -.050, .0198, .0668, 2.8], [.375, -.050, .0200, .0668, 2.8]], 28, "z", 1), dark, LEATHER);
+      add(loft([[.078, .026, .0145, .0230, 2.6], [.060, .034, .0185, .0330, 4], [-.030, .036, .0200, .0350, 5], [-.140, .036, .0200, .0350, 5], [-.156, .036, .0180, .0320, 3.4]], 28), 0x41464d, STEEL);
+      add(at(cube(.004, .021, .078), .0192, .052, -.055), 0x0b0c0f, STEEL, 1); add(at(cube(.022, .004, .070), 0, .0015, -.060), 0x0b0c0f, STEEL, 1);
+      add(tube([[0, .002, -.014], [0, -.026, -.012], [0, -.036, .012], [0, -.028, .036], [0, .000, .044]], .0028, 28, 8), 0x41464d, STEEL);
+      moving("trigger", [part(tube([[0, 0, 0], [0, -.010, -.003], [0, -.019, .000], [0, -.024, .005]], .0022, 14, 7), 0xa9b1bb, STEEL)], 0, .000, .016);
+      moving("spur", [part(side([[-.006, -.004], [-.010, .016], [-.002, .024], [.014, .030], [.018, .025], [.005, .015], [.008, -.004]], .0070, .0010), 0x8a93a0, STEEL)], 0, .046, .062);
+      add(at(barrel([[.0160, 0], [.0155, .03], [.0132, .06], [.0122, .30], [.0118, .492], [.0110, .500], [.0092, .500], [.0092, .44], [0, .44]]), 0, .055, -.150), 0x41464d, STEEL);
+      add(at(barrel([[.0128, 0], [.0128, .398], [.0142, .400], [.0142, .418], [.0120, .424], [0, .424]]), 0, .0185, -.150), 0x41464d, STEEL);
+      for (let i = 0; i < 8; i++) add(at(new T.TorusGeometry(.0212, .0014, 6, 22, PI * 1.16), 0, .055, -.185 - i * .0385, 0, 0, -PI * .08, [1, 1, 3.6]), 0x2c333c, STEEL);
+      for (let i = 0; i < 6; i++) { const a = -PI * .06 + i / 5 * PI * 1.12; add(at(cube(.0052, .0018, .278, .0005), .0212 * cos(a), .055 + .0212 * sin(a), -.320, 0, 0, a - PI / 2), 0x2c333c, STEEL); }
+      add(at(cube(.030, .064, .016, .003), 0, .036, -.566), 0x41464d, STEEL); add(at(cube(.010, .010, .050, .002), 0, -.002, -.590), 0x41464d, STEEL); add(at(new T.SphereGeometry(.0030, 14, 10), 0, .0715, -.638), gild, BRASS); add(at(cube(.0040, .006, .010, .0006), 0, .0680, -.638), 0x41464d, STEEL);
+      add(at(new T.TorusGeometry(.011, .0019, 7, 18), 0, -.112, .27, 0, PI / 2), 0x41464d, STEEL); for (const s of [-1, 1]) base.push(screw(s * .0202, .022, .030, .0042, s), screw(s * .0202, .046, .010, .0034, s), screw(s * .0202, .018, -.125, .0034, s));
+      const rib = [[0, 0], [.0170, 0], [.0205, .004]]; for (let i = 0; i < 13; i++) { const z = .008 + i * .0092; rib.push([.0222, z], [.0222, z + .0050], [.0196, z + .0062], [.0196, z + .0082]); } rib.push([.0205, .130], [.0170, .134], [0, .134]);
+      moving("pump", [part(at(barrel(rib, 30), 0, .0185, -.300), 0x62402a, WOOD, 0, 2), part(at(cube(.0034, .0105, .170, .0008), -.0172, .030, -.235), bright, STEEL)]);
+      moving("breech", [part(at(cube(.0052, .0175, .066, .0012), .0170, .052, -.055), bright, STEEL)]);
+      const hull = () => [part(at(barrel([[0, 0], [.0104, 0], [.0104, .0022], [.0094, .0026], [.0094, .012]], 18), 0, 0, .030), 0xcf9f52, BRASS), part(at(barrel([[.0092, 0], [.0092, .046], [.0072, .050], [0, .050]], 18), 0, 0, .018), 0x8e2f24, LINEN, 0)];
+      moving("shell", hull(), 0, -.05, -.05); d.shell.visible = false;
+      d.muzzle = V(0, .055, -.660); d.case = { r: .0095, l: .062, port: V(.024, .055, -.050) }; sights(-.02, -.638, .0790);
+      d.main = grip([0, -.012, .094], [0, .80, -.60], [-1, 0, 0]); d.off = grip([0, .0185, -.366], [.14, .0, -1], [0, 1, 0]); d.kind = "gun"; d.long = true; d.slide = 0;
+    } else if (["frag", "firepot", "smokepot", "powderball"].includes(id)) {
+      const ring = (x_, y_, z_) => [part(at(new T.TorusGeometry(.0105, .0011, 7, 26), x_ + .0150, y_, z_, 0, 0, 0), bright, STEEL), part(at(barrel([[.0012, 0], [.0012, .024], [0, .024]], 8), x_ + .004, y_, z_, 0, PI / 2), bright, STEEL)];
+      if (id === "frag") {
+        // Cast iron in deep squares, a filling plug, a striker head, and a sprung lever held by the pin.
+        const nu = 72, nv = 46, pos_ = [], ind = [], cut = (s, w) => { const q = abs(((s % 1) + 1) % 1 - .5) * 2; return ramp(1 - w, 1, q); };
+        for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * tau, q = j / nv * PI, s = sin(q), g = max(cut(i / nu * 8, .30), cut((j / nv - .10) / .80 * 5, .34)) * ramp(.30, .55, s), r = (.0315 * s ** .82 - .0030 * g), y_ = .0435 * cos(q); pos_.push(r * cos(a), y_ - .002, r * sin(a)); }
+        for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; ind.push(a, a + 1, b, a + 1, b + 1, b); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos_, 3)); g.setIndex(ind); g.computeVertexNormals(); add(g, 0x3a3d38, STEEL, .55);
+        add(at(lathe([[0, 0], [.0135, 0], [.0140, .004], [.0120, .007], [.0100, .009], [.0100, .019], [.0082, .022], [0, .022]], 30), 0, .036, 0), 0x8d7a4c, BRASS); add(at(lathe([[0, 0], [.0125, 0], [.0125, .004], [0, .004]], 26), 0, -.049, 0), 0x8d7a4c, BRASS); add(at(cube(.016, .0014, .0026, .0003), 0, -.0492, 0), dark, STEEL); for (const s of [-1, 1]) add(at(cube(.0022, .013, .010, .0005), s * .0068, .058, 0), 0x55595a, STEEL);
+        moving("lever", [part(at(slab([[-.0058, 0], [.0058, 0], [.0062, .078], [-.0062, .078]], .0012, .0003), 0, -.040, .0350, -.10), 0x6d7376, STEEL), part(tube([[0, .036, .0275], [0, .050, .0230], [0, .0600, .0120], [0, .0615, .000]], .0030, 18, 8), 0x6d7376, STEEL)]);
+        moving("pin", ring(.0060, .0590, 0)); d.size = .034;
+      } else if (id === "powderball") { add(new T.SphereGeometry(.058, 40, 28), 0x2a2c30, STEEL, .6); add(at(lathe([[0, 0], [.018, 0], [.018, .010], [.013, .013], [0, .013]], 22), 0, .053, 0), 0x5a4c3a, STEEL); add(tube([[0, .062, 0], [.004, .082, 0], [.015, .098, .004]], .0032, 16, 7), 0xb9a477, LINEN); d.size = .058;
+      } else {
+        const fire = id === "firepot", R_ = fire ? .0285 : .0310, H = fire ? .056 : .062, body = fire ? 0x55372c : 0x5c665c, band = fire ? 0xa8281c : 0xe2ddcc;
+        // Drawn steel can: rolled seams top and bottom, a painted band, stencil marks and a striker cap.
+        add(lathe([[0, -H], [R_ * .92, -H], [R_ * 1.05, -H + .002], [R_ * 1.05, -H + .005], [R_, -H + .007], [R_, -H * .40], [R_ * .985, -H * .37], [R_, -H * .34], [R_, H * .34], [R_ * .985, H * .37], [R_, H * .40], [R_, H - .007], [R_ * 1.05, H - .005], [R_ * 1.05, H - .002], [R_ * .92, H], [0, H]], 40), body, STEEL, .45);
+        add(lathe([[R_ * 1.006, -.010], [R_ * 1.012, -.009], [R_ * 1.012, .009], [R_ * 1.006, .010]], 40), band, LINEN, 0); for (let i = 0; i < 5; i++) add(at(cube(.0030, .0060 + .002 * (i % 2), .0006, .0002), R_ * 1.004 * sin((i - 2) * .16), .0235, R_ * 1.004 * cos((i - 2) * .16), 0, (i - 2) * .16), band, LINEN, 0);
+        add(at(lathe([[0, 0], [.0120, 0], [.0125, .004], [.0098, .006], [.0098, .014], [.0076, .017], [0, .017]], 26), 0, H, 0), 0x8d7a4c, BRASS);
+        if (!fire) for (let i = 0; i < 6; i++) { const a = i / 6 * tau; add(at(lathe([[0, 0], [.0034, 0], [.0034, .0008], [0, .0008]], 12), .0205 * cos(a), H, .0205 * sin(a)), 0x0c0d0f, STEEL, 0); } else for (let i = 0; i < 3; i++) add(at(new T.TorusGeometry(R_ * 1.004, .0011, 6, 40), 0, -.026 - i * .008, 0, PI / 2), 0x3c2a22, STEEL);
+        moving("lever", [part(at(slab([[-.0055, 0], [.0055, 0], [.0055, H * 1.35], [-.0055, H * 1.35]], .0012, .0003), 0, -H * .38, R_ + .0035, -.02), 0x6d7376, STEEL), part(tube([[0, H * .95, R_ + .003], [0, H + .012, R_ * .7], [0, H + .017, .002]], .0028, 16, 8), 0x6d7376, STEEL)]); moving("pin", ring(.0055, H + .0135, 0)); d.size = R_;
+      }
+      d.kind = "bomb";
     } else if (id === "revolver") {
       add(side([[.050, .066], [.046, .080], [.030, .084], [-.066, .084], [-.074, .078], [-.074, .032], [-.060, .026], [-.004, .024], [.012, .010], [.034, .010], [.046, .034]], .0125, .0022, [], 3), blued, STEEL);
       add(at(cube(.0190, .044, .0520), 0, .056, -.0335), 0x15171b, STEEL);
@@ -200,7 +243,7 @@ const armory = (() => {
   function refine(g, times) {
     for (; times--;) { const p = g.attributes.position, o = [], a = V(), b = V(), c = V(); for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); const L = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], k = L.indexOf(max(...L)); const [A, B, C] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b]; if (L[k] < .02) { for (const v of [a, b, c]) o.push(v.x, v.y, v.z); continue; } const M = A.clone().lerp(B, .5); for (const v of [A, M, C, M, B, C]) o.push(v.x, v.y, v.z); } g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(o, 3)); } return g;
   }
-  const slotModel = () => pickEquipped ? "pick" : ["empty", "spade", "seeds", "axe", bladeAlt ? "knife" : "sword", "bow", gunAlt ? "revolver" : "rifle", "caster", "carbine", "sniper", "crossbow"][tool];
+  const slotModel = () => pickEquipped ? "pick" : ["empty", "spade", "seeds", "axe", bladeAlt ? "knife" : "sword", "bow", gunName(), "caster", "carbine", "sniper", "crossbow"][tool];
 
   // ---- Mechanisms ----
   // age: seconds since the shot. load: 0..1 through a reload, or -1.
@@ -217,6 +260,12 @@ const armory = (() => {
       const open_ = load >= 0 ? hump(.06, .2, .84, .95, load) : 0; d.crane.rotation.z = 1.5 * open_; const shots = 6 - left, turn = load >= 0 ? 0 : (shots - 1 + ramp(-.05, .05, age)) * tau / 6;
       d.drum.rotation.z = shots || load >= 0 ? turn : 0; d.hammer.rotation.x = .75 * (1 - ramp(0, .018, age)) * +(age < .02) + .75 * hump(.10, .22, .30, .34, age) * 0;
       const out = load >= 0 ? hump(.24, .32, .33, .36, load) : 0; d.rounds.forEach((r, i) => { r.position.z = .030 * out + (load > .55 && load < .74 ? .05 * (1 - ramp(.55, .70, load)) : 0); r.visible = load < 0 || load < .35 || load > .55; });
+    }
+    if (d.pump) {
+      // Back, out goes the spent hull, forward again. Loading, each shell rides the hand into the tube.
+      const c = trenchGun, s = load >= 0 ? load * c.refill : -1, fresh = load >= 0 && gesture.from === 0, last_ = c.refill - c.close, back = load < 0 ? hump(.19, .33, .41, .56, age) : fresh ? hump(last_ + .02, last_ + .16, last_ + .20, last_ + .36, s) : 0;
+      d.slide = .086 * back; d.pump.position.z = d.slide; d.breech.position.z = d.slide * .72; d.spur.rotation.x = 1.05 * (load < 0 && age < .30 ? 1 - ramp(0, .016, age) * (1 - ramp(.20, .30, age)) : 1);
+      const e = s - c.open, u = s >= c.open && s < last_ ? (e % c.each) / c.each : -1; d.feed = u; d.shell.visible = u >= 0 && u < .74; if (d.shell.visible) { const a = ramp(0, .42, u), b = ramp(.42, .72, u); d.shell.position.set(-.05 * (1 - a), mix(-.20, -.012, a) + .026 * b, mix(.10, -.030, a) - .070 * b); d.shell.rotation.x = .5 * (1 - a) + .20 * (1 - b); }
     }
     if (d.cell) { const q = load >= 0 ? hump(.10, .26, .60, .76, load) : 0; d.cell.position.y = d.cell.userData.rest.y - .16 * q; d.cell.position.z = d.cell.userData.rest.z + .03 * q; }
     if (d.core) { const heat = Math.exp(-max(0, age) * 7) * +(load < 0), s = 1 + .22 * heat + .025 * sin(t * 9); d.core.scale.set(s, s, s * (d.id === "caster" ? 1.7 : 1)); }
@@ -267,6 +316,11 @@ const armory = (() => {
     const active_ = gesture.slot === tool && !pickEquipped, c = performanceClips[tool], age = active_ && !gesture.loading ? gesture.age : 9, load = active_ && gesture.loading ? min(1, gesture.age / c.refill) : -1; return { age, load, c };
   }
   function carry(r, dt, on) {
+    drone.unpose(); if (drone.posing()) { if (held) held.visible = false; if (gear[tool]) gear[tool].visible = false; return drone.pose(r, dt); }
+    if (powder.hand) { const B = powder.hand, a = t - B.at, o_ = B.out >= 0 ? t - B.out : -1, back = ramp(.24, .44, a), go = o_ >= 0 ? ramp(0, .14, o_) : 0, end = o_ >= 0 ? ramp(.14, .42, o_) : 0, sunk = r.bones[0].position.y - r.cast.local[0].y; if (held) held.visible = false; if (gear[tool]) gear[tool].visible = false;
+      const tw = -.55 * back * (1 - go) + .5 * go * (1 - end); r.setGlobal(figures.ix.chest, new T.Quaternion().setFromEuler(new T.Euler(.22 * go * (1 - end) - .16 * back * (1 - go), tw, 0)).multiply(r.g[figures.ix.chest])); r.globals();
+      const P = V(-.10, 1.16 + sunk, .30).lerp(V(-.40, 1.66 + sunk, -.16), back).lerp(V(-.14, 1.70 + sunk, .52), go).lerp(V(.05, 1.02 + sunk, .36), end), f = V(.7, .1, .5).lerp(V(.25, -.2, 1), back).lerp(V(0, -.8, .6), go); r.grasp("R", P.clone(), V(0, .9, .3).lerp(V(0, .7, -.6), back).lerp(V(0, .5, .85), go), f, V(-.75, -.6, -.4), 1); r.grasp("L", V(.06, 1.22 + sunk, .32).lerp(V(.26, 1.42 + sunk, .46), back).lerp(V(.30, 1.0 + sunk, .10), go), V(-.4, .7, .4), V(-.8, 0, -.3), V(.75, -1, -.25), 1);
+      for (const [s, pose_] of [["R", B.gone ? figures.relaxed : figures.hold], ["L", figures.relaxed]]) { r.curl(s, pose_, 1); for (let i = 1; i < 6; i++) for (let j = 1; j < 4; j++) { const k = figures.ix["f" + i + j + s]; r.bones[k].quaternion.copy(r.goal[k]); } } if (third && !aiming && B.m.parent !== r.root) r.root.add(B.m); if (B.m.parent === r.root) { B.m.position.copy(P).addScaledVector(f.normalize(), B.m.userData.size); } return; }
     const id = slotModel(), able = pickEquipped || tool && owned[tool] && readyPose() && !inside; let host = pickEquipped ? rockPick : gear[tool];
     if (!able || id === "empty" || !id || !host?.visible && !inside) { if (held) held.visible = false; return; }
     if (heldId !== id) { if (held) held.visible = false; if (!worldModels.has(id)) worldModels.set(id, build(id)); held = worldModels.get(id); heldId = id; r.root.add(held); }
@@ -281,14 +335,14 @@ const armory = (() => {
     } else if (d.kind === "bow") {
       const cue = c?.cue || .48, pull = age < cue ? ramp(.06, cue * .92, age) : 0, up = age < cue + .3 ? 1 : 0; ready = mix(ready, +(up || aiming), 1 - Math.exp(-dt * 12)); pos_ = V(.24, .98, .28).lerp(V(.16, 1.38, .60), ready); pos_.y += sunk + bobbing; const dir = V(.35, -.25, .9).lerp(V(-.04, sin(pitch), cos(pitch)), ready).normalize(), top = V(.35, .8, .2).lerp(V(-.12, 1, 0), ready); q = gunFrame(dir, top); d.pull = pull; operate(held, age - cue, -1, pull, age < cue || age > cue + .34);
     } else {
-      const u = pickEquipped ? min(1, max(0, (t - swingAt) / .39)) : age < (c?.length || .5) ? age / c.length : 1, K = keyed(swings[d.kind === "haft" ? "haft" : "blade"], u); if (d.id === "knife" && u < 1) { const s = hump(0, .4, .5, 1, u); K[0].set(-.24 + .12 * s, 1.12 + .14 * s, .24 + .34 * s); K[1].set(.05, .55 - .5 * s, .8); K[2].set(0, -1, .3); }
+      const u = pickEquipped ? min(1, max(0, (t - swingAt) / .39)) : age < (c?.length || .5) ? age / c.length : 1, own = !pickEquipped && bladeName() && (blow.move !== "cut" || d.id === "axe") && combat.strikes[blow.move === "sweep" ? "cut" : blow.move], q0 = (c?.cue || .2) / (c?.length || .6), K = own && u < 1 ? keyed(own, u < q0 ? u / q0 * .70 : .70 + (u - q0) / (1 - q0) * .30) : keyed(swings[d.kind === "haft" ? "haft" : "blade"], u); if (d.id === "knife" && u < 1) { const s = hump(0, .4, .5, 1, u); K[0].set(-.24 + .12 * s, 1.12 + .14 * s, .24 + .34 * s); K[1].set(.05, .55 - .5 * s, .8); K[2].set(0, -1, .3); }
       if (u >= 1) { K[0].y += bobbing; K[0].z += .05 * sin(strideClock) * wide; } K[0].y += sunk + .16 * tilt * +(u < 1); pos_ = K[0]; q = frameOf(K[1], K[2]);
       const twist = u < 1 ? sin(u * PI * 2) * .35 : 0; r.setGlobal(figures.ix.chest, new T.Quaternion().setFromEuler(new T.Euler(0, -twist, 0)).multiply(r.g[figures.ix.chest])); r.globals();
     }
     const GR = clasp.of(held, r.cast, "R"), GL = clasp.of(held, r.cast, "L"), anchor = d.kind === "bow" ? d.off : d.main; held.quaternion.copy(q); held.position.copy(pos_).sub(anchor.p.clone().applyQuaternion(q)); held.updateMatrix();
     const spot = g => [g.p.clone().applyQuaternion(q).add(held.position), g.axis.clone().applyQuaternion(q), g.face.clone().applyQuaternion(q)];
     const reach_ = (s, g, w = 1, pole) => { const [p, a, f] = spot(g); r.grasp(s, p, a, f, pole || V(s === "R" ? -.75 : .75, -1, -.25), w); };
-    if (d.kind === "gun") { reach_("R", GR, 1); const away_ = load >= 0 ? hump(.02, .12, .86, .97, load) : 0; if (d.long || ready > .5) { const g = away_ ? { p: GL.p.clone().lerp(V(-.02, -.05, -.05), away_), axis: d.off.axis, face: d.off.face } : GL; reach_("L", g, d.long ? 1 : ready); } }
+    if (d.kind === "gun") { reach_("R", GR, 1); const away_ = load >= 0 ? hump(.02, .12, .86, .97, load) : 0; if (d.long || ready > .5) { const g = away_ ? { p: GL.p.clone().lerp(V(-.02, -.05, -.05), away_), axis: d.off.axis, face: d.off.face } : d.pump ? { ...GL, p: GL.p.clone().add(V(0, 0, d.slide)) } : GL; reach_("L", g, d.long ? 1 : ready); } }
     else if (d.kind === "bow") { reach_("L", GL, 1); const n = d.nock.clone().add(V(0, 0, .012)); if (ready > .15) { const pull = age < 9 ? 1 : ready; const [p] = [n.applyQuaternion(q).add(held.position)]; r.grasp("R", p, V(0, .25, 1).applyQuaternion(q).negate().setY(.95), V(1, 0, .1).applyQuaternion(q), V(-1, .15, -.4), pull * ready); } }
     else { reach_("R", GR, 1); if (d.kind === "haft" && d.off) reach_("L", GL, 1); }
     // Resettle fingers onto the grip after the arms have moved.

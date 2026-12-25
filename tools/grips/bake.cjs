@@ -8,7 +8,7 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
   await p.goto(pathToFileURL(path.join(root, "index.html")).href);
   const out = await p.evaluate(async () => {
     await Promise.all([figures.ready, craft.ready]); clasp.memo.clear(); clasp.stored = null; const out = {}, r = v => +v.toFixed(4);
-    for (const id of ["rifle", "sniper", "revolver", "caster", "carbine", "crossbow", "bow", "axe", "spade", "pick", "sword", "knife", "seeds"]) { let m; try { m = armory.build(id); } catch { continue; }
+    for (const id of ["rifle", "sniper", "revolver", "shotgun", "caster", "carbine", "crossbow", "bow", "axe", "spade", "pick", "sword", "knife", "seeds"]) { let m; try { m = armory.build(id); } catch { continue; }
       for (const c of Object.values(figures.cast)) for (const s of ["R", "L"]) clasp.of(m, c, s); }
     for (const [k, g] of clasp.memo) out[k] = [...g.p.toArray(), g.gap, g.thumb ?? 0, ...Object.values(g.q).flatMap(q => q.toArray())].map(r);
     return out;

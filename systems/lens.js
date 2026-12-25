@@ -133,7 +133,7 @@ const filmPass=(()=>{
       u.riderShift.value.subVectors(hero.position,riderLast);riderLast.copy(hero.position);
       u.riderAt.value.set(hero.position.x,hero.position.y+(glide?1.8:1),hero.position.z,hero.visible&&!inside&&u.riderShift.value.lengthSq()<4?(glide?4.3:mounted?2.6:1.35):0);
       u.eyeAt.value=cam.position;u.sunward.value=solar.value;u.historyMix.value=frame?1:0;
-      u.wet.value=weather.wet;u.rays.value=sunLevel.value*(1-weather.rain);u.clockNow.value=t;
+      u.wet.value=weather.wet;u.rays.value=sunLevel.value*(1-weather.cover)*(1-min(1,weather.fog*25));u.clockNow.value=t;
       screen.material=composite;renderer.setRenderTarget(write);renderer.render(quad,camera);
       u.lastVP.value.copy(u.current.value);
       u.image.value=write.texture;screen.material=display;renderer.setRenderTarget(null);renderer.render(quad,camera);

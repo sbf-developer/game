@@ -944,7 +944,7 @@ function burn(dt) {
             d < 5 &&
             abs(n.y - o.y) < 2 &&
             province(n.x, n.z) !== 2 &&
-            hash(floor(n.x), floor(n.z)) < (.46+.065*windPower.value*((n.x-o.x)*cos(t*.028)+(n.z-o.z)*sin(t*.028)))*(1-.91*weather.wet)
+            hash(floor(n.x), floor(n.z)) < (.46+.065*windPower.value*((n.x-o.x)*cos(weather.angle)+(n.z-o.z)*sin(weather.angle)))*(1-.91*weather.wet)
           )
             ignite(n, f.depth + 1);
         }

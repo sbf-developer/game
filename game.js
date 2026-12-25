@@ -69,8 +69,9 @@ quality.onclick = () => {
 let streamKey = "";
 let streamRest = 0;
 function stream(initial) {
-  let a = floor(x / size),
-    b = floor(z / size),
+  const [atX, atZ] = drone.centre();
+  let a = floor(atX / size),
+    b = floor(atZ / size),
     r = qualityIndex + 4,
     missing = [];
   let id = [a, b, r].join();
@@ -472,6 +473,7 @@ onkeydown = (e) => {
   }
 
   keys[k] = true;
+  if (drone.watching) return drone.key(k);
   if (/^Digit/.test(k)) pickEquipped = false;
   if (inside) {
     if (inside.keep && k === "KeyE" && speakAtCourt()) return;
@@ -501,6 +503,7 @@ onkeydown = (e) => {
   if(wyrm.walking)return groundDragonKey(k);
   if(k==="KeyT"&&!shelter&&!railway.aboard&&company.talk())return;
   if(k==="KeyT"&&railway.aboard&&!railway.atBar()&&company.talk())return;
+  if (drone.key(k)) return;
   if(k==="KeyY"&&shelter?.name==="Crown granary")return kingdoms.supply();
   if(alps.key(k))return;
   if(canopySeat){
@@ -894,11 +897,12 @@ function wildlife(c, dt) {
     }
     if (
       uplandGame.includes(o.name) ||
-      ["Stag", "Wolf", "Tiger","Bear","Snow tiger"].includes(o.name)
+      ["Stag", "Wolf", "Tiger","Bear","Snow tiger", "Lion", "Tapir", "Gazelle"].includes(o.name)
     ) {
       animalFrame(o, c, dt);
       continue;
     }
+    if (jungle.has(o.name)) { jungle.animal(o, dt); continue; }
     if(wildlifeState(o,dt))continue;
     if(o.name==="Wayfarer"){
       const remaining=max(0,(o.recoilUntil||0)-t);
@@ -1034,6 +1038,7 @@ function frame(now) {
   dt = feel.time(dt);
   disasters.restore();
   t += dt;
+  if (active && realm === "home" && !inside) drone.begin();
   dialogue.frame();
   hudFrame();
   gestureHUD();
@@ -1063,7 +1068,7 @@ function frame(now) {
   stream(!chunks.size);
   let local = [];
   for (let c of chunks.values()) {
-    let d = hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z);
+    let d = min(hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z), drone.span(c.a * 32 + 16, c.b * 32 + 16));
     c.land.geometry.setDrawRange(
       0,
       d > [50, 68, 95][qualityIndex] ? c.detailStart : Infinity,
@@ -1131,16 +1136,17 @@ function frame(now) {
   civic.pose();civic.update();
   wristLine.show();
   if (active) feel.camera(dt);
+  drone.frame(active ? dt : 0);
   if (active) yardMotion(dt);
   contacts(local);
   tracks.frame();
   windFrame(local);
   if(!glide&&!swim&&!falling&&!climb&&!sailing&&!alps.ride)meadowTouch(playerTrack,mounted ? .7 : .32);
-  cycle(active ? dt : 0);
+  drone.as(() => cycle(active ? dt : 0));
   weatherFrame(active ? dt : 0);
   cloudsNear();
   atmosphere();
-  meadowFrame();
+  drone.as(meadowFrame);
   fieldLife(local);
   navalFrame(active ? dt : 0);
   soundChannel(dt);
@@ -1283,7 +1289,7 @@ function frame(now) {
         : (tool>=5?"Right click · Aim   Click · Shoot   ":tool>=3?"Click · Strike   ":"")+"G · Open glider";
     if (near?.down && near.name === "Wayfarer")
       hint.textContent = "E · Take purse";
-    const local_ = spans.hint() || works.hint() || foundry.hint() || annex.hint() || banner.hint();
+    const local_ = spans.hint() || works.hint() || foundry.hint() || annex.hint() || banner.hint() || drone.hint();
     if (local_) hint.textContent = local_;
     const shipHint = deckAction(false);
     if (shipHint && !climb) hint.textContent = shipHint;
@@ -1297,6 +1303,8 @@ function frame(now) {
       "　 ◇　 " +
       (swim
         ? waterName()
+        : jungleness(x, z) > 0.4
+          ? "Tigerwater Jungle"
         : y > 19
           ? "Frostspires"
           : y < 1
@@ -1371,6 +1379,7 @@ function frame(now) {
   ropes.frame(active ? dt : 0);
   powder.frame(active ? dt : 0);
   if (active) banner.frame();
+  jungle.frame(active ? dt : 0);
   arbor.frame();
   craft.frame();
   shipwright.frame(active ? dt : 0);

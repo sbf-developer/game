@@ -113,6 +113,7 @@ neigh: () => sound(.9, (a, r, n) => { let l = 0, h = 0; for (let i = 0; i < n; i
   const loud = { cannon: 3, volley: 3, rifle: 3, sniper: 3.4, revolver: 2.4, carbine: 2.6, steamWhistle: 2.4, warHorn: 3, warCry: 2, melee: 1.6, timberFall: 1.4, plunge: 2 };
   const jolts_ = { cannon: [.62, 20], volley: [.2, 26], timberFall: [.42, 13], plunge: [.2, 14], rifle: [.10, 7], sniper: [.14, 8], crackTimber: [.12, 9], roar: [.14, 9] };
   function play(name, { at, gain = 1, rate = 1, delay = 0, vary = .05, reach = 90 } = {}) {
+    if (name === "shotgun") { play("rifle", { at, gain, rate: rate * .70, delay, vary: .04, reach }); return play("cannon", { at, gain: gain * .30, rate: rate * 1.55, delay, reach }); }
     if (name === "scream" && rate > 1.14) { name = "screamHer"; rate /= 1.25; }
     if (!soundscape || !soundLevel || !recipes[name] && !takes.has(name)) return; ctx = soundscape.ctx; if (voices > 26) return;
     const now = ctx.currentTime, was = recent.get(name) ?? -1; let d = 0, pan = 0;
@@ -129,6 +130,7 @@ neigh: () => sound(.9, (a, r, n) => { let l = 0, h = 0; for (let i = 0; i < n; i
   const cues = {
     rifle: { fire: [[0, "rifle", 1], [.18, "boltUp", .16], [.31, "boltBack", .20], [.57, "boltForward", .22], [.74, "boltDown", .18]], load: [[.05, "boltUp", .18], [.12, "boltBack", .20], [.42, "clip", .22], [.60, "clip", .18], [.80, "boltForward", .22], [.90, "boltDown", .18]] },
     sniper: { fire: [[0, "sniper", 1], [.24, "boltUp", .16], [.41, "boltBack", .20], [.72, "boltForward", .22], [.92, "boltDown", .18]], load: [[.05, "boltUp", .18], [.12, "boltBack", .20], [.44, "clip", .22], [.80, "boltForward", .22], [.90, "boltDown", .18]] },
+    shotgun: { fire: [[0, "shotgun", 1], [.21, "boltBack", .32], [.43, "boltForward", .34]], load: [[.02, "shoulder", .15]] },
     revolver: { fire: [[0, "revolver", 1]], load: [[.08, "latch", .2], [.30, "spill", .15], [.60, "clip", .18], [.80, "drum", .14], [.91, "latch", .25]] }, caster: { fire: [[0, "caster", .9]], load: [[.12, "cellOut", .5], [.68, "cellIn", .6]] }, carbine: { fire: [[0, "carbine", .85]], load: [[.12, "cellOut", .5], [.68, "cellIn", .6]] },
     crossbow: { fire: [[0, "crossbow", .8]], load: [[.12, "winch", .55]] }, bow: { fire: [[0, "bowDraw", .4]], loose: [[0, "bow", .7]] }, sword: { fire: [[.08, "whoosh", .55]] }, knife: { fire: [[.04, "whoosh", .4]] }, axe: { fire: [[.12, "heavyWhoosh", .5]] }, pick: { fire: [[.06, "heavyWhoosh", .5]] }
   };

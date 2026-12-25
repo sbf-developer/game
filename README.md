@@ -339,9 +339,40 @@ A river wheel drives two pairs of stones and the paper stamps, through gears you
 
 In winter, on the heights and in the frost realm the snow has depth. Boots, hooves, falling bodies and shot press into it, fire melts it, and the marks slowly fill again.
 
-### Ropes and powder bombs
+### Ropes
 
-A sword, axe, knife or shot parts a ship's ropes and both ends fall. Cut enough shrouds on one side and the mast goes. Throw a powder bomb with the `<` key left of Z (or the key left of 1): three seconds of match, then splinters that walls stop and water prevents. Six each morning. The key can be changed in the settings.
+A sword, axe, knife or shot parts a ship's ropes and both ends fall. Cut enough shrouds on one side and the mast goes.
+
+### Trench gun
+
+A pump-action shotgun. In the pack, swap it into key 7. Nine pellets land one by one, throw a man at arm's length and only sting across a field. Shells are loaded singly; fire at any time to stop loading.
+
+### Grenades
+
+Hold `<` (left of Z) to take one out and pull the pin, let go to throw. `½` (left of 1) or a click on the belt picks the kind. New ones each morning. Both keys can be changed in the settings.
+
+- **Iron grenade:** three seconds, then splinters that walls stop.
+- **Incendiary:** bursts where it strikes. Burning drops stick, spread to hay, timber and trees, and set people alight. Water puts them out.
+- **Smoke pot:** a bank that leans with the wind. Nobody sees through it, and hunters who lose you give up.
+- **Powder ball:** the old one with a match. Water stops it.
+
+### The flying eye
+
+`T` in the open sets it down and puts the goggles on. W A S D fly, Space and C climb and sink, Shift goes faster, click drops the grenade under it, or fly it into something. `E` calls it back. `T` or Escape takes the goggles off: it keeps the heading it had, or hangs still if it was hovering. You kneel in the open meanwhile, and a hard blow knocks the goggles off. It reaches 140 metres.
+
+### Blades
+
+Click in time and the strokes link: cut, backhand, thrust. Hold the button for a heavy blow. Wide cuts reach a second person.
+
+### Weather
+
+Clear, breezy, overcast, drizzle, rain, downpour, thunderstorm, valley mist, fog, snow, blizzard and dust, with wind that gusts and turns. Enemies see less far in fog. Pick one in the settings or leave it natural.
+
+### Tigerwater Jungle
+
+South of the Long Meadow, around 120 E, 345 S. Tall trees, lianas you can cut, a pool with a fall, tigers, tapirs, macaques, macaws and crocodiles. Tigers live only here; lions and gazelles keep to the dry south.
+
+![A tiger in the jungle](docs/jungle.jpg)
 
 ### Wrist line (F or middle click)
 

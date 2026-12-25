@@ -19,7 +19,7 @@ const showcase = (() => {
   };
   let stone_ = null; const rough = () => stone_ ??= new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .85 });
   const ids = { 0: "food", 1: "timber", 2: "stone", 3: "herbs", 5: "spade", 6: "seeds", 7: "axe", 8: "sword", 9: "bow", 10: "rifle", 11: "caster", 12: "carbine", 13: "sniper", 14: "crossbow" };
-  const nameOf = i => i === 8 && bladeAlt ? "knife" : i === 10 && gunAlt ? "revolver" : typeof i === "string" ? i : ids[i];
+  const nameOf = i => i === 8 && bladeAlt ? "knife" : i === 10 && gunAlt ? gunName() : typeof i === "string" ? i : ids[i];
   function model(id) { if (models_.has(id)) return models_.get(id); let m; try { m = make[id] ? make[id]() : armory.build(id); if (!make[id]) armory.operate(m, 9, -1, 0, true, 5); } catch (e) { console.warn("Display model unavailable", id, e); return null; } const hold = new T.Group(); hold.add(m); hold.traverse(o => { o.castShadow = false; o.frustumCulled = false; }); hold.updateMatrixWorld(true); const box_ = new T.Box3().setFromObject(hold), c = box_.getCenter(V()), s = box_.getSize(V()); m.position.sub(c); hold.userData.size = s; hold.userData.long = max(s.x, s.y, s.z); models_.set(id, hold); return hold; }
   // Weapons turn along their length; blades stand at an angle; goods sit upright.
   const poses = { sword: [0, 0, -.75], knife: [0, 0, -.75], axe: [0, 0, -.6], spade: [0, 0, -.6], pick: [0, 0, -.6], bow: [0, 0, 0], skis: [1.1, 0, 0], board: [1.1, 0, 0] };

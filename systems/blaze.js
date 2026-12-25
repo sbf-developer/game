@@ -1,13 +1,13 @@
 // Fire, smoke and blast. A puff is written once when it is born; its rise, drift,
 // growth, cooling and light are worked out on the graphics card from its age.
 const blaze = (() => {
-  const V = (...a) => new Vec(...a), rnd = (a, b) => a + (b - a) * Math.random(), N = 1100, geo = new T.BufferGeometry(), A = {}; let at = 0, dirty = false;
+  const V = (...a) => new Vec(...a), rnd = (a, b) => a + (b - a) * Math.random(), N = 1700, geo = new T.BufferGeometry(), A = {}; let at = 0, dirty = false;
   for (const [n, s] of [["position", 3], ["birth", 4], ["push", 4], ["grow", 4], ["way", 4], ["tint", 3]]) { A[n] = new T.BufferAttribute(new Float32Array(N * s), s); A[n].setUsage(T.DynamicDrawUsage); geo.setAttribute(n, A[n]); } A.birth.array.fill(-99);
   const own = { t: time, px: { value: 600 }, sunAt: solar, day: sunLevel, wind: windPower, fogC: { value: V() }, fogD: { value: .006 } };
   const cloud = new T.Points(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation, uniforms: own,
     vertexShader: `attribute vec4 birth,push,grow,way;attribute vec3 tint;uniform float t,px,wind;varying vec4 k;varying vec3 c;varying float far,tongue;
       void main(){tongue=way.w;float s=t-birth.x,a=s/max(.01,birth.y);k=vec4(a,grow.z,grow.w,way.z);c=tint;if(a<0.||a>=1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
-        float d=max(.05,way.y);vec3 p=position+push.xyz*(1.-exp(-d*s))/d;p.y+=way.x*s*(1.-.22*a);float w=s*s/(s+1.2);p.xz+=vec2(cos(t*.028),sin(t*.028))*w*(.25+1.5*wind)*push.w;p+=vec3(sin(way.z*40.+s*1.7),0.,cos(way.z*57.+s*1.3))*.10*s;
+        float d=max(.05,way.y);vec3 p=position+push.xyz*(1.-exp(-d*s))/d;p.y+=way.x*s*(1.-.22*a);float w=s*s/(s+1.2);float wa=.447+.9*sin(t*.0071)+.5*sin(t*.0163);p.xz+=vec2(cos(wa),sin(wa))*w*(.25+1.5*wind)*push.w;p+=vec3(sin(way.z*40.+s*1.7),0.,cos(way.z*57.+s*1.3))*.10*s;
         vec4 e=modelViewMatrix*vec4(p,1.);far=-e.z;gl_PointSize=min(900.,px*mix(grow.x,grow.y,1.-exp(-2.6*a))/max(.25,-e.z));gl_Position=projectionMatrix*e;}`,
     fragmentShader: `uniform float t,day,fogD;uniform vec3 sunAt,fogC;varying vec4 k;varying vec3 c;varying float far,tongue;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -17,7 +17,7 @@ const blaze = (() => {
         vec3 N=normalize(vec3(p+(vec2(n(p*3.+sp),n(p*3.+sp+9.))-.5)*1.1,sqrt(max(.05,1.-r*r))));float lit=.5+.5*dot(N,normalize((viewMatrix*vec4(sunAt,0.)).xyz));
         vec3 smoke=c*(mix(vec3(.05,.06,.09),vec3(.42,.47,.54),day)+vec3(1.05,.95,.80)*day*lit*lit*(.55+.6*q));
         float hot=k.y*(1.-a*(tongue>.5?.75:1.35))-.55*q*(.35+a)+.22*(1.-r);if(tongue>.5)hot-=.34*(p.y*.5+.5);vec3 em=hot>0.?ramp(clamp(hot,0.,1.)):vec3(0.);float gl=clamp(hot*2.2,0.,1.);
-        vec3 col=mix(smoke,em,gl);float fg=1.-exp(-fogD*fogD*far*far);col=mix(col,fogC,fg*(1.-.7*gl));gl_FragColor=vec4(col*al,al*(1.-.55*gl));
+        vec3 col=mix(smoke,em,gl);float fg=1.-exp(-fogD*fogD*far*far);col=mix(col,fogC,fg*(1.-.7*gl));al*=smoothstep(.12,.85,far);gl_FragColor=vec4(col*al,al*(1.-.55*gl));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));

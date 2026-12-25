@@ -50,7 +50,7 @@ function miniMap() {
   };
   if (realm === "home") {
     for(const a of railway.stations) marker(a.x,a.z,"#ffb428",5);
-    marker(foundry.plot.x,foundry.plot.z,"#ff6a2a",5);marker(hotelPlot.x,hotelPlot.z,"#f3e6c4",5);marker(farmPlot.x,farmPlot.z,"#8fc65a",5);marker(museumPlot.x,museumPlot.z,"#c9a7e8",5);marker(millPlot.x,millPlot.z,"#7fc4dc",5);
+    marker(foundry.plot.x,foundry.plot.z,"#ff6a2a",5);marker(hotelPlot.x,hotelPlot.z,"#f3e6c4",5);marker(farmPlot.x,farmPlot.z,"#8fc65a",5);marker(museumPlot.x,museumPlot.z,"#c9a7e8",5);marker(millPlot.x,millPlot.z,"#7fc4dc",5);marker(junglePlot.x,junglePlot.z,"#1f8f4a",6);
     for (const c of chunks.values())
       if (hypot(c.a * 32 + 16 - u, c.b * 32 + 16 - v) < 76) {
         for (const o of c.objects)
@@ -128,7 +128,7 @@ function hudFrame() {
   belt.hidden =
     !local || (glide && realm === "home") || (sailing && realm === "home");
   if (belt.hidden) return;
-  const state = [realm, bladeAlt,gunAlt,tool, pickSlot, pickEquipped, ...owned].join();
+  const state = [realm, powder.kind, powder.left, bladeAlt,gunAlt,tool, pickSlot, pickEquipped, ...owned].join();
   if (belt.dataset.state === state) return;
   belt.dataset.state = state;
   belt.innerHTML =
@@ -138,7 +138,7 @@ function hudFrame() {
           ? '<button title="Pickaxe" data-slot="'+i+'" class="'+(pickEquipped?"chosen":"")+'">'+pickGlyph+'<kbd>'+(i+1)+'</kbd></button>'
           : owned[i]
           ? '<button title="' +
-            (i===4&&bladeAlt?"Knife":i===6&&gunAlt?"Revolver":label) +
+            (i===4&&bladeAlt?"Knife":i===6&&gunAlt?gunTitle[gunName()]:label) +
             '" data-slot="' +
             i +
             '" class="' +
@@ -151,6 +151,7 @@ function hudFrame() {
           : "",
       )
       .join("") +
+    (realm === "home" ? '<button title="' + powder.kinds[powder.kind].name + ' · click to change" data-slot="bomb">' + (showcase.thumb(powder.kinds[powder.kind].model) ? '<img alt="" src="' + showcase.thumb(powder.kinds[powder.kind].model) + '" style="width:34px;height:26px;object-fit:contain">' : "") + "<kbd>" + powder.left + "</kbd></button>" : "") +
     '<button title="Inventory" data-slot="pack">' +
     packGlyph +
     "<kbd>I</kbd></button>";
@@ -164,7 +165,8 @@ function cursorMode(on) {
 belt.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.slot === "pack") packKey("KeyI");
+  if (b.dataset.slot === "bomb") powder.choose();
+  else if (b.dataset.slot === "pack") packKey("KeyI");
   else if (!carried) {
     focusView(false);
     selectShortcut(Number(b.dataset.slot));

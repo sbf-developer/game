@@ -372,7 +372,7 @@ const resilience = {
   Wayfarer: 4,
   Stag: 3,
   Wolf: 3,
-  Tiger: 5, Bear: 8, "Snow tiger": 6,
+  Tiger: 5, Bear: 8, "Snow tiger": 6, Lion: 6, Tapir: 5, Gazelle: 2, Monkey: 1, Macaw: 1, Crocodile: 8,
   Gull: 1,
   "Reef fish": 1,
 };
@@ -397,7 +397,7 @@ function wound(o, damage) {
   o.hp = (o.hp ?? total) - damage;
   if (o.name === "Wayfarer" && typeof banner !== "undefined") banner.wronged(o, o.hp <= 0);
   if (o.hp > 0) {
-    if (["Wayfarer", "Tiger", "Wolf","Bear","Snow tiger"].includes(o.name)) o.hostile = t + 12;
+    if (["Wayfarer", "Tiger", "Wolf","Bear","Snow tiger","Lion","Crocodile"].includes(o.name)) o.hostile = t + 12;
     else o.flee = t + 2.7;
     o.escape = Math.atan2(o.x - x, o.z - z);
     say(o.name + " · " + o.hp + " / " + total + " health");

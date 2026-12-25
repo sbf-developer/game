@@ -28,6 +28,8 @@ Horses and wildlife (fauna.js) and the weapon models (systems/armory.js) are ori
 - `grips.js` holds finger poses solved by `tools/grips/bake.cjs` from the game's own hands and weapons. No outside data.
 - The suit, evening gown and swimwear in `cast.js` are cut by `tools/characters` over the same MakeHuman bodies, same licence. No outside garments.
 - The museum, the mill, deep snow, cut ropes and powder bombs (`systems/museum.js`, `mill.js`, `drifts.js`, `ropes.js`, `powder.js`) are generated in code. No images.
+- `jungle_fauna.js` holds the lion, lioness, tapir, gazelle, macaque, macaw and crocodile, sculpted by `tools/fauna/jungle.py` from smooth unions of simple shapes. No scans, no outside models. The jungle's leaves are painted and its trees, lianas and water are built in `systems/jungle.js`. No images.
+- The trench gun and grenades (`systems/armory.js`), the flying eye (`systems/drone.js`) and the weather (`systems/weather.js`) are modelled in code. The shotgun report layers the rifle and cannon recordings listed below.
 - Fire, smoke and blasts (`systems/blaze.js`) are drawn by a shader. No images.
 - Trees (`systems/arbor.js`), grass (`systems/sward.js`), the foundry (`systems/foundry.js`), the keep interior, bridges, building sites, field guns, smoke and battle sounds are generated in code. No downloads.
 - Animal and horse gaits (`systems/gaits.js`) follow published footfall orders and duty factors for walk, trot and gallop. No motion files.

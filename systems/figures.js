@@ -620,7 +620,7 @@ const figures = (() => {
         const strafe = max(-.75, min(.75, Math.atan2(-sidePace, max(1.4, abs(forwardPace))) * go)) * back; r.turn("hips", 0, strafe, 0); r.turn("chest", 0, -strafe * .8, 0);
         r.turn("spine", .05 * run + landingDip * .5, 0, 0); r.hips.y -= landingDip * .3; r.turn("thighL", -landingDip * .8, 0, 0); r.turn("thighR", -landingDip * .8, 0, 0); r.turn("shinL", landingDip * 1.6, 0, 0); r.turn("shinR", landingDip * 1.6, 0, 0);
         r.turn("clavL", 0, 0, -.09); r.turn("clavR", 0, 0, .09); { const w = .10 + (r.cast?.clear || 0); r.turn("armL", 0, 0, w); r.turn("armR", 0, 0, -w); }
-        feel.pose(r);
+        feel.pose(r); drone.kneel(r, dt);
         if (railway.aboard) { const b = railway.feel, d = .10 + .30 * b.wind + .25 * abs(b.side), wob = sin(t * 5.3) * .012 * b.wind; r.turn("hips", b.fore * .55, 0, b.side * .5 + wob); r.turn("spine", b.fore * .45, 0, b.side * .5 - wob); r.turn("neck", -b.fore * .6, 0, -b.side * .6); r.hips.y -= d * .10; for (const s of ["L", "R"]) { const e = s === "L" ? 1 : -1; r.turn("thigh" + s, -d * .55, 0, e * d * .22); r.turn("shin" + s, d * 1.0, 0, 0); r.turn("arm" + s, -.15 * b.wind, 0, e * (.35 * b.wind + 1.2 * abs(b.side))); r.turn("fore" + s, -.5 * b.wind, 0, 0); } }
         r.turn("neck", -pitch * .35, 0, 0); r.turn("head", -pitch * .35, 0, 0);
       } else established();

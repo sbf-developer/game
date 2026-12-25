@@ -5,10 +5,10 @@ const impacts = (() => {
   // speed m/s, damage, hole radius, reach, force on loose things
   const arms_ = {
     5: { id: "arrow", speed: 62, drop: 1, dmg: 2, hole: .012, range: 95, push: 1.6, sticks: true }, 10: { id: "bolt", speed: 78, drop: 1, dmg: 3, hole: .014, range: 95, push: 2.2, sticks: true },
-    6: { id: "rifle", speed: 420, dmg: 3, hole: .017, range: 190, push: 4.5, pierce: 1 }, 6.5: { id: "revolver", speed: 280, dmg: 2, hole: .015, range: 80, push: 3 }, 9: { id: "sniper", speed: 620, dmg: 5, hole: .022, range: 330, push: 7, pierce: 2 },
+    6: { id: "rifle", speed: 420, dmg: 3, hole: .017, range: 190, push: 4.5, pierce: 1 }, 6.5: { id: "revolver", speed: 280, dmg: 2, hole: .015, range: 80, push: 3 }, 6.7: { id: "shotgun", speed: 390, dmg: 1, hole: .011, range: 60, push: 1.5, pellets: 9 }, 9: { id: "sniper", speed: 620, dmg: 5, hole: .022, range: 330, push: 7, pierce: 2 },
     7: { id: "caster", speed: 95, dmg: 3, hole: .07, range: 110, push: 3, heat: 1, tint: 0x8df5ff }, 8: { id: "carbine", speed: 150, dmg: 2, hole: .04, range: 110, push: 2, heat: .6, tint: 0xcfa2ff }
   };
-  const spec = slot => arms_[slot === 6 && gunAlt ? 6.5 : slot];
+  const spec = slot => arms_[slot === 6 && gunAlt ? (gunAlt === 2 ? 6.7 : 6.5) : slot];
   // ---- Shapes that can be hit on living things ----
   const caps = [], cap = (a, b, r, part, boost = 1) => caps.push({ a: a.clone(), b: b.clone(), r, part, boost });
   const beasts = {
@@ -17,7 +17,7 @@ const impacts = (() => {
     Wolf: [[[0, .73, .42], [0, .74, -.50], .20, "body"], [[0, .84, .50], [0, .98, .74], .15, "neck", 1.5], [[0, .98, .76], [0, .93, 1.06], .11, "head", 3], ...[[.15, .47], [-.15, .47], [.15, -.48], [-.15, -.48]].map(([u, v]) => [[u, .55, v], [u, .07, v], .06, "leg", .6])],
     Bear: [[[0, .98, .42], [0, 1.0, -.62], .37, "body"], [[0, 1.25, .62], [0, 1.30, .85], .24, "neck", 1.4], [[0, 1.30, .92], [0, 1.24, 1.2], .16, "head", 3], ...[[.24, .52], [-.24, .52], [.24, -.55], [-.24, -.55]].map(([u, v]) => [[u, .75, v], [u, .1, v], .11, "leg", .6])]
   };
-  beasts["Dune oryx"] = beasts["Alpine ibex"] = beasts.Stag; beasts.Tiger = beasts["Snow tiger"] = beasts.Wolf;
+  beasts["Dune oryx"] = beasts["Alpine ibex"] = beasts.Stag; beasts.Gazelle = beasts.Stag; beasts.Tiger = beasts["Snow tiger"] = beasts.Lion = beasts.Tapir = beasts.Wolf;
   const J = {}, jn = ["hips", "neck", "head", "armL", "foreL", "handL", "armR", "foreR", "handR", "thighL", "shinL", "footL", "thighR", "shinR", "footR"], pa = V(), pb = V(), box_ = new T.Box3();
   function shapeOf(o) {
     caps.length = 0; const b = o.body, r = figures.live.get(b); b.updateWorldMatrix(true, false);
@@ -128,7 +128,7 @@ const impacts = (() => {
       g.putImageData(d, 0, 0); flameTex = new T.CanvasTexture(c); flameTex.colorSpace = T.SRGBColorSpace; }
     let f = flames.find(q => q.life <= 0); if (!f) { if (flames.length > 70) return; f = { s: new T.Sprite(new T.SpriteMaterial({ map: flameTex, blending: T.NormalBlending, transparent: true, depthWrite: false, fog: false })), v: V() }; f.s.raycast = () => {}; scene.add(f.s); flames.push(f); } f.life = f.max = rnd(.35, .9); f.size = size * rnd(.6, 1.3); f.s.position.copy(p); f.v.copy(v || V(0, 1.6, 0)); f.s.visible = true; f.s.material.rotation = rnd(-.35, .35); f.flip = Math.random() < .5 ? -1 : 1; }
   // ---- The response to a hit ----
-  const weight = { rifle: 1, sniper: 1.5, revolver: .75, arrow: .35, bolt: .45, caster: .9, carbine: .6, sword: .6, knife: .3, axe: .9, pick: 1, fist: .15, spade: .4, barb: .35 };
+  const weight = { pellet: .32, shotgun: .5, splinter: .4, rifle: 1, sniper: 1.5, revolver: .75, arrow: .35, bolt: .45, caster: .9, carbine: .6, sword: .6, knife: .3, axe: .9, pick: 1, fist: .15, spade: .4, barb: .35 };
   function respond(h, w, dir) {
     if (h.kind === "glass" && typeof panes !== "undefined" && panes.strike(h, w, dir)) return;
     const p = h.point, n = h.normal, k = weight[w.id] ?? .6, back = n.clone().lerp(dir.clone().reflect(n), .4).normalize(), sharp = ["sword", "knife", "axe"].includes(w.id), shot = !!w.speed, spin = sharp ? rnd(-.9, .9) + (w.angle || 0) : undefined, hole = w.heat ? "scorch" : null, size = w.hole ? w.hole * 7.5 : .12;
@@ -154,6 +154,7 @@ const impacts = (() => {
   // Called when a projectile arrives.
   function land(b) {
     const h = b.trace, w = b.w, dir = b.dir; if (!h) return remove_(b); const p = h.point; let keep = false;
+    if (b.dud) { if (h.actor && prefs.blood) chip(p, dir.clone().negate(), 3, 0x5c0d0c, { size: .007, speed: 1.6, bounce: 0, life: 1.4 }); return remove_(b); }
     if (h.actor) { if (!h.actor.gone && (!h.actor.down || h.actor.body.userData.limp)) { h.normal = dir.clone().negate(); respond(h, w, dir); wounds(h, w, dir); } }
     else if (h.balloon) hitBalloon(h.balloon, h, w); else if (h.airship) hitAirship(h.airship, h, w);
     else if (h.prop) { respond(h, w, dir); yard.props.includes(h.prop) ? force(h, w, dir) : 0; physicalHit({ prop: h.prop }, dir, b.slot); }
@@ -167,11 +168,28 @@ const impacts = (() => {
   function wounds(h, w, dir) { const o = h.actor, dmg = max(1, Math.round((w.dmg || 1) * (h.boost || 1) * (!w.speed && combat.fights.get(o.body)?.open > t ? 2.2 : 1) * (!w.speed && w.id !== "fist" && foundry.keen ? 1.5 : 1))); o.lastBlow = { part: h.part, dir: dir.clone(), push: w.push || 2, point: h.point.clone(), at: t, id: w.id }; if (o.guest) o.body.userData.lastBlow = o.lastBlow; const live = !o.down; contactEvent(o, dmg); if (live) feel.hit(o, o.lastBlow, o.down || o.gone); if (typeof combat !== "undefined") combat.struck(o, o.lastBlow, dmg); }
   // ---- Firing ----
   function fire(slot) {
-    const w = spec(slot); if (!w) return false; if (!w.sticks) touch.noise({ x, z }, w.heat ? .5 : 1); const from = cam.position.clone(), dir = cam.getWorldDirection(V()), skipTo = third && !aiming ? boom * .92 : 0, spread = aiming ? .0006 : slot === 9 ? .02 : .006; dir.add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(spread)).normalize(); const muzzle = arms.outlet?.("muzzle")?.p || V(x, y + 1.43, z); let path = [muzzle.clone()], hit = null;
+    const w = spec(slot); if (!w) return false; if (!w.sticks) touch.noise({ x, z }, w.heat ? .5 : 1); const from = cam.position.clone(), dir = cam.getWorldDirection(V()), skipTo = third && !aiming ? boom * .92 : 0, spread = (aiming ? .0006 : slot === 9 ? .02 : .006) + feel.bloom * (aiming ? .008 : .022); dir.add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(spread)).normalize(); const muzzle = arms.outlet?.("muzzle")?.p || V(x, y + 1.43, z); let path = [muzzle.clone()], hit = null;
+    if (w.pellets) return scatter(w, from, dir, skipTo, muzzle);
     if (w.drop) { let p = from.clone(), v = dir.clone().multiplyScalar(w.speed); v.y += 9.8 * (24 / w.speed) * .5; for (let i = 0; i < 7 && !hit; i++) { const dt = 14 / w.speed, q = p.clone().addScaledVector(v, dt); q.y -= 4.9 * dt * dt; const e = q.clone().sub(p), l = e.length(); hit = trace(p, e, l, { after: i ? 0 : skipTo }); path.push(hit ? hit.point.clone() : q.clone()); v.y -= 9.8 * dt; p = q; } }
     else { hit = trace(from, dir, w.range, { after: skipTo }); path.push(hit ? hit.point.clone() : from.clone().addScaledVector(dir, w.range)); }
     if (typeof ropes !== "undefined") ropes.shot(path); path[0] = muzzle.distanceTo(from) < 3 ? muzzle : from.clone(); if (!w.sticks) squad.heard(from, dir, hit ? hit.dist : w.range); const m = w.sticks && figures.loaded ? armory.arrow(slot === 10) : tracer(w); scene.add(m); const b = { m, w, slot, path, leg: 0, along: 0, trace: hit, shaft: !!w.sticks && figures.loaded, dir: path[1].clone().sub(path[0]).normalize(), tint: w.tint || 0xffdfa0, hit: null, left: 1 }; pose(b); bolts.push(b);
     if (w.pierce && hit && !hit.actor?.guest) through(hit, w, dir, w.pierce); return true;
+  }
+  // A charge of shot: every pellet flies and lands by itself, and the ones that strike the same
+  // body are felt as one blow. It throws people at arm's length and only stings across a field.
+  function scatter(w, from, dir, skipTo, muzzle) {
+    const open_ = aiming ? .026 : .036, side = V(0, 1, 0).cross(dir).normalize(), up_ = dir.clone().cross(side), met = new Map(); let far = 0;
+    for (let i = 0; i < w.pellets; i++) {
+      const a = i * 2.39996 + rnd(-.3, .3), r = open_ * Math.sqrt((i + .3) / w.pellets) * rnd(.8, 1.15), d = dir.clone().addScaledVector(side, cos(a) * r).addScaledVector(up_, sin(a) * r).normalize(), h = trace(from, d, w.range, { after: skipTo }), end = h ? h.point.clone() : from.clone().addScaledVector(d, w.range), l = h ? h.dist : w.range; far = max(far, l); if (typeof ropes !== "undefined") ropes.shot([from.clone(), end], .012);
+      const who = h && (h.actor || h.soldier), force_ = l < 7 ? 1 : l < 16 ? mix(1, .5, (l - 7) / 9) : max(.12, .5 - (l - 16) * .012), q = { ...w, id: "pellet", dmg: force_, push: w.push * force_ }; const b = { m: tracer(q), w: q, slot: 6, path: [muzzle.clone(), end], leg: 0, along: 0, trace: h, shaft: false, dir: d, tint: 0xffdfa0, left: 1 };
+      if (who) { const g = met.get(who); if (g) { g.w.dmg += force_ * min(1.6, h.boost || 1) / (g.trace.boost || 1); g.w.push += w.push * force_ * .8; b.dud = true; } else { b.w.id = "shotgun"; met.set(who, b); } } b.m.scale.setScalar(.6); scene.add(b.m); pose(b); bolts.push(b);
+    }
+    squad.heard(from, dir, far); return true;
+  }
+  // What leaves the muzzle with the shot: a short tongue of fire, wads of smoke, and whatever lies loose below.
+  function muzzleBlast(p, dir) {
+    blaze.cannon(p, dir, .17); for (let i = 0; i < 9; i++) blaze.puff(p, dir.clone().multiplyScalar(rnd(3, 11)).add(V(rnd(-1, 1), rnd(-.6, 1), rnd(-1, 1))), { from: .07, to: rnd(.5, 1.0), life: rnd(.5, 1.3), alpha: .42, drag: 4.2, rise: .35, tint: 0xd6d1c6 }); spark(p, dir, 14, 0xffb45a, 9);
+    const u = p.x + dir.x * 1.1, v = p.z + dir.z * 1.1, g = ground(u, v); if (g > .05 && p.y - g < 1.5 && !shelter) { const snow = drifts.coverAt(u, v) > .3; for (let i = 0; i < 7; i++) puff(V(u + rnd(-.5, .5), g + .06, v + rnd(-.5, .5)), V(dir.x + rnd(-.6, .6), .5, dir.z + rnd(-.6, .6)), 1, snow ? 0xf4f8ff : province(u, v) === 3 ? 0xe2cf9f : 0x9b8a6c, .4, 1.2); meadowTouch({ x: u, y: g, z: v }, 1.1); }
   }
   // Rifle rounds carry on through leaves, cloth, thin timber and bodies.
   function through(h, w, dir, left) { if (left <= 0 || !["leaf", "cloth", "flesh", "glass", "wood"].includes(h.kind)) return; const from = h.point.clone().addScaledVector(dir, h.kind === "flesh" ? .5 : h.kind === "wood" ? .16 : .06); if (h.kind === "wood" && h.owner?.h) return; const n = trace(from, dir, 60); if (!n || n.actor && n.actor === h.actor) return; bolts.push({ m: tracer(w), w: { ...w, dmg: max(1, w.dmg - 2), push: w.push * .5 }, slot: 6, path: [from, n.point.clone()], leg: 0, along: 0, trace: n, dir: dir.clone(), tint: 0xffdfa0, left: 1, delay: h.dist / w.speed, shaft: false }); scene.add(bolts.at(-1).m); bolts.at(-1).m.visible = false; through(n, w, dir, left - 1); }
@@ -182,6 +200,8 @@ const impacts = (() => {
   const melee_ = { 3: { id: "axe", dmg: 2, push: 3 }, 4: { id: "sword", dmg: 1, push: 2.4 }, 4.5: { id: "knife", dmg: 1, push: 1 }, 1: { id: "spade", dmg: 1, push: 2 }, 0: { id: "fist", dmg: 1, push: 1.6 }, pick: { id: "pick", dmg: 2, push: 2.6 } };
   const meleeSpec = slot => pickEquipped ? melee_.pick : melee_[slot === 4 && bladeAlt ? 4.5 : slot];
   function swingHit(slot, o = {}) { const w = meleeSpec(slot); if (!w) return null; const from = V(x, y + 1.5, z), dir = cam.getWorldDirection(V()), reach = { axe: 2.3, sword: 2.4, knife: 1.7, fist: 1.5, pick: 2.3, spade: 2.2 }[w.id]; let h = null; for (const [a, e] of [[0, 0], [.14, 0], [-.14, 0], [0, -.22], [0, .16]]) { const d = dir.clone().applyAxisAngle(upY, a); d.y += e; const q = trace(from, d.normalize(), reach, o); if (q && (!h || q.actor && !h.actor || q.dist < h.dist - .3 && !h.actor)) h = q; if (h?.actor) break; } return h && { h, w, dir }; }
+  // Everyone the edge passes on its way across, beyond the first.
+  function others(slot, met) { const w = meleeSpec(slot), wide = blow.move === "sweep" ? .95 : ["cut", "back"].includes(blow.move) ? .62 : 0, out = []; if (!w || !wide) return out; const from = V(x, y + 1.35 - feel.drop, z), dir = cam.getWorldDirection(V()).setY(0).normalize(); for (const o of living()) { if (o === met || o.down || o.gone || !o.body?.visible || o === mounted) continue; const u = V(o.x - x, 0, o.z - z), d = u.length(); if (d > (w.id === "axe" ? 2.5 : 2.3) || abs(o.y - y) > 1.3 || u.divideScalar(d || 1).dot(dir) < cos(wide)) continue; const h = trace(from, V(o.x - x, o.y + 1.15 - from.y, o.z - z).normalize(), 2.8); if (h?.actor === o) out.push(h); if (out.length > 1) break; } return out; }
   // ---- Frame ----
   function frame(dt) {
     let live_ = false; for (let k = 0; k < CH; k++) { const c = chips[k]; if (c.life <= 0) { if (c.shown) { ob.scale.setScalar(0); ob.updateMatrix(); chipMesh.setMatrixAt(k, ob.matrix); c.shown = false; live_ = true; } continue; } live_ = true; c.shown = true; c.life -= dt; if (!c.rest) { c.v.y -= 9.8 * dt; c.v.multiplyScalar(Math.exp(-dt * .5)); c.p.addScaledVector(c.v, dt); c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; c.r.z += c.w.z * dt; const g = max(ground(c.p.x, c.p.z), shelter && abs(y - c.p.y) < 3 ? y : -9); if (c.water) { if (c.p.y < 0 && c.v.y < 0) c.life = 0; } else if (c.p.y < g + .006) { c.p.y = g + .006; if (g < 0) { if (c.p.y < -.05 && c.v.y < -1) c.v.multiplyScalar(.4); } if (abs(c.v.y) < .7) c.rest = 1; c.v.y *= -c.bounce; c.v.x *= .55; c.v.z *= .55; c.w.multiplyScalar(.5); } } ob.position.copy(c.p); ob.rotation.copy(c.r); ob.scale.copy(c.s).multiplyScalar(min(1, c.life * 2.5)); ob.updateMatrix(); chipMesh.setMatrixAt(k, ob.matrix); }
@@ -198,5 +218,5 @@ const impacts = (() => {
     for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; f.r += dt * (f.big ? 1.9 + f.r * .10 : 1.5); f.u.burn.value.w = f.r; const c = f.u.burn.value; if (f.object.visible && f.object.getWorldPosition(V()).distanceTo(cam.position) < 160) for (let k = 0; k < (f.big ? 4 : 2); k++) { const a = rnd(0, tau), q = f.object.localToWorld(f.big ? V(c.x * .5 + 3.4 * cos(a), 8.4 + 3.6 * sin(a), c.z + (Math.random() < .5 ? -1 : 1) * f.r * rnd(.82, 1)) : V(2.9 * cos(a), min(12, c.y + rnd(-1, 1) * f.r), 2.9 * sin(a))); if (f.big && (c.z + f.r < -16 || c.z - f.r > 16)) break; const local_ = f.object.worldToLocal(q.clone()); if (!f.big || abs(local_.z) < 16.5) { flame(q, f.big ? 3.4 : 1.8, V(windPower.value, 3, 0)); if (Math.random() < .55) puff(q.clone().setY(q.y + 1.5), upY, 1, 0x1d1a19, f.big ? 3.6 : 1.7, 3); } } if (f.r > (f.big ? 38 : 13)) { f.object.visible = false; f.done = true; } if (f.host.repair && f.host.repair - t < 5 || f.host.mode === "Repairs" && f.host.wait - t < 6) { mend(f.host, f.object); fires.splice(i, 1); } }
   }
   function mend(host, object) { const u = object.material.userData.cloth; u.holes.value.forEach(q => q.set(0, 0, 0, 0)); u.burn.value.w = 0; object.visible = true; if (host.frame) host.frame.visible = false; host.leak = host.patch = 0; object.userData.nextHole = -1; }
-  return { trace, fire, advance, land, respond, swingHit, meleeSpec, spec, frame, chip, spark, flutter, splash, puff, stamp, forget, rustle, flame, ignite, puncture, wounds, bleed, hitBalloon, hitAirship, force, shapeOf, living, fires, jets, get bolts() { return bolts; } };
+  return { others, muzzleBlast, scatter, trace, fire, advance, land, respond, swingHit, meleeSpec, spec, frame, chip, spark, flutter, splash, puff, stamp, forget, rustle, flame, ignite, puncture, wounds, bleed, hitBalloon, hitAirship, force, shapeOf, living, fires, jets, get bolts() { return bolts; } };
 })();
