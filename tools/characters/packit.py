@@ -17,4 +17,4 @@ for n in figs:
 img['fabric']=base64.b64encode(open('fabric_array.webp','rb').read()).decode()
 J=dict(bones=NAMES,parents=PAR,clipBones=BN,figures=figs,clips=clips)
 g=gzip.compress(buf,9); s='// Rigged people, clothing and motion. Built by tools/characters, see assets/SOURCES.md.\nconst castPack={meta:'+json.dumps(J,separators=(',',':'))+',\nimages:'+json.dumps(img,separators=(',',':'))+',\ndata:"'+base64.b64encode(g).decode()+'"};\n'
-open('/home/claude/game/assets/cast.js','w').write(s); print('raw',len(buf),'gz',len(g),'images',sum(map(len,img.values())),'js',len(s))
+open(__import__('os').environ.get('CAST_OUT','/home/claude/game/assets/cast.js'),'w').write(s); print('raw',len(buf),'gz',len(g),'images',sum(map(len,img.values())),'js',len(s))
