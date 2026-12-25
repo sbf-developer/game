@@ -9,7 +9,19 @@ const soundings = new T.DataTexture(
 soundings.wrapS = soundings.wrapT = T.RepeatWrapping;
 soundings.needsUpdate = true;
 sea.material.uniforms.depthGrid = { value: soundings };
+// How readily water stands here: in dips, not on sand or ballast.
+function hollowOf(u, v) {
+  const h = height(u, v), dip = (height(u - 2, v) + height(u + 2, v) + height(u, v - 2) + height(u, v + 2)) / 4 - h;
+  let k = max(-.22, min(.30, dip * 1.5));
+  if (province(u, v) === 3 || h < 1.2) k -= .34;
+  if (railReserve(u, v, 4.6)) k -= .30;
+  if (jungleness(u, v) > .4) k += .05;
+  return k;
+}
+let streetWater = [];
 function finishGround(geometry, count) {
+  if (streetWater.length) { geometry.userData.streets = streetWater; streetWater = []; }
+  const wells = new Float32Array(geometry.attributes.position.count), known = new Map();
   const { position: p, normal: n } = geometry.attributes;
   const face = new T.Vector3();
   for (let i = 0; i < count; i++) {
@@ -27,6 +39,8 @@ function finishGround(geometry, count) {
       )
       .normalize();
     n.setXYZ(i, face.x, face.y, face.z);
+    const spot = u + "," + v; let well = known.get(spot); if (well === undefined) known.set(spot, well = hollowOf(u, v)); wells[i] = well;
   }
+  geometry.setAttribute("hollow", new T.BufferAttribute(wells, 1));
   soundings.needsUpdate = true;
 }

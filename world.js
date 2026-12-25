@@ -258,7 +258,11 @@ function sampleHeight(x, z) {
   );
 }
 // Match the diagonal of each rendered terrain cell.
+let scarDrop = null; // set by scars.js while a blast bowl lies open
 function ground(x, z) {
+  const h = groundRaw(x, z); return scarDrop ? h + scarDrop(x, z) : h;
+}
+function groundRaw(x, z) {
   if (boreOpen) { const f = boreFloor(x, z); if (f !== null) return f; }
   let a = floor(x / 2) * 2,
     b = floor(z / 2) * 2,
