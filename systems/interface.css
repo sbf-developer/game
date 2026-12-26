@@ -371,8 +371,6 @@ body[data-sight="scope"] #hud:after {
 #satchel .slots kbd {justify-self:start;color:#ffda90;font:bold 16px Georgia}
 #satchel .slots svg {width:44px;height:44px}
 
-body.porthole #stratosphere{opacity:1!important;background:radial-gradient(ellipse 62vw 66vh at 50% 46%,transparent 78%,#0c1a1dcc 86%,#b98f4a 87%,#7c5c2a 90%,#13282dfa 91.5%)}
-
 #stressVeil{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(8,9,12,.42) 72%,rgba(4,5,8,.86) 100%)}
 #hitMark{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0;z-index:4;--gap:8px}
 #hitMark i{position:absolute;width:9px;height:1.6px;margin:-.8px 0 0 0;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.6);transform-origin:0 50%;transform:rotate(45deg) translateX(var(--gap))}

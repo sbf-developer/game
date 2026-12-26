@@ -30,6 +30,7 @@ const leavesMaterial = new T.ShaderMaterial({
     atlas: { value: woodland },
     clock: time,
     haze: { value: scene.fog.color },
+    gloom: { value: 0 },
     daylight: sunLevel,
     season: seasonTint,
     wind: gust,
@@ -41,7 +42,7 @@ const leavesMaterial = new T.ShaderMaterial({
   vertexShader:
     windField +
     `
- uniform float clock,daylight,season,reach;
+ uniform float clock,daylight,gloom,season,reach;
  uniform vec4 prints[12],brushPoint;
  uniform vec4 wind;uniform float windPower;
  attribute vec4 anchor,shape;
@@ -101,6 +102,8 @@ const leavesMaterial = new T.ShaderMaterial({
  }
  tint=mix(vec3(.69,.85,.77),vec3(1.04,1.04,.78),uv.y)*dapple*shape.w*(.63+.42*uv.y)*(.24+.76*daylight);
  if(species==6.) sampleAt.y=(.008+.984*uv.y)*.5;
+ if(species==1.)tint*=vec3(.70,.76,.62);
+ tint*=1.-.30*gloom;
  if(species==2.||species==6.)tint*=mix(vec3(.76,1.,.84),vec3(1.95,.59,.22),smoothstep(.23,.72,season));
  if(species==6. && season<.1)tint=-tint;
  if(species==4.){

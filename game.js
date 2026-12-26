@@ -1112,10 +1112,13 @@ function frame(now) {
   animateItems(dt);
   if (!glide) rollAngle = railway.aboard ? railway.brace(dt).roll : (railway.feel.wind = 0);
   rideFrame(dt);
+  const dry = swim;
+  if (passageDeck?.afloat) swim = true; // afloat in a flooded cabin
   cameraView(local, dt);
   bridge.camera(dt);
   alps.pose(dt);
   pickMotion();
+  swim = dry;
   dragonFrame(dt);
   civic.pose();civic.update();
   wristLine.show();
@@ -1365,6 +1368,7 @@ function frame(now) {
   powder.frame(active ? dt : 0);
   if (active) banner.frame();
   banter.frame(active ? dt : 0);
+  thrift.frame();
   firstSteps.frame(active ? dt : 0);
   jungle.frame(active ? dt : 0);
   arbor.frame();

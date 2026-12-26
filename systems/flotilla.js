@@ -162,10 +162,8 @@ function navalFrame(dt) {
       }
     }
     if (s.hp <= 0) {
-      const wreck = disasters.hulls.get(g);
-      if (!wreck) { const h = disasters.breach && { object: g, point: g.localToWorld(new Vec(1.5, 0.3, -1.4)), kind: "wood" }; if (h) { disasters.breach(h, { id: "cannon", heat: 1 }, new Vec(-1, 0, 0)); const w = disasters.hulls.get(g); if (w) { w.holes = 3; w.water = max(w.water, 0.75); } } }
-      if (!disasters.hulls.has(g)) { p.y -= dt * 1.3; g.rotation.z += dt * 0.32; }
-      else if (disasters.hulls.get(g).sunk > 26) p.y = -20;
+      // Lost: a hole at the waterline does the rest.
+      if (!s.lost) { disasters.breach({ object: g, point: g.localToWorld(new Vec(1.5, 0.3, -1.4)), kind: "wood" }, { id: "cannon", heat: 1 }, new Vec(-1, 0, 0)); const w = disasters.hulls.get(g); if (w) w.water = 1.2; }
       continue;
     }
     moveEscort(s,dt);
@@ -189,6 +187,8 @@ function navalFrame(dt) {
   for (let i = flotilla.length - 1; i >= 0; i--) {
     const s = flotilla[i],
       p = s.g.position;
+    // The wreck stays where it lies; only the ship leaves the fleet.
+    if (s.lost) { flotilla.splice(i, 1); nextBattle = t + 10 + Math.random() * 22; continue; }
     if (p.y < -10 || hypot(p.x - x, p.z - z) > 130 ||
         (s.edge.mode !== "war" && hypot(p.x-x,p.z-z)>85)) {
       if (s.shot) scene.remove(s.shot);

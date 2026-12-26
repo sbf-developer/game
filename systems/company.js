@@ -121,7 +121,7 @@ const company=(()=>{
     say("Counterattack · "+Math.ceil(energy)+" HP");
     if(!energy){
       sanctuary=t+18;energy=48;
-      if(passageDeck){passageDeck.c.manual=false;passageDeck.c.mode="Returning";passageDeck=null;}
+      if(passageDeck){passageDeck.c.manual=false;if(!passageDeck.c.lost)passageDeck.c.mode="Returning";passageDeck=null;bridge.release();}
       if(railway.aboard)railway.release();
       if(balloonRide){balloonRide.manual=false;balloonRide=null;}
       if(inside)leave();

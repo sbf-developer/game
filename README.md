@@ -276,7 +276,7 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 
 ## Vessels
 
-- Submarine and zeppelin: take the helm with **E**, then look where you want to go. **W** and **S** set the engines, **F** switches the searchlights and **V** changes between the outside view and the porthole. Hulls collide with boats, whales and the seabed.
+- Submarine and zeppelin: take the helm with **E**, then look where you want to go. **W** and **S** set the engines, **F** switches the searchlights and **V** goes round the usual three views. Hulls collide with boats, whales and the seabed.
 - Zeppelin envelope: walk to the nose and over the edge. **G** opens the glider.
 - Balloon: walk around the basket while the pilot flies. **E** takes the burner. Hold **C** over water to ditch. The basket floats for a few seconds before the burner drowns.
 - Small boats: climb in and stand. **E** takes the oars or tiller.
@@ -341,6 +341,12 @@ Guests live there for a few days. They breakfast, change behind the screen in th
 - Walk into the lobby and step into the bronze lift. **E** sends it up to the counting floor or the terrace. Look down and press **E** to go back to the lobby. **E** outside the gate calls it.
 - Brass glasses on the terrace tell you what you are looking at.
 
+### Wrecks
+
+- A holed ship, skiff or submarine floods, lists and goes to the bottom. She lies there with her silt settling and air leaking out, and you can swim round her. Planks and barrels float up. In the shallows her masts stand out of the water.
+- Nobody puts you off. Stay aboard and you go down with her, walking until the water reaches your chest. From inside a sunken submarine, swim out through the stern hatch.
+- **V** cycles the same three views at the helm of the submarine and the Zeppelin as everywhere else.
+
 ### Glass
 
 - Windows in stations, coaches, houses, cafes, the hotel, museum, mill, foundry, tower, Palm House and ships all behave alike. A fist cracks a pane, a bullet drills a hole with cracks round it, and a second shot, a heavy blow or a blast brings it down.
@@ -362,6 +368,10 @@ A river wheel drives two pairs of stones and the paper stamps, through gears you
 ### Snow
 
 In winter, on the heights and in the frost realm the snow has depth. Boots, hooves, falling bodies and shot press into it, fire melts it, and the marks slowly fill again.
+
+### Rain, puddles and marked ground
+
+Rain gathers in hollows and on paved streets, then dries from the edges with sun, warmth and wind, or freezes when the air is below zero. Mud and sand keep prints, shot leaves pits, and blasts dig bowls. Drops and flakes stop at roofs, trees and decks, and eaves drip for a while after a shower. Economy leaves out the marks, splashes and drips.
 
 ### Ropes
 
