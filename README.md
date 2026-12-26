@@ -160,7 +160,7 @@ Press N to build a complete lodge, or K to design your own. Stand about three me
 | M / − / + | Toggle the explored map / zoom out / zoom in |
 | WASD / mouse | Move / look |
 | Left Shift / Space | Sprint / jump |
-| C | Crouch. While sprinting, slide |
+| C | Hold to crouch, tap twice to lie down. While sprinting, slide |
 | E at a warship's stern | Take the helm. W/S sail, A/D steer, E lets go |
 | Axe on a mast | Cut it down: three strokes for a boat, six for a ship |
 | O | Raise or lower a white flag on foreign ground. Beside a knight, or any soldier while the flag is up, ask to join |
@@ -212,6 +212,10 @@ On Balanced and High, walking across snow, sand or wet ground leaves fading boot
 - Progress lasts for the current session. Reloading resets it. There are limits of 180 modular pieces, 64 player structures, 90 loose logs, 120 cells per mine, 30 soil patches and 40 planted trees.
 - Houses have walk-through doors and open windows. Keeps, mines and grottos use separate scenes that follow the V camera setting. Mining supports slopes inside galleries and leaves the outdoor terrain mesh unchanged. Kingdoms are regional cultures and settlements. NPC activity and trading are lightweight simulations.
 - Campfires stay contained. Tree fires can spread locally with distance, wind direction, terrain and biome checks. Each chain stops after two generations, with at most eight active fires. Buildings remain intact.
+
+### Running smoothly
+
+Far buildings, trains and trees are drawn from lighter copies you cannot tell apart at that distance. On a weak graphics card lower **Sharpness** first, then **View distance**, in the settings. Another tab that uses the graphics card, such as a voice call with video, takes its share from the game.
 
 ## Development
 
@@ -325,6 +329,8 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 
 Guests live there for a few days. They breakfast, change behind the screen in the baths into swimwear, swim lengths, walk by the sea, dress for the evening in their rooms, drink at the bar and sleep in their own beds.
 
+Guests keep their own hours. They bathe in bathing dress, dine in evening dress, and change behind a shut door only: in the men's and women's changing rooms or in their own bedroom, where they stand about in their underwear for a while and sleep in nightwear.
+
 ### Palm House
 
 ![The Palm House and its park](docs/palmhouse.jpg)
@@ -376,6 +382,10 @@ Rain gathers in hollows and on paved streets, then dries from the edges with sun
 ### Ropes
 
 A sword, axe, knife or shot parts a ship's ropes and both ends fall. Cut enough shrouds on one side and the mast goes.
+
+### Talk of the town
+
+People talk about what is happening: the war and who is winning it, the harvest, the weather, a ship that went down, a shot nearby, you. A princess, a knight and a farmer each say it their own way. Walk past two who are talking and you overhear them; some greet you, and most mind their own business. Ask with **E** and they tell you something worth knowing. Point a weapon at someone and they react by nerve and trade, and remember it. The lines are in `systems/manuscripts.js`, one exchange per line, easy to add to.
 
 ### What you carry
 
