@@ -567,6 +567,7 @@ function resolveAction() {
       hit = h.actor;
       h.normal = dir.clone().negate();
       const hard = blow.heavy && bladeName() ? { ...w, dmg: w.dmg * 2.5, push: w.push * 2.4 } : blow.move === "thrust" && tool === 4 ? { ...w, dmg: w.dmg * 1.5, push: w.push * .8 } : w;
+      if (steel.meet(h.actor, h, hard, dir)) return;
       impacts.respond(h, hard, dir); impacts.wounds(h, hard, dir);
       if (bladeName()) { for (const q of impacts.others(tool, h.actor)) { const to = new T.Vector3(q.point.x - x, 0, q.point.z - z).normalize(); q.normal = to.clone().negate(); impacts.respond(q, w, to); impacts.wounds(q, w, to); } if (blow.heavy) feel.shake(.12); }
       return;
@@ -576,7 +577,7 @@ function resolveAction() {
       if (h.owner?.h && h.kind === "wood" && tool === 3) hit = h.owner;
       else if (gunnery.hew(h, dir, tool === 3 ? 1 : tool === 4 ? 0.34 : 0)) { impacts.respond(h, w, dir); return; }
       else {
-        impacts.respond(h, w, dir);
+        impacts.respond(h, w, dir); steel.strikeThing(h.kind, w);
         impacts.force(h, w, dir);
         if (h.prop) physicalHit({ prop: h.prop }, dir, tool);
         return;

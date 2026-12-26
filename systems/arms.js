@@ -33,6 +33,11 @@ const arms = (() => {
     haft: [[0, [.19, -.165, -.50], [-.22, .90, -.34], [-.35, -.1, -1]], [.30, [.24, .02, -.32], [.18, .88, .42], [-.1, .4, -1]], [.50, [.08, -.10, -.56], [-.06, .55, -.84], [-.05, -.85, -.5]], [.60, [.05, -.24, -.60], [-.04, .02, -1], [0, -1, -.05]], [.74, [.05, -.23, -.58], [-.05, .08, -1], [0, -1, -.05]], [1, [.19, -.165, -.50], [-.22, .90, -.34], [-.35, -.1, -1]]],
     spade: [[0, [.20, -.20, -.44], [-.30, .60, -.72], [.95, .1, -.3]], [.25, [.22, -.06, -.38], [-.20, -.20, -.95], [1, 0, -.2]], [.50, [.10, -.30, -.58], [-.05, -.80, -.62], [1, 0, 0]], [.75, [.12, -.20, -.52], [-.10, -.10, -1], [1, .1, 0]], [1, [.20, -.20, -.44], [-.30, .60, -.72], [.95, .1, -.3]]]
   };
+  // How near the nearest solid thing is along the view: 1 is nose to the wall.
+  let wallAt = 9, wallNext = 0, crowd = 0, palm = 0; const eyeDir = V(); function walls(dt, reach) {
+    if (t > wallNext || t < wallNext - 1) { wallNext = t + (hypot(travelX, travelZ) > .1 ? .045 : .12); cam.getWorldDirection(eyeDir); const h = impacts.trace(cam.position, eyeDir, 1.25, { after: 0 }); wallAt = h && !h.actor && !["leaf", "water", "flesh"].includes(h.kind) ? h.dist : 9; }
+    crowd = mix(crowd, max(0, min(1, (reach - wallAt) / (reach - .30))), 1 - Math.exp(-dt * 14)); return crowd;
+  }
   function render(dt) {
     if (!figures.loaded || realm !== "home") return;
     armory.debris(dt); if (hidden()) { lastId = null; return; }
@@ -43,7 +48,8 @@ const arms = (() => {
     if (lastId !== id) { if (last) last.visible = false; last = null; if (id !== "empty") { if (!models.has(id)) { const m = armory.build(id); m.traverse(o => { o.frustumCulled = false; }); models.set(id, m); stage.add(m); } last = models.get(id); last.visible = true; } if (lastId !== null || id !== "empty") foley.play(["sword", "knife"].includes(id) ? "drawBlade" : id === "empty" ? "cloth" : "shoulder", { gain: .5 }); drawn = 0; lastId = id; rig.fresh = true; }
     drawn = min(1, drawn + dt / .42); const up = 1 - (1 - drawn) ** 3;
     const { age, load, c } = armory.timing(), d = last?.userData, move_ = min(1, hypot(travelX, travelZ) / 6), run = keys.ShiftLeft ? move_ : 0, step = sin(strideClock);
-    sight = mix(sight, +!!(aiming && load < 0), 1 - Math.exp(-dt * 15)); const free = 1 - sight * .92;
+    const near_ = walls(dt, d?.kind === "gun" ? d.long ? 1.12 : .82 : d?.kind === "bow" ? .80 : d ? id === "knife" ? .62 : .92 : .74);
+    sight = mix(sight, +!!(aiming && load < 0) * (1 - min(1, near_ * 1.6)), 1 - Math.exp(-dt * 15)); const free = 1 - sight * .92;
     // Weight: the weapon trails the view and settles back.
     const dy = Math.atan2(sin(yaw - yawWas), cos(yaw - yawWas)), dp = pitch - pitchWas; yawWas = yaw; pitchWas = pitch;
     lagX = mix(lagX + max(-.12, min(.12, dy)) * .55, 0, 1 - Math.exp(-dt * 9)); lagY = mix(lagY + max(-.12, min(.12, dp)) * .5, 0, 1 - Math.exp(-dt * 9)); roll = mix(roll, -sidePace * .010, 1 - Math.exp(-dt * 7)); breathing += dt * (1.2 + 1.4 * (1 - min(1, energy / 100)) + run);
@@ -56,6 +62,8 @@ const arms = (() => {
       const hip = d.long ? V(.118 * narrow, -.150, -.345) : V(.135 * narrow, -.150, -.43), ads = d.long ? V(0, -d.sight.y, (id === "rifle" ? -.44 : id === "shotgun" ? -.50 : -.36) - d.sight.z) : V(0, -d.sight.y, -.46);
       G.p.copy(hip).lerp(ads, sight); let rx = .035 * (1 - sight), ry = .075 * (1 - sight), rz = (d.long ? -.05 : -.03) * (1 - sight);
       if (run > .3 && sight < .2 && age > .6 && load < 0) { const s = run * (1 - sight); ry += .62 * s; rx -= .30 * s; G.p.x -= .02 * s; G.p.y -= .03 * s; }
+      // Too close to a wall to point: the muzzle comes up and the stock draws in.
+      if (near_ > .01) { rx += (d.long ? 1.12 : .80) * near_; ry += .12 * near_; G.p.y -= (d.long ? .10 : .06) * near_; G.p.z += (d.long ? .16 : .12) * near_; }
       // Working the bolt tips the rifle against the support hand.
       const cyc = d.cycle && load < 0 ? hump(d.cycle[0] - .06, d.cycle[0] + .08, d.cycle[1] - .1, d.cycle[1] + .06, age) : 0; rz -= .20 * cyc * (1 - sight * .7); rx += .05 * cyc; G.p.y -= .018 * cyc;
       if (d.pump && load < 0) { const s = hump(.16, .32, .42, .60, age), jerk = hump(.30, .35, .37, .44, age) - hump(.54, .58, .60, .70, age); rz -= .16 * s * (1 - sight * .6); rx += .055 * s + .035 * jerk; G.p.z += .020 * jerk; G.p.y -= .014 * s; }
@@ -73,7 +81,7 @@ const arms = (() => {
       armory.operate(last, age - cue, -1, pull, age < cue || age > cue + .34); last.updateMatrixWorld(true);
     } else if (d) {
       flash.visible = false; spark.intensity = 0; const kind = !pickEquipped && bladeName() && (id === "sword" && blow.move !== "cut" || id === "axe" && blow.move === "sweep" || blow.heavy && id !== "axe") && cuts[blow.move] || cuts[id] || cuts.haft, u = pickEquipped ? min(1, max(0, (t - swingAt) / .39)) : age < (c?.length || .5) ? age / (c?.length || .5) : 1, K = d.kind === "pouch" ? [V(.18, -.20, -.40), V(-.1, 1, -.1), V(-1, 0, -.4)] : armory.keyed(kind, u);
-      K[0].x *= narrow; K[0].add(V(bobX + lagX * .6, bobY - low - lagY * .5, 0)); if (run > .3 && u >= 1) K[0].add(V(.02, -.03, .05 * step)); if (u < 1) K[0].y += .02 * sin(u * PI * 9) * Math.exp(-u * 6) * 0; last.quaternion.copy(euler(lagY, lagX * 1.3, roll).multiply(armory.frameOf(K[1], K[2]))); last.position.copy(K[0]).sub(d.main.p.clone().applyQuaternion(last.quaternion)); last.updateMatrixWorld(true);
+      if (near_ > .01) { K[0].z += .20 * near_; K[0].y -= .03 * near_; K[1].lerp(V(-.10, 1, .22), .8 * near_).normalize(); } K[0].x *= narrow; K[0].add(V(bobX + lagX * .6, bobY - low - lagY * .5, 0)); if (run > .3 && u >= 1) K[0].add(V(.02, -.03, .05 * step)); if (u < 1) K[0].y += .02 * sin(u * PI * 9) * Math.exp(-u * 6) * 0; last.quaternion.copy(euler(lagY, lagX * 1.3, roll).multiply(armory.frameOf(K[1], K[2]))); last.position.copy(K[0]).sub(d.main.p.clone().applyQuaternion(last.quaternion)); last.updateMatrixWorld(true);
       if (blow.charge && !blow.let) { last.position.x += .0022 * sin(t * 47); last.position.y += .02 * min(1, blow.charge * 2) + .0022 * sin(t * 53); last.updateMatrixWorld(true); }
       ribbon(d, bladeName() && !pickEquipped && u > .20 && u < .68);
     } else { flash.visible = false; spark.intensity = 0; } if (!d || d.kind === "gun" || d.kind === "bow") ribbon(null, false);
@@ -121,7 +129,9 @@ const arms = (() => {
       // At rest they hang out of sight. Walking brings each one up at the front of its swing, running more so.
       const punch = sin(PI * min(1, max(0, (yard.punch - t) / .34))), stride = .30 * k.move_ + .70 * k.run; shown = mix(shown, max(punch > .02 ? 1 : 0, stride), 1 - Math.exp(-dt * (punch > .02 ? 30 : 6)));
       const swing_ = k.step * (.05 + .10 * k.run) * k.move_, sink = side => .19 * (1 - shown) + .05 * k.move_ * max(0, side * k.step); k = { ...k, low: k.low + sink(1) }; const lowL = k.low - sink(1) + sink(-1);
-      place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - lowL + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76];
+      // Walking into a wall with empty hands, a palm goes up and rests on it.
+      palm = mix(palm, wallAt < .66 && punch < .02 && !inside?.mine ? 1 : 0, 1 - Math.exp(-dt * 9)); if (palm > .01) { const e = smooth(palm), far = min(.62, max(.24, wallAt)) - .030; for (const [s, g] of [["R", 1], ["L", -1]]) { const w = s === "R" ? e : e * smooth(max(0, min(1, (.52 - wallAt) / .12))), rest = V(g * .215, -.42, -.36); if (w < .02) { place(s, rest, V(-g * .5, .72, -.45), V(-g * .75, -.35, .1)); continue; } place(s, rest.lerp(V(g * .165 + k.bobX * .3, -.125 - (s === "L" ? .03 : 0) + sin(breathing) * .002, -far), w), V(-g * .5, .72, -.45).lerp(V(-g, .16, 0), w).normalize(), V(-g * .75, -.35, .1).lerp(V(0, 0, -1), w).normalize()); } const O = [.10, .10, .06, .09, .14].map((v, i) => mix([.35, .55, .62, .7, .78][i], v, e)); R = O; L = O; } else
+      { place("R", V(.215 - .18 * punch, -.215 - k.low + k.bobY + .12 * punch, -.40 - swing_ - .30 * punch), V(-.50, .72, -.45), V(-.75, -.35, .1)); place("L", V(-.215, -.225 - lowL + k.bobY, -.39 + swing_), V(.50, .72, -.45), V(.75, -.35, .1)); R = punch > .02 ? figures.fist : [.35, .55, .62, .7, .78]; L = [.35, .52, .6, .68, .76]; }
     }
     if (wristLine.aim() && !(d && wL > .5)) { wL = 0; place("L", V(-.160, -.158, -.36), V(.10, .16, -1), V(.72, -.62, .1)); L = figures.fist; }
     { const f = banner.closeHand((s_, p, a, f_) => { wR = 0; place(s_, p, a, f_); }, stage); if (f) R = f; }

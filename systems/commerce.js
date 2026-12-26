@@ -174,7 +174,7 @@ function packKey(k) {
   } else if (k === "KeyB" || k === "KeyS")
     receipt = tradeBulk(k === "KeyB") || "Find a merchant";
   else if (k === "Enter") {
-    const id = typeof selection === "string" ? selection : selection > 4 && loadout.idOf(selection - 4);
+    const id = typeof selection === "string" ? selection : selection > 4 && loadout.idOf(selection);
     if (!id || !loadout.has(id)) return true;
     loadout.carry(id);
     closePack();

@@ -47,7 +47,7 @@ function resetGesture() {
   swing = 0;
 }
 const strokes = { sword: ["cut", "back", "thrust"], axe: ["chop", "sweep"], knife: ["thrust", "cut"] };
-const blow = { button: false, move: null, step: 0, last: -9, next: false, charge: 0, heavy: false, let: false };
+const blow = { button: false, move: null, step: 0, last: -9, next: false, charge: 0, heavy: false, let: false, n: 0, back: 0, drag: 0 };
 addEventListener("mousedown", (e) => { if (e.button === 0) blow.button = true; }, true);
 addEventListener("mouseup", (e) => { if (e.button === 0) blow.button = false; }, true);
 addEventListener("blur", () => { blow.button = false; });
@@ -95,7 +95,7 @@ function action() {
   // A click late in one stroke is remembered and becomes the next.
   if (swing > 0 && c?.cue && bladeName() && gesture.slot === tool && gesture.age > c.cue * .9) blow.next = true;
   if (swing > 0 || !c) return;
-  const blade_ = bladeName(); if (blade_) { const l = strokes[blade_]; blow.step = t - blow.last < .75 ? (blow.step + 1) % l.length : 0; blow.move = l[blow.step]; blow.charge = 0; blow.heavy = blow.let = blow.next = false; stepIn(.7); }
+  const blade_ = bladeName(); if (blade_) { const l = strokes[blade_]; blow.step = t - blow.last < .75 ? (blow.step + 1) % l.length : 0; blow.move = l[blow.step]; blow.charge = 0; blow.heavy = blow.let = blow.next = false; blow.back = blow.drag = 0; blow.n++; stepIn(.7); }
   if (c.capacity && !charges[tool]) return refill();
   Object.assign(gesture, {
     slot: tool,
@@ -124,13 +124,19 @@ function advanceGesture(dt) {
   }
   foley.follow(dt);
   const c = performanceClips[tool], blade_ = bladeName();
+  // Turned by steel or stone, the blade travels back along its own path.
+  if (blade_ && blow.back) {
+    gesture.age -= dt * blow.back; swing = max(.01, gesture.age);
+    if (gesture.age <= 0) { const again = blow.next; blow.back = 0; swing = 0; blow.last = t; blow.next = false; resetGesture(); if (again) action(); }
+    return;
+  }
   // Held down, the weapon stays raised and gathers weight until the button comes up.
   if (blade_ && gesture.pending && blow.button && !blow.let && gesture.age >= c.cue * .70) {
     blow.charge += dt; if (blow.charge > .16 && !blow.heavy) { blow.heavy = true; blow.move = blade_ === "axe" ? "chop" : "over"; foley.play("cloth", { gain: .5, rate: .8 }); }
     if (blow.charge < 1.5) { swing = max(.01, c.length - gesture.age); return; } blow.let = true;
   }
   if (blow.heavy && !blow.let) { blow.let = true; stepIn(1.2); foley.play("heavyWhoosh", { gain: .7 }); }
-  gesture.age += dt * (blow.heavy ? .85 : 1);
+  gesture.age += dt * (blow.heavy ? .85 : 1) * (blow.drag ? mix(1, .45, blow.drag) : 1); blow.drag = max(0, blow.drag - dt * 2.4);
   swing = max(0, (gesture.loading ? c.refill : c.length) - gesture.age);
   if (gesture.loading && c.single) {
     const n = min(c.capacity, gesture.from + max(0, floor((gesture.age - c.open) / c.each + .28)));
