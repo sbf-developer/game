@@ -344,8 +344,11 @@ Guests keep their own hours. They bathe in bathing dress, dine in evening dress,
 ![Corvane Tower across the line from Skeld](docs/tower.jpg)
 
 - At **279 E, 38 S**, across the railway from Skeld. Stone and steel in three setbacks under a lantern of coloured glass.
-- Walk into the lobby and step into the bronze lift. **E** sends it up to the counting floor or the terrace. Look down and press **E** to go back to the lobby. **E** outside the gate calls it.
-- Brass glasses on the terrace tell you what you are looking at.
+- Fourteen floors to walk about in: lobby, Corvane Bank, the Evermere Courier, telephone exchange, counting floor, tailors, restaurant, the Brass Lamp bar, drawing office, two residences, reading room, observatory and terrace.
+- The stair beside the lift joins every floor.
+- **E** at the bronze doors calls the lift. Inside, type a floor number, or choose with the wheel or **Up** and **Down**, then press **E** or **Enter**.
+- **E** at a brass glass on the terrace, or at the big one in the observatory, puts your eye to it. The wheel zooms, the mouse turns it, **E** or **Escape** puts it down.
+- **E** buys a drink at the bar, supper in the restaurant and reads the tape on the counting floor.
 
 ### Wrecks
 
