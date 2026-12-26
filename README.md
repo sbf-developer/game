@@ -339,6 +339,10 @@ A river wheel drives two pairs of stones and the paper stamps, through gears you
 
 In winter, on the heights and in the frost realm the snow has depth. Boots, hooves, falling bodies and shot press into it, fire melts it, and the marks slowly fill again.
 
+### Rain, puddles and marked ground
+
+Rain gathers in hollows and on paved streets, then dries from the edges with sun, warmth and wind, or freezes when the air is below zero. Mud and sand keep prints, shot leaves pits, and blasts dig bowls. Drops and flakes stop at roofs, trees and decks, and eaves drip for a while after a shower. Economy leaves out the marks, splashes and drips.
+
 ### Ropes
 
 A sword, axe, knife or shot parts a ship's ropes and both ends fall. Cut enough shrouds on one side and the mast goes.
