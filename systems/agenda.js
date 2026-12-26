@@ -21,7 +21,11 @@ const agenda = (() => {
   }
   function choose(o, c) { const w = weigh(o, c)[0] ?? { k: "air", site: null }; o.need = w.k; return { site: w.site, plan: w.k === "rest" && w.shelter ? "Out of the rain" : w.k === "rest" && hours >= 7 && hours < 20 ? "Resting" : PLAN[w.k], need: w.k }; }
   function met(o) { if (o.mind && o.need) o.mind[o.need].met = now(); }
+  // Not everybody rests indoors: some sweep the step, lean by the door or read, and in the
+  // wet some only stand close under the eaves until it slackens.
+  function doorstep(o) { const h = o.destination; o.body.userData.dry = false; if (!h?.open || h.hall || h !== o.home) { return; } const roll = hash(o.ox + floor(now() * 3), o.oz + 5), k = o.plan === "Out of the rain" ? roll < .45 ? "eaves" : null : o.plan === "Resting" ? roll < .28 ? "sweep" : roll < .5 ? "lean" : roll < .72 ? "read" : null : null; if (!k) return; const side = hash(o.oz, o.ox) < .5 ? -1 : 1; o.step = k; o.destination = null; o.goalX = h.x + (k === "sweep" ? .35 * side : 1.35 * side); o.goalZ = h.z + (k === "sweep" ? 3.0 : 2.44); o.plan = { sweep: "Sweeping the step", lean: "Taking the air", read: "Reading the Chronicle", eaves: "Out of the rain" }[k]; }
+  function linger(o, dt) { if (o.wait > t || o.peer) return; if (o.basket) { o.basket = false; manners.carry(o, null); } o.body.userData.dry = o.step === "eaves"; faceTraveller(o, 0, o.step === "sweep" ? -1 : 1, dt); if (o.step !== "eaves" && t > (o.stepAt || 0)) { o.stepAt = t + .4; manners.act(o, o.step, 1); } }
   // First sight of someone: put them where the hour has them, if nobody can see it happen.
   function arrive(o) { if (hypot(o.x - x, o.z - z) < 26 || o.home?.hall || abs(o.y - ground(o.x, o.z)) > .1) return false; const p = { x: o.goalX, z: o.goalZ }; if (hypot(p.x - o.x, p.z - o.z) > 40 || !groundTravel.supported(p, groundTravel.foot) || abs(ground(p.x, p.z) - o.y) > 2.5) return false; o.x = p.x; o.z = p.z; o.y = ground(p.x, p.z); o.body.position.set(o.x, o.y, o.z); return true; }
-  return { choose, weigh, met, arrive, mind, period };
+  return { doorstep, linger, choose, weigh, met, arrive, mind, period };
 })();

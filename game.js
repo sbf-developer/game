@@ -979,7 +979,7 @@ function wildlife(c, dt) {
           continue;
         }
         // Ease round stalls and trunks, keeping the chosen side at corners.
-        if (manners.walk(o, o.goalX, o.goalZ, dt)) {
+        if (manners.walk(o, o.goalX, o.goalZ, dt, manners.pace(o))) {
           const id = o.loyalty ?? o.region;
           if (!o.walkPose) {
             o.walkPose = new T.Vector4();
