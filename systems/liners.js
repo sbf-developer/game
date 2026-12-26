@@ -315,7 +315,8 @@ function embark(c,top=false,a=0,b=5.85) {
 function leaveLiner(jump=false) {
   const {c,top}=passageDeck;
   passageDeck=null;
-  if(c.manual)c.mode="Returning";
+  if(c.manual&&!c.lost)c.mode="Returning";
+  if(c.manual)bridge.release();
   c.manual=false;
   if (!top) {
     if (c===submarine && c.mode==="Moored") {
@@ -435,6 +436,7 @@ function linerKey(k) {
   else if(k==="KeyE") {
     if(top) embark(c);
     else if(c.manual || b < -2.69) {
+      if(c.lost){c.manual=!c.manual;c.manual?bridge.take(c):bridge.release();return true;}
       if(c.damage) return say("Emergency descent · Crew has control"),true;
       c.manual=!c.manual;
       if(c.manual) {
@@ -452,7 +454,7 @@ function linerKey(k) {
     } else if(staffNear()) crewLine(staffNear(),c);
     else if(b>5.2) leaveLiner();
     else say("Walk forward through the two bulkheads to the bridge");
-  } else if(k==="KeyL" && !c.damage) {
+  } else if(k==="KeyL" && !c.damage && !c.lost) {
     c.manual=false;
     c.mode="Returning";
     say(c.air?"Captain returning to the landing field":"Captain returning to the quay");
@@ -467,13 +469,20 @@ function cabinWall(a,h,b) {
 function walkLiner(dt) {
   const d=passageDeck, {c,top}=d;
   const f=c.manual?0:+!!keys.KeyW-!!keys.KeyS, s=c.manual?0:+!!keys.KeyD-!!keys.KeyA;
-  const speed=(keys.ShiftLeft?5:3.1)/max(1,hypot(f,s)), r=yaw-c.g.rotation.y;
+  const deep=top?0:wrecks.depthIn(c,d.a,d.b);
+  d.afloat=deep>1.25;
+  const speed=(d.afloat?2.3:keys.ShiftLeft?5:3.1)/max(1,hypot(f,s)), r=yaw-c.g.rotation.y;
   forwardPace=f*speed; sidePace=s*speed;
   const u=d.a+(s*cos(r)-f*sin(r))*speed*dt, v=d.b-(f*cos(r)+s*sin(r))*speed*dt;
   const blocked=(a,b)=>cabinWall(a,0,b)&&!(c.air&&disasters.open(a,b))||c.staff.some(o=>hypot(o.body.position.x-a,o.body.position.z-b)<.43);
   if(top || !blocked(u,d.b)) d.a=u;
   if(top || !blocked(d.a,v)) d.b=v;
   if(disasters.stepOut(d))return;
+  if(c.lost) {
+    // The stern hatch has burst. Going through it is the way out, whenever you like.
+    if(d.b>6.3&&v>d.b-.001&&(f||s)&&f*cos(r)+s*sin(r)<-.3){placePassenger(c,0,.5,9.8);passageDeck=null;if(c.manual){c.manual=false;bridge.release();}y=max(y,ground(x,z)+.1);swim=y< -1;vy=waterSpeed=0;return;}
+    if(!d.afloat){const e=c.g.rotation,sl=-sin(e.x),st=sin(e.z);for(const [da,db] of [[-st*3*dt*(abs(st)>.38),0],[0,-sl*3*dt*(abs(sl)>.38)]])if(!blocked(d.a+da,d.b+db)){d.a+=da;d.b+=db;}}
+  }
   let floorY=top?envelopeHeight(d.a,d.b):.035;
   if(top) {
     // Walk as far as boots will hold. Past that the silk is a slide, then a drop.
@@ -483,9 +492,15 @@ function walkLiner(dt) {
     if(!Number.isFinite(floorY)||!Number.isFinite(steep)||steep>2.3||d.jump>2.6||c.damage>=3&&c.mode==="Repairs"){d.wasFloor=undefined;const up=vy;leaveLiner();vy=max(vy,min(5,up));return;}
     if(steep>.95&&d.jump<=0){const k=min(5,(steep-.95)*5)*dt;d.a-=ga/steep*k;d.b-=gb/steep*k;if(Math.random()<dt*4)foley.play("cloth",{gain:.4});}
   }
-  vy-=dt*16;
-  d.jump=max(0,d.jump+dt*vy);
-  if(!d.jump)vy=0;
+  if(d.afloat) {
+    vy=0;
+    const lift=f?sin(pitch)*f*2.3:.35;
+    d.jump=max(0,min(.92,deep-1.12,d.jump+lift*dt));
+  } else {
+    vy-=dt*16;
+    d.jump=max(0,d.jump+dt*vy);
+    if(!d.jump)vy=0;
+  }
   placePassenger(c,d.a,floorY+d.jump,d.b);
 }
 function catchLiner(oy) {
@@ -526,6 +541,7 @@ function linerHint() {
   const area=top?"Envelope":b< -2?"Bridge":b<2.5?"Saloon":"Engine room";
   const height=c.g.position.y;
   north.textContent=c.name+" · "+area+" · "+c.mode+" · "+(c.air?roundMetres(height-ground(x,z))+" above ground":roundMetres(-height)+" depth");
+  if(c.lost){hint.textContent=c.manual?"E Release":b< -2.69?"E Take helm":b>4.6?"The stern hatch is open to the sea":"";return;}
   hint.textContent=top?"E Enter · G Glide · X Jump":
     c.manual?"Look to steer · W/S Engines · "+(c.air?"Space/C Up, down":"Look up or down to climb and dive")+" · F Lights · V View · E Release":
     (b< -2.69?"E Take helm":staffNear()?"E Speak · "+staffNear().role:b>5.2?(c.air?"Walk out through the stern door":"E Exit · Walk forward to bridge"):"Walk forward to bridge")+
@@ -541,6 +557,8 @@ function nearEscort() {
   });
 }
 function escortDeck(u,v) {
+  const sunk=wrecks.deck(u,v);
+  if(sunk>-Infinity)return sunk;
   for(const s of flotilla) {
     if(s.hp<=0)continue;
     const g=s.g;
@@ -565,7 +583,8 @@ function escortHelm() {
 }
 function steerEscort(dt) {
   const s=helm.ship,g=s.g,p=g.position;
-  if(s.hp<=0||!g.parent){helm.active=false;helm.ship=null;return say("The ship is lost");}
+  if(!g.parent){helm.active=false;helm.ship=null;return;}
+  if(s.hp<=0)return; // the wheel turns, nothing answers
   floatHull(g);
   const change=dt*.55*(+!!keys.KeyA-!!keys.KeyD),r=g.rotation.y+change;
   helm.speed=mix(helm.speed,keys.KeyW?8.5*sailDrive(r)*(g.userData.dismasted?.3:1):keys.KeyS?-3:0,1-Math.exp(-dt*1.1));
@@ -626,6 +645,7 @@ function shipDamage(c=zeppelin) {
   say(c.name+(c.damage<3?" · Gas leak · Emergency landing":" · Envelope failing"));
 }
 function serviceRoute(c,dt) {
+  if(c.lost)return wrecks.sub(c,dt);
   const g=c.g,p=g.position, r=g.rotation.y, air=c.air;
   const startR=air?0:PI/2;
   if (c.mode!==c.previousMode) {
@@ -756,7 +776,7 @@ function serviceRoute(c,dt) {
     if(c.mode==="Emergency") {
       strokeEffects.burst(p.x,p.y,p.z,0xcfaa75,34,true);
       foley.play("timberFall",{at:p,gain:1});
-      c.mode="Repairs";c.wait=t+32;
+      c.mode="Repairs";c.wait=t+(c.damage>=3?140:32);
     }
     c.lift=max(0,c.lift);
   }
@@ -853,6 +873,7 @@ function soundChannel(dt) {
   }
 }
 function outsideHull(u,v) {
+  if(wrecks.wall(u,v))return true;
   for(const c of liners) {
     const q=relativePoint(c.g,u,y,v);
     const width=c.air?2.28:3.01,length=c.air?7.25:8.55;
