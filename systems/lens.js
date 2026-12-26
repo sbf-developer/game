@@ -148,7 +148,8 @@ const filmPass=(()=>{
     if(high()&&!sceneTarget){sceneTarget=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1)});history=make();write=make();frame=0;}
     renderer.setRenderTarget(high()?sceneTarget:null);try{return f();}finally{renderer.setRenderTarget(null);}
   }
-  const compile=()=>onto(()=>renderer.compile(scene,cam)),tiny=new T.Vector4();
+  // Some groups carry a cloth of their own without a shape; the compiler trips over those.
+  const compile=()=>onto(()=>{const bare=[];scene.traverse(o=>{if(o.material&&!o.geometry){bare.push([o,o.material]);o.material=undefined;}});try{return renderer.compile(scene,cam);}finally{for(const [o,m] of bare)o.material=m;}}),tiny=new T.Vector4();
   // One small frame, seen by nobody.
   function peek(){
     onto(()=>{if(high()){const v=sceneTarget.viewport.clone();sceneTarget.viewport.set(0,0,2,2);renderer.setRenderTarget(sceneTarget);renderer.render(scene,cam);sceneTarget.viewport.copy(v);}

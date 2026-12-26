@@ -999,22 +999,22 @@ function wildlife(c, dt) {
   }
 }
 function frame(now) {
-  if (prefs.fps && now - last < 1000 / prefs.fps - 2.5) return requestAnimationFrame(frame);
+  if (prefs.fps && now - last < 1000 / prefs.fps - 2.5) return requestAnimationFrame(beat);
   if (typeof settings !== "undefined") settings.tick(now);
   adapt((now - last) / 1000);
   let dt = max(0, min(0.05, (now - last) / 1000));
   last = now;
   if ((!active && chunks.size && !redraw) || !atlas.hidden) {
-    requestAnimationFrame(frame);
+    requestAnimationFrame(beat);
     return;
   }
   if (typeof settings !== "undefined" && settings.opened && !redraw) {
-    requestAnimationFrame(frame);
+    requestAnimationFrame(beat);
     return;
   }
   if (civic.reading || !guide.hidden || !satchel.hidden || !book.hidden) {
     showcase.frame(dt);
-    requestAnimationFrame(frame);
+    requestAnimationFrame(beat);
     return;
   }
   redraw = false;
@@ -1036,7 +1036,7 @@ function frame(now) {
   if (realm !== "home") {
     time.value = t;
     spaceFrame(dt);
-    requestAnimationFrame(frame);
+    requestAnimationFrame(beat);
     return;
   }
   nav.textContent = "";
@@ -1045,7 +1045,7 @@ function frame(now) {
     if(active)company.frame();
     time.value = t;
     roomFrame(dt);
-    requestAnimationFrame(frame);
+    requestAnimationFrame(beat);
     return;
   }
   time.value = t;
@@ -1079,7 +1079,7 @@ function frame(now) {
     for (let i = 0; i < n && !inside; i++) move(dt / n, local);
     if (inside) {
       roomFrame(0);
-      requestAnimationFrame(frame);
+      requestAnimationFrame(beat);
       return;
     }
     doorFrame(local, dt);
@@ -1367,9 +1367,7 @@ function frame(now) {
   ropes.frame(active ? dt : 0);
   powder.frame(active ? dt : 0);
   if (active) banner.frame();
-  banter.frame(active ? dt : 0);
-  thrift.frame();
-  firstSteps.frame(active ? dt : 0);
+  extra(active ? dt : 0);
   jungle.frame(active ? dt : 0);
   arbor.frame();
   craft.frame();
@@ -1381,6 +1379,17 @@ function frame(now) {
   lamps.frame();
   filmPass.render();
   arms.render(dt);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(beat);
 }
-requestAnimationFrame(frame);
+// One bad frame must never end the game: note it, show what there is, and carry on. Drawing
+// starts once every file has arrived, since a frame may otherwise fall between two of them.
+const faults = new Map();
+function fault(e, where) { const k = where + (e?.stack || e), n = (faults.get(k) || 0) + 1; faults.set(k, n); if (n === 1) console.error("A frame failed · " + where, e); return n; }
+function beat(now) {
+  try { frame(now); } catch (e) { fault(e, "frame"); try { filmPass.render(); } catch {} requestAnimationFrame(beat); }
+}
+// Extras that the world can do without. One that keeps failing is switched off.
+const extras = [["talk", dt => banter.frame(dt)], ["tips", dt => firstSteps.frame(dt)], ["thrift", () => thrift.frame()]];
+function extra(dt) { for (const x of extras) if (!x[2]) try { x[1](dt); } catch (e) { if (fault(e, x[0]) > 20) x[2] = true; } }
+if (document.readyState === "complete") requestAnimationFrame(beat); else addEventListener("load", () => requestAnimationFrame(beat));
+

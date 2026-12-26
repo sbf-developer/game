@@ -19,6 +19,7 @@ Read this page for any change. For game work also follow [the realism skill](.ag
 ```sh
 node --check systems/drone.js                                          # syntax, after every edit
 node .agents/skills/evermere-realism/scripts/check.cjs smoke drone     # named suites from tests/ (needs playwright on NODE_PATH)
+node .agents/skills/evermere-realism/scripts/start.cjs                  # a real start with a real click; before every release
 node tools/grips/bake.cjs                                              # after changing a weapon's shape or how it is held
 ```
 
@@ -48,6 +49,7 @@ A misspelled suite name makes the runner stop without a message. If nothing prin
 | Creature or prop vanishes for good | a `NaN` from dividing by a zero distance | guard the length before `normalize` or `/` |
 | Something flying home never lands | its own look-ahead ray hits the floor and says "obstacle" | on final approach treat an upward-facing hit as the landing |
 | A stutter each time a thing first appears | shader compiled on sight, or land built in one frame | rehearse it; spread building over frames |
+| Game starts dark, only the bar shows | a frame ran before the last script had loaded, or an error ended the loop | loop through `beat`; run `start.cjs` |
 | Lights slow everything | each extra real light reshades every surface | borrow one from the `lamps` pool |
 | Works alone, breaks in a crowd | tested with one actor | test with twenty, in a doorway |
 | Same shape everywhere | one mesh, one colour | vary size, turn, wear and tint from the seed |
