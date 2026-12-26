@@ -42,10 +42,10 @@
     scene.remove(body);
     return name;
   };
-  check(casting(0, 1) === "maid" && casting(1, 2) === "smith", "castle towns");
-  check(casting(3, 1) === "duneF" && casting(3, 2) === "duneM", "Sun dunes");
-  check(casting(3, 2, { loyalty: 0 }) === "duneM", "conquest keeps birthplace");
-  check(casting(0, 2, { lotus: true }) === "hanM", "Lianzhou");
+  check(casting(0, 1) === "smith" && casting(1, 2) === "maid", "castle towns");
+  check(casting(3, 2) === "duneF" && casting(3, 1) === "duneM", "Sun dunes");
+  check(casting(3, 1, { loyalty: 0 }) === "duneM", "conquest keeps birthplace");
+  check(casting(0, 1, { lotus: true }) === "hanM", "Lianzhou");
   check(casting(0, 2, { role: "Knight" }) === "knight", "guards");
   // Mechanisms move, then return to battery.
   const rifle = armory.build("rifle"), r = rifle.userData, rest = r.bolt.position.z;

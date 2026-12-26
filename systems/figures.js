@@ -365,16 +365,17 @@ const figures = (() => {
 
   // ---- Villagers ----
   const bodies = new Set(), owners = new WeakMap(), pool = {}, live = new Map();
-  const wardrobe = ["captain", "maid", "smith", "lady", "captain"];
+  // Face, voice, build and clothes agree: the same two of five are women here as in portraitTiles.
+  const wardrobe = ["captain", "smith", "maid", "lady", "captain"], she = s => portraitTiles[s] % 2;
   // Crews and heavy trades are men; the look and the voice follow the job.
   const STOKE = [["armR", [[.71, .81, .28], [-.04, .03, .35], [0, .72, .11]]], ["foreR", [[-.17, .15, -.87], [-.26, .52, .3], [-.22, .57, -.82]]], ["armL", [[-.71, -.2, -.7], [-1.09, -.14, -.69], [-.4, -1.0, 0]]], ["foreL", [[.44, .04, -.23], [.51, .11, -.21], [.18, .42, .1]]]];
   const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Glazier: "smith", Labourer: "smith", Mason: "smith", Guard: "captain", Helmsman: "smith", Grinder: "smith", Borer: "smith", Founder: "smith", "Crane hand": "smith", Stoker: "smith", Carter: "smith", Fitter: "smith", Foreman: "captain", carrier: "smith", joiner: "smith", hauler: "smith", carpenter: "smith", sawyer: "smith", foreman: "captain", Skier: "" };
   function choose(body) { const wear = body.userData.attire, worn = outfits.of(wear)?.garment || wear; if (cast[worn]) return worn; const job = owners.get(body)?.role || body.userData.job, trade = job === "Skier" ? (body.id % 2 ? "captain" : "smith") : trades[job], look = dressed(body); if (!trade || /^(knight|monk|hanM|duneM)$/.test(look)) return look; body.userData.feminine = false; return look === "duneF" ? "duneM" : look === "hanF" ? "hanM" : trade; }
   function dressed(body) {
     const role = owners.get(body)?.role || body.userData.job, o = owners.get(body), s = body.userData.style;
-    if (o?.lotus) return s % 2 ? "hanF" : "hanM";
+    if (o?.lotus) return she(s) ? "hanF" : "hanM";
     // Dress and looks follow birthplace. Loyalty can change with the map, home cannot.
-    if (homeland(body, o) === 3) return s % 2 ? "duneF" : "duneM";
+    if (homeland(body, o) === 3) return she(s) ? "duneF" : "duneM";
     if (body.userData.monarch || body.userData.heir === 2) return "lady"; if (body.userData.heir === 1) return "captain";
     if (role === "Knight" || role === "Royal guard" || body.userData.guard) return "knight";
     if (role === "Monk") return "monk";

@@ -8,8 +8,13 @@ const combat = (() => {
     sword: { reach: 2.05, hit: 12, wind: .42, cut: .34, rest: .62, moves: ["cut", "back", "thrust", "over"] }, knife: { reach: 1.45, hit: 9, wind: .24, cut: .22, rest: .42, moves: ["thrust", "cut", "thrust"] }, axe: { reach: 1.9, hit: 17, wind: .58, cut: .34, rest: .85, moves: ["chop"] }, pick: { reach: 1.85, hit: 16, wind: .62, cut: .34, rest: .9, moves: ["chop"] }, fist: { reach: 1.3, hit: 6, wind: .22, cut: .20, rest: .40, moves: ["punch", "hook"] },
     rifle: { gun: true, far: 26, near: 7, hit: 22, aim: 1.15, reload: 1.7, spread: .040, sound: "rifle" }, revolver: { gun: true, far: 17, near: 4.5, hit: 14, aim: .75, reload: .85, spread: .060, sound: "revolver" }, shotgun: { gun: true, far: 11, near: 3.2, hit: 26, aim: .85, reload: 1.35, spread: .050, sound: "shotgun" }, caster: { gun: true, far: 20, near: 6, hit: 15, aim: .9, reload: 1.0, spread: .045, sound: "caster", heat: true }
   };
-  function kitFor(o) { const l = trades[o.role] || ["knife", "axe", "fist", "sword", "rifle"], h = hash(floor((o.ox ?? o.body.id) * 7), floor((o.oz ?? 3) * 5)); return l[min(l.length - 1, floor(h * l.length))]; }
-  function of(o) { let f = fights.get(o.body); if (!f) { const id = kitFor(o); f = { o, id, kit: kits[id], state: "ready", at: t, side: hash(o.body.id, 5) < .5 ? 1 : -1, move: "cut", nerve: .35 + .65 * hash(o.body.id, 11), guard: 0 }; fights.set(o.body, f); } return f; }
+  // Nobody carries a weapon in underwear, a bathing suit or a nightshirt. Women rarely go armed:
+  // behind a bar there may be a revolver, now and then one has a small knife or a pocket pistol.
+  const bare = body => /^(under|vest|longs|set|slip|top|swim|bath|tank|night)[MF]/.test(body?.userData.attire || ""), woman = body => !!body?.userData.feminine;
+  const hers = { Princess: ["knife"], Bartender: ["revolver"], Innkeeper: ["revolver"], Wizard: ["caster"] };
+  const unarmed = o => bare(o.body) || woman(o.body) && kitFor(o) === "fist";
+  function kitFor(o) { if (bare(o.body)) return "fist"; if (woman(o.body)) { const q = hash(floor((o.ox ?? o.body.id) * 5), floor((o.oz ?? 3) * 9)); return hers[o.role]?.[0] ?? (q < .07 ? "revolver" : q < .16 ? "knife" : "fist"); } const l = trades[o.role] || ["knife", "axe", "fist", "sword", "rifle"], h = hash(floor((o.ox ?? o.body.id) * 7), floor((o.oz ?? 3) * 5)); return l[min(l.length - 1, floor(h * l.length))]; }
+  function of(o) { let f = fights.get(o.body); if (!f) { const id = kitFor(o); f = { o, id, kit: kits[id], state: "ready", at: t, side: hash(o.body.id, 5) < .5 ? 1 : -1, move: "cut", nerve: .35 + .65 * hash(o.body.id, 11), guard: 0, wore: o.body.userData.attire }; fights.set(o.body, f); } else if (f.kit && f.wore !== o.body.userData.attire) { f.wore = o.body.userData.attire; f.id = kitFor(o); f.kit = kits[f.id]; } return f; }
   const go_ = (f, s) => { f.state = s; f.at = t; f.hitDone = false; };
   const facing = (o, a) => { const e = a - o.body.rotation.y; o.body.rotation.y += Math.atan2(sin(e), cos(e)); };
   // ---- The traveller takes harm ----
@@ -42,6 +47,8 @@ const combat = (() => {
     const orders_ = squad.order(o), f = of(o), k = f.kit, d = hypot(x - o.x, z - o.z), high = abs(y - o.y), a = Math.atan2(x - o.x, z - o.z), age = t - f.at; foes.add(o.body); o.body.material = regionalCloth(o.region ?? 0, o.body.material); o.body.rotation.x = 0;
     if (f.state === "ready" || !f.met) { f.met = true; go_(f, "draw"); if (f.id !== "fist") foley.play(k.gun ? "shoulder" : "drawBlade", { at: o, gain: .6 }); }
     const hurtBad = (o.hp ?? 3) <= 1 && f.nerve < .55; if (hurtBad && f.state !== "flee" && f.state !== "stagger") { go_(f, "flee"); say((o.role || "The villager") + " breaks and runs"); }
+    // Whoever has nothing to fight with runs for it.
+    if (unarmed(o) && !["flee", "stagger"].includes(f.state)) { go_(f, "flee"); foley.play("scream", { at: o, gain: .5, rate: woman(o.body) ? 1.2 : .95 }); }
     let turn = a, pace = 0, heading = a;
     // Someone behind a wall too long gets something thrown over it; someone hurt covers a retreat with smoke.
     if (k.gun) { f.lobAt ??= t + 6 + 9 * hash(o.body.id, 57); if (f.state === "lob") { if (!f.lobbed && age > .62) { f.lobbed = true; const p = V(o.x, o.y + 1.75, o.z), aim = f.lobKind === "smoke" ? V(o.x + sin(a) * 3.5, o.y, o.z + cos(a) * 3.5) : V(x + (Math.random() - .5) * 2.4, y, z + (Math.random() - .5) * 2.4), l = max(1, hypot(aim.x - p.x, aim.z - p.z)), T_ = .55 + l * .055; powder.throwing(f.lobKind, p, V((aim.x - p.x) / T_, (aim.y - p.y) / T_ + 4.9 * T_, (aim.z - p.z) / T_), o); foley.play("grunt", { at: o, gain: .6, rate: 1.05 }); } if (age > 1.15) go_(f, "square"); }
@@ -151,5 +158,5 @@ const combat = (() => {
   }
   // Runs after actors have been placed, so twitches never feed back.
   function after() { for (const b of foes) { const f = fights.get(b); if (f?.apply) { b.rotation.x = f.pitch; f.apply = false; } } for (const [b, j] of jolts) { const u = (t - j.at) / .42; if (u >= 1 || j.o.down) { jolts.delete(b); if (!figures.bodies.has(b)) b.rotation.z = 0; continue; } if (!figures.bodies.has(b)) { const k = sin(PI * u) * j.k * (1 - u * .4); b.rotation.z = -j.side * .20 * k; b.position.y -= .07 * k; } } }
-  return { strikes, crew, person, beast, of, stance, hands, struck, fall, disarm, hurt, landed, frame, after, guard, kits, trades, kitFor, fights, foes, dropped, get guarding() { return guarding(); }, get kick() { return guardKick; }, get fallen() { return !!down_; } };
+  return { bare, woman, unarmed, strikes, crew, person, beast, of, stance, hands, struck, fall, disarm, hurt, landed, frame, after, guard, kits, trades, kitFor, fights, foes, dropped, get guarding() { return guarding(); }, get kick() { return guardKick; }, get fallen() { return !!down_; } };
 })();

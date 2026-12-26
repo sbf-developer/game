@@ -78,6 +78,11 @@ const company=(()=>{
     return true;
   }
   function anger(o){
+    // Somebody half dressed has nothing to fight with: they shrink back and call out.
+    if(figures.loaded&&combat.bare(o.body)){
+      if(!(o.scared>t)){o.scared=t+5;foley.play("scream",{at:o,gain:.45,rate:o.body.userData.feminine?1.2:.9});}
+      manners.act(o.body,o.d<3?"cower":"hands-up",5,"player");return;
+    }
     if(!angry.has(o)){o.next=t+.6+Math.random()*.6;angry.add(o);}
     o.hostile=t+19;
   }
