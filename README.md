@@ -276,7 +276,7 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 
 ## Vessels
 
-- Submarine and zeppelin: take the helm with **E**, then look where you want to go. **W** and **S** set the engines, **F** switches the searchlights and **V** changes between the outside view and the porthole. Hulls collide with boats, whales and the seabed.
+- Submarine and zeppelin: take the helm with **E**, then look where you want to go. **W** and **S** set the engines, **F** switches the searchlights and **V** goes round the usual three views. Hulls collide with boats, whales and the seabed.
 - Zeppelin envelope: walk to the nose and over the edge. **G** opens the glider.
 - Balloon: walk around the basket while the pilot flies. **E** takes the burner. Hold **C** over water to ditch. The basket floats for a few seconds before the burner drowns.
 - Small boats: climb in and stand. **E** takes the oars or tiller.
@@ -340,6 +340,12 @@ Guests live there for a few days. They breakfast, change behind the screen in th
 - At **279 E, 38 S**, across the railway from Skeld. Stone and steel in three setbacks under a lantern of coloured glass.
 - Walk into the lobby and step into the bronze lift. **E** sends it up to the counting floor or the terrace. Look down and press **E** to go back to the lobby. **E** outside the gate calls it.
 - Brass glasses on the terrace tell you what you are looking at.
+
+### Wrecks
+
+- A holed ship, skiff or submarine floods, lists and goes to the bottom. She lies there with her silt settling and air leaking out, and you can swim round her. Planks and barrels float up. In the shallows her masts stand out of the water.
+- Nobody puts you off. Stay aboard and you go down with her, walking until the water reaches your chest. From inside a sunken submarine, swim out through the stern hatch.
+- **V** cycles the same three views at the helm of the submarine and the Zeppelin as everywhere else.
 
 ### Glass
 
