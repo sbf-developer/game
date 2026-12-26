@@ -6,7 +6,7 @@ const scars = (() => {
   const data = new Uint8Array(M * M * 2), tex = new T.DataTexture(data, M, M, T.RGFormat); tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.magFilter = tex.minFilter = T.LinearFilter; for (let i = 0; i < data.length; i += 2) data[i] = 128; tex.needsUpdate = true;
   groundMarks.map.value = tex; const bowls = groundMarks.bowls.value, rings = groundMarks.rings.value;
   let ci = null, cj = null, dirty = false, sentAt = -9, refill = 0, at = 0, ringAt = 0, stamps = 0; const R0 = SPAN / 2;
-  const wipe = (a0, a1, b0, b1) => { for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) { const k = (mod(b, M) * M + mod(a, M)) * 2; data[k] = 128; data[k + 1] = 0; } };
+  const pair = new Uint16Array(data.buffer), blank = new Uint16Array(new Uint8Array([128, 0]).buffer)[0], wipe = (a0, a1, b0, b1) => { for (let b = b0; b < b1; b++) { const row = (b & M - 1) * M; if (a1 - a0 >= M) { pair.fill(blank, row, row + M); continue; } const p = a0 & M - 1, q = p + a1 - a0; pair.fill(blank, row + p, row + min(M, q)); if (q > M) pair.fill(blank, row, row + q - M); } };
   function follow() {
     const n = STEP / PX, i = floor(x / STEP) * n - M / 2, j = floor(z / STEP) * n - M / 2; if (i === ci && j === cj) return;
     if (ci === null || abs(i - ci) >= M || abs(j - cj) >= M) { if (stamps) { wipe(0, M, 0, M); dirty = true; } stamps = 0; } else if (stamps) { if (i > ci) wipe(ci + M, i + M, j, j + M); else if (i < ci) wipe(i, ci, j, j + M); if (j > cj) wipe(i, i + M, cj + M, j + M); else if (j < cj) wipe(i, i + M, j, cj); dirty = true; } ci = i; cj = j; groundMarks.mid.value.set((i + M / 2) * PX, (j + M / 2) * PX, 1);
