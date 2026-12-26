@@ -41,7 +41,7 @@ const thrift = (() => {
   function work(ms) { const end = performance.now() + ms; while (performance.now() < end) { if (!job) { if (!queue.length) return false; const [e, l] = queue.shift(); if (e.never) continue; job = reduce(e, l); } try { if (job.next().done) job = null; } catch (err) { console.error("A distant drawing failed", err); job = null; } } return true; }
   // ---- The governor ----
   // coarse: how many pixels a cell may cover. Quality sets where it starts, the pace decides the rest.
-  const start_ = [2.2, 1.35, .9], most = [5.5, 5, 4.6], least = [.50, .52, .50]; let coarse = start_[prefs.quality] ?? 1.35, level_ = prefs.quality, spent = 0, frames = 0, calm = 0, triangles = 0, rest = 0;
+  const start_ = [2.2, 1.35, .9], most = [5.5, 5, 4.6], least = [.50, .52, .56]; let coarse = start_[prefs.quality] ?? 1.35, level_ = prefs.quality, spent = 0, frames = 0, calm = 0, triangles = 0, rest = 0;
   const chip = (() => { try { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch { return ""; } })(), small = /Intel(?!.*Arc)|SwiftShader|llvmpipe|Basic Render|Mali|Adreno|PowerVR|Vega (?:[2-9]|1[01])\b|Radeon\(TM\) Graphics|GeForce (?:MX|9[14]0M|8\d0M)/i.test(chip);
   // seconds: true time since the last frame. Two slow spells in a row lower the load, a long easy one raises it.
   function pace(seconds) {

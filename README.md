@@ -207,7 +207,7 @@ On Balanced and High, walking across snow, sand or wet ground leaves fading boot
 
 ## Scope and performance
 
-- Try Economy on integrated graphics. It disables shadows and caps rendering at 850 pixels wide. Economy and Balanced can lower resolution under load. High stays at the selected resolution.
+- High is meant to run on integrated graphics too. The game recognises a small chip, leaves out detail smaller than a dot on the screen, draws the world slightly smaller and sharpens it, and remembers what ran evenly. Economy still exists for the slowest machines; it switches off shadows and grass.
 - Terrain regenerates in 32-unit chunks. Distant geometry is released. The grid cache is fixed in size. The map and harvested item records grow as you explore.
 - Progress lasts for the current session. Reloading resets it. There are limits of 180 modular pieces, 64 player structures, 90 loose logs, 120 cells per mine, 30 soil patches and 40 planted trees.
 - Houses have walk-through doors and open windows. Keeps, mines and grottos use separate scenes that follow the V camera setting. Mining supports slopes inside galleries and leaves the outdoor terrain mesh unchanged. Kingdoms are regional cultures and settlements. NPC activity and trading are lightweight simulations.
