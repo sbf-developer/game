@@ -57,55 +57,6 @@ sea.material.fragmentShader = sea.material.fragmentShader
 leavesMaterial.uniforms.airFog = { value: airFog };
 leavesMaterial.fragmentShader = "uniform vec4 airFog;\n" + leavesMaterial.fragmentShader.replaceAll("smoothstep(9.,92.,depth)*.45", "max(smoothstep(9.,92.,depth)*.45,1.-exp(-(airFog.x+airFog.z*.4)*max(0.,depth-airFog.y)))");
 
-// ---- Falling drops, flakes and blown sand ----
-// Ribbons that face the eye. They wrap round the traveller but fall in the world.
-const DROPS = 3200, BOX = [22, 16, 22], dropRun = { value: new T.Vector3() }, fallWay = { value: new T.Vector3(0, -9, 0) }, dropLook = { value: new T.Vector4(.006, .3, 1, 0) }, dropTint = { value: new T.Color(0xb5dbf5) };
-const droplets = new T.BufferGeometry();
-{
-  const seed = new Float32Array(DROPS * 12), side = new Float32Array(DROPS * 8), I = [];
-  for (let i = 0; i < DROPS; i++) { for (let k = 0; k < 4; k++) { seed.set([hash(i, 118) * 22, hash(i, 119) * 16, hash(i, 120) * 22], (i * 4 + k) * 3); side.set([k & 1 ? 1 : -1, k >> 1], (i * 4 + k) * 2); } const a = i * 4; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  droplets.setAttribute("position", new T.BufferAttribute(seed, 3)); droplets.setAttribute("side", new T.BufferAttribute(side, 2)); droplets.setIndex(I);
-}
-const shower = new T.Mesh(droplets, new T.ShaderMaterial({
-  uniforms: { fell: dropRun, way: fallWay, look: dropLook, tint: dropTint, clock: time, intensity: rainAmount, daylight: sunLevel, glow: boltGlow },
-  transparent: true, depthWrite: false, side: T.DoubleSide,
-  // look: half width, streak length, flake, opacity
-  vertexShader: `attribute vec2 side;uniform vec3 fell,way;uniform vec4 look;uniform float clock,daylight;varying float alpha;varying vec2 q;varying float flake;
- void main(){vec3 box=vec3(22.,16.,22.);float k=fract(position.x*7.13+position.z*3.7);
- vec3 swirl=look.z*vec3(.34*sin(clock*1.3+position.z*2.),.10*sin(clock*1.9+position.x),.34*cos(clock*1.1+position.x*2.));
- vec3 rel=mod(position+fell+swirl-cameraPosition,box)-.5*box;
- vec3 dir=normalize(way),eye=normalize(rel+vec3(1e-4)),across=normalize(cross(dir,eye)+vec3(1e-5));
- float w=look.x*(.65+.7*k),len=mix(look.y*(.7+.6*k),w*2.,look.z);vec3 along=mix(dir,normalize(cross(across,eye)),look.z);
- float d=length(rel);w=max(w,d*.0009);
- rel+=across*side.x*w+along*(side.y-.5)*len;q=vec2(side.x,side.y*2.-1.);flake=look.z;
- alpha=look.w*(.30+.70*daylight)*smoothstep(.6,2.2,d)*(1.-smoothstep(7.6,10.8,d));
- gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+rel,1.);}`,
-  fragmentShader: `uniform vec3 tint;uniform float daylight;uniform vec4 glow;varying float alpha,flake;varying vec2 q;
- void main(){float a=mix((1.-q.x*q.x)*smoothstep(1.,.2,abs(q.y)),smoothstep(1.,.35,length(q)),flake);gl_FragColor=vec4(tint*(.34+.66*daylight)+glow.w*.5,alpha*a);}`
-}));
-shower.frustumCulled = false; shower.raycast = () => {}; shower.renderOrder = 6; scene.add(shower);
-
-// ---- Where drops land: a crown that jumps and a ring that spreads ----
-const SPLASH = 220, splashes = (() => {
-  const g = new T.InstancedBufferGeometry(), at = new T.InstancedBufferAttribute(new Float32Array(SPLASH * 4).fill(-99), 4), size = new T.InstancedBufferAttribute(new Float32Array(SPLASH), 1);
-  // Two crossed uprights and one flat square.
-  g.setAttribute("position", new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0, -1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1], 3)); g.setAttribute("face", new T.Float32BufferAttribute([0, 0, 0, 0, 1, 1, 1, 1], 1)); g.setIndex([0, 1, 2, 1, 3, 2, 4, 6, 5, 5, 6, 7]);
-  at.setUsage(T.DynamicDrawUsage); size.setUsage(T.DynamicDrawUsage); g.setAttribute("spot", at); g.setAttribute("big", size); g.instanceCount = SPLASH;
-  const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { clock: time, daylight: sunLevel }, vertexShader: `attribute vec4 spot;attribute float face,big;uniform float clock;varying vec2 q;varying float a,f;
- void main(){a=(clock-spot.w)/(.16+big*1.5);f=face;q=face<.5?vec2(position.x,position.y):position.xz;if(a<0.||a>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
- vec3 c=spot.xyz,right=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));
- vec3 p=face<.5?c+right*position.x*big*(.35+.75*a)+vec3(0.,position.y*big*1.15*sin(3.14159*min(1.,a*1.15)),0.):c+vec3(position.x,.012,position.z)*vec3(big*(.4+2.2*a),1.,big*(.4+2.2*a));
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform float daylight;varying vec2 q;varying float a,f;void main(){float v;if(f<.5){float rim=.30+.62*q.y;v=(1.-smoothstep(.05,.26,abs(abs(q.x)-rim)))*(1.-q.y*.6)*(.55+.45*sin(q.x*23.))*(1.-a);}
- else{float r=length(q);v=(1.-smoothstep(.02,.16,abs(r-.78)))*(1.-a)*.55;}if(v<.02)discard;gl_FragColor=vec4(vec3(.78,.86,.92)*(.25+.75*daylight),v*.55);}` }));
-  m.frustumCulled = false; m.raycast = () => {}; m.renderOrder = 5; scene.add(m); let k = 0, owed = 0;
-  return { m, frame(dt, rate, big) {
-    m.visible = rate > .5 || t - (this.last ?? -9) < 1; if (!dt || rate < .5) return; this.last = t; owed = min(26, owed + rate * dt); if (owed < 1) return;
-    for (; owed >= 1; owed--) { const a = Math.random() * tau, r = .7 + 8.5 * Math.sqrt(Math.random()), u = x + r * cos(a) - sin(yaw) * 3.2, v = z + r * sin(a) - cos(yaw) * 3.2, h = ground(u, v); if (abs(h - y) > 5) continue; if (terraces.some(p => p.near(u, v, -1.5))) continue; const i = k++ % SPLASH; at.setXYZW(i, u, max(0, h) + .005, v, t); size.setX(i, big * (.6 + .8 * Math.random()) * (h < 0 ? 1.3 : 1)); }
-    at.needsUpdate = size.needsUpdate = true;
-  } };
-})();
-
 // ---- Lightning ----
 // A stroke branches down from the cloud, lights land and cloud for an instant, and is heard as late as it is far.
 const lightning = (() => {
@@ -245,13 +196,8 @@ function weatherFrame(dt) {
   // ---- Drops ----
   flakes = mix(flakes, snowfall.value, 1 - Math.exp(-dt * 1.6)); const sand = air.dust * (1 - amount), D = max(amount, sand * .8), big = air.size;
   const down = mix(mix(4.2, 11.5, big), mix(1.3, 2.4, amount), flakes), blow = mix(mix(.75, .42, big), .95, flakes);
-  const wx = breath_.x * mix(blow, 1.5, sand), wz = breath_.z * mix(blow, 1.5, sand), wy = -mix(down, .35, sand); fallWay.value.set(wx, wy, wz);
-  dropRun.value.x = (dropRun.value.x + wx * dt) % 22; dropRun.value.y = (dropRun.value.y + wy * dt) % 16; dropRun.value.z = (dropRun.value.z + wz * dt) % 22;
-  dropLook.value.set(mix(mix(.0024, .0068, big), .022 + .008 * air.wind * amount * .4, flakes), mix(mix(mix(.10, .66, big), .16, flakes), .9, sand), max(0, flakes - sand) * (1 - .45 * min(1, max(0, air.wind - 1))), mix(mix(.46, .60, big), .85, flakes) * min(1, D * 3) * (sand > .5 ? .7 : 1));
-  dropTint.value.set(0xb9d6e8).lerp(mistTint.set(0xffffff), flakes).lerp(mistTint.set(0xd9b27c), sand);
-  shower.visible = D > 0.01 && !shelter && !cabin && foundry.within < .5 && annex.within < .5 && bore < .5 && cam.position.y > 0;
-  if (shower.visible) droplets.setDrawRange(0, 6 * floor(DROPS * [.34, .68, 1][qualityIndex] * min(1, flakes > .5 ? .30 + .7 * D : D * mix(1.25, .92, big))));
-  splashes.frame(dt, shower.visible && !snowfall.value && qualityIndex ? weather.rain * mix(18, 230, big) * (qualityIndex === 2 ? 1 : .6) : 0, mix(.014, .052, big));
+  const wx = breath_.x * mix(blow, 1.5, sand), wz = breath_.z * mix(blow, 1.5, sand), wy = -mix(down, .35, sand);
+  downfall.frame(dt, { amount, big, snow: max(0, flakes - sand), sand: sand > .02 ? sand : 0, wx, wz, down: -wy, on: bore < .5 && cam.position.y > 0, hall: hall_ >= .5, roofed: roofed || cabin });
   if (dt && sand > .3 && t > dustAt && typeof blaze !== "undefined" && !roofed) { dustAt = t + .16; const a = Math.random() * tau, r = 5 + Math.random() * 16, u = x + r * cos(a) - breath_.x, v = z + r * sin(a) - breath_.z, h = ground(u, v); if (h > .3) blaze.puff(new Vec(u, h + .3, v), new Vec(breath_.x * .8, .2, breath_.z * .8), { from: .7, to: 4.5, life: 2.6, alpha: .20 * sand, rise: .12, drag: .4, tint: 0xcaa471, drift: .6 }); }
   const flash = lightning.frame(dt);
 
