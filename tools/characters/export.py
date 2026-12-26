@@ -154,7 +154,7 @@ def relaxed(P,Wt,H):
             if j==k: M[i]=m
     Q=np.concatenate([P,np.ones((len(P),1))],1); return np.einsum('vb,bij,vj->vi',Wt,M,Q)[:,:3]
 def build(name,Bn,budget,hero=False):
-    global FULL; FULL=name in('gown','swimM','swimF','nightM','nightF')
+    global FULL; FULL=name in('gown','swimM','swimF','nightM','nightF','underM','underF')
     t0=time.time(); reset(); d=pickle.load(open(f'c_{name}.pkl','rb')); V=d['V'];H=d['H'];info=d['info'];pcs=d['pieces']; k_=1.78/1.67 if hero else 1.0
     for p in pcs:
         if p['name'] in('robe','skirt','cloak'): lo=.022; q=p['P'][:,1]; p['P'][:,1]=np.where(q<.10,lo+(np.clip(q,-.06,.10)+.06)/.16*(.10-lo),q)
@@ -199,12 +199,12 @@ def build(name,Bn,budget,hero=False):
     keep|=(V[:,1]>H[IDX['neck']][1]-neckline)&np.isin(DOM,['upchest','clavL','clavR','armL','armR','chest']); 
     for s in 'LR':
         a=((V-H[IDX['fore'+s]])@(H[IDX['hand'+s]]-H[IDX['fore'+s]]))/np.sum((H[IDX['hand'+s]]-H[IDX['fore'+s]])**2); keep|=np.isin(DOM,['twist'+s,'fore'+s])&(a>(.5 if name in('maid','hanF','hanM') else .74))
-    if name in('swimM','swimF','nightM','nightF'): keep[:]=True
+    if name in('swimM','swimF','nightM','nightF','underM','underF'): keep[:]=True
     if name=='gown': keep|=np.isin(DOM,['armL','armR','foreL','foreR','twistL','twistR','clavL','clavR','upchest'])
     keep[13380:]=False; hide=np.zeros(len(V),bool); byname={}; skin=(cKDTree(V[:13380].copy()),vnorm(V,FV[(FV<13380).all(1)])[:13380])
     for p in pcs: byname.setdefault(p['name'],[]).append(p)
     kill={}
-    if name in('nightM','nightF'): COVER.update(drawers=['BODY'],shirt=['BODY'],skirt=['BODY'])
+    if name in('nightM','nightF','underM','underF','swimF'): COVER.update(drawers=['BODY'],shirt=['BODY'],skirt=['BODY'])
     for on,un in COVER.items():
         for op in byname.get(on,[]):
             for u in un:

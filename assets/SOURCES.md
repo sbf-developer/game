@@ -26,7 +26,7 @@ Horses and wildlife (fauna.js) and the weapon models (systems/armory.js) are ori
 
 - `legion.js` holds reduced copies of the people in `cast.js`, same source and licence, made with `tools/legion` (meshoptimizer, MIT). Their animation is baked at run time.
 - `grips.js` holds finger poses solved by `tools/grips/bake.cjs` from the game's own hands and weapons. No outside data.
-- The suit, evening gown and swimwear in `cast.js` are cut by `tools/characters` over the same MakeHuman bodies, same licence. No outside garments.
+- The suit, evening gown, swimwear, nightwear and underwear in `cast.js` are cut by `tools/characters` over the same MakeHuman bodies, same licence. No outside garments.
 - The museum, the mill, deep snow, cut ropes and powder bombs (`systems/museum.js`, `mill.js`, `drifts.js`, `ropes.js`, `powder.js`) are generated in code. No images.
 - `jungle_fauna.js` holds the lion, lioness, tapir, gazelle, macaque, macaw and crocodile, sculpted by `tools/fauna/jungle.py` from smooth unions of simple shapes. No scans, no outside models. The jungle's leaves are painted and its trees, lianas and water are built in `systems/jungle.js`. No images.
 - Window glass (`systems/panes.js`), the Palm House (`systems/greenhouse.js`) and Corvane Tower (`systems/tower.js`) are generated in code. No images; the ferns and banana leaves use the jungle's painted leaves.

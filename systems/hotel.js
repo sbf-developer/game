@@ -155,16 +155,17 @@ const hotel = (() => {
   function plan(w) {
     const h = (hours + w.late + 24) % 24, r = rooms[w.room], i = w.i, table = wear => ({ k: "t" + (i % tables.length) + (i % 2 ? "R" : "L"), act: "sit", spot: [tables[i % tables.length][0] + (i % 2 ? .95 : -.95), tables[i % tables.length][1]], face: i % 2 ? -PI / 2 : PI / 2, wear });
     const bathe = () => i % 3 === 0 ? { k: "water", act: "swim", lane: i ? -10.4 : -12.6, wear: "swim" } : i % 2 ? { k: "bathD", act: "sit", spot: [-10 - i * .75, pool.z1 - .22], face: PI, lift: .34, wear: "swim" } : { k: "bathF", act: "sit", spot: [-10 - i * .75, pool.z0 + .22], face: 0, lift: .34, wear: "swim" };
-    if (h < 7 || h >= 22.5) return { k: "r" + r.n + "b", act: "sleep", wear: "night" }; if (h < 9) return table(); if (h >= 18.5) return table("evening"); if (h < 11.5) return bathe();
+    if (h < 7 || h >= 22.5) return { k: "r" + r.n + "b", act: "sleep", wear: "night" }; if (h < 7.6 || h >= 21.9) return { k: "r" + r.n + "b", act: "stand", wear: "under" }; if (h < 9) return table(); if (h >= 18.5) return table("evening"); if (h < 11.5) return bathe();
     if (h < 14) return { k: ["shoreW", "shore", "shoreE"][floor(t / (76 + 7 * i) + i * 1.37) % 3], act: "stand" }; if (h < 16) return i % 3 ? { k: ["yardW", "yard", "yardE"][floor(t / (88 + 7 * i) + i * 1.37) % 3], act: "stand" } : { k: "hall", act: "sit", spot: [i ? 4.55 : -4.55, 4.8], face: i ? -PI / 2 : PI / 2, lift: -.02 };
     if (h < 17.6 && i % 2 === 0) return bathe(); return { k: ["shoreE", "yard", "shoreW"][floor(t / (82 + 7 * i) + i * 1.37) % 3], act: "stand" };
   }
   // Clothes for the pool, the evening and the night, and their own for everything else.
+  // Between them, for a while morning and night, they stand about their own room in underwear.
   // They change behind a shut door only: bathing dress in the changing rooms, the rest upstairs.
-  const suits = { swim: ["swimM", "swimF"], evening: ["suit", "gown"], night: ["nightM", "nightF"] };
+  const suits = { swim: ["swimM", "swimF"], evening: ["suit", "gown"], night: ["nightM", "nightF"], under: ["underM", "underF"] };
   function dress(w, wear) { w.wear = wear; w.body.userData.attire = wear ? suits[wear][w.fem ? 1 : 0] : null; }
   const stall = w => (w.fem ? "women" : "men") + (w.i % 4 < 2 ? "A" : "B"), bedside = w => "r" + rooms[w.room].n + "b";
-  function errands(w, to) { const from = w.wear || null; to ||= null; if (from === to) return []; const L = []; if (from === "swim") { const night = to === "night"; L.push([stall(w), night ? null : to]); if (night) L.push([bedside(w), to]); } else if (to === "swim") { if (from === "night") L.push([bedside(w), null]); L.push([stall(w), to]); } else L.push([bedside(w), to]); return L; }
+  function errands(w, to) { const from = w.wear || null; to ||= null; if (from === to) return []; const L = []; if (from === "swim") { const night = to === "night" || to === "under"; L.push([stall(w), night ? null : to]); if (night) L.push([bedside(w), to]); } else if (to === "swim") { if (from === "night" || from === "under") L.push([bedside(w), null]); L.push([stall(w), to]); } else L.push([bedside(w), to]); return L; }
   function hire() {
     const all = [0, 1, 2, 3, 4], men = all.filter(i => !(portraitTiles[i] % 2)), staff = (job, a, b, face, i) => { const body = villager(men[i % men.length]); body.userData.job = job; scene.add(body); guests.push({ staff: job, a, b, h: F, face, body, v: 0, seed: i * 1.7 }); }; staff("Courier", 4.0, -4.0, 0, 0); staff("Dock worker", 11.4, -6.4, 0, 1);
     for (let i = 0; i < 6; i++) { const style = all[(i * 2 + 1) % 5], body = villager(style); body.material = restingCloth((i * 3 + 1) % 4); scene.add(body); const w = { i, fem: !!(portraitTiles[style] % 2), room: [4, 1, 6, 2, 7, 3][i], late: (i - 2.5) * .22, body, a: 0, b: 6, h: F, face: 0, v: 0, way: [], seed: i * 2.3 }; settle(w); guests.push(w); }

@@ -1,11 +1,11 @@
 import pickle,json,gzip,base64,numpy as np
 from skel import S,NAMES,PAR
-o1,b1=pickle.load(open('x1.pkl','rb'));o2,b2=pickle.load(open('x2.pkl','rb')); n1=sum(map(len,b1)); o3,b3=pickle.load(open('x3.pkl','rb')); n2=n1+sum(map(len,b2))
+o1,b1=pickle.load(open('x1.pkl','rb'));o2,b2=pickle.load(open('x2.pkl','rb')); n1=sum(map(len,b1)); o3,b3=pickle.load(open('x3.pkl','rb')); n2=n1+sum(map(len,b2)); o4,b4=pickle.load(open('x4.pkl','rb')); n3=n2+sum(map(len,b3))
 def shift(o,k):
     if isinstance(o,dict): return {a:shift(b,k) for a,b in o.items()}
     if isinstance(o,list) and len(o)==3 and isinstance(o[2],str): return [o[0]+k,o[1],o[2]]
     return o
-figs={f['name']:f for f in o1+[shift(f,n1) for f in o2]+[shift(f,n2) for f in o3]}; buf=b''.join(b1+b2+b3)
+figs={f['name']:f for f in o1+[shift(f,n1) for f in o2]+[shift(f,n2) for f in o3]+[shift(f,n3) for f in o4]}; buf=b''.join(b1+b2+b3+b4)
 BN,C=pickle.load(open('clips.pkl','rb')); clips={}
 def put(a):
     global buf
