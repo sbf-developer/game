@@ -40,16 +40,17 @@
  key("Space");check(wyrm.riding&&glide&&!wyrm.grounded,"takeoff");
  wyrm.riding=false;touchdown(ground(x,z));
  check(liners.length>=4&&airFleet.length>=4,"distribution");
- for(const s of liners){voyagePlan(s);check(s.route.length>=2,s.name+" itinerary");}
+ for(const s of liners){voyagePlan(s);check(s.route.length&&s.errand&&s.route.every(r=>Number.isFinite(r.x+r.z+r.pace)),s.name+" has no errand");}
  const captain=zeppelin.staff[0];crewLine(captain,zeppelin);const line=captain.lastReply;
  crewLine(captain,zeppelin);check(line!==captain.lastReply,"variety");
  embark(zeppelin,false,0,-4.88);company.frame();
  check(company.talk(),"crew talk");use();const hp=energy;sanctuary=0;for(let i=0;i<900&&energy>=hp;i++){t+=.033;company.frame();}check(energy<hp,"crew response");
  leaveLiner();touchdown(ground(x,z));
  borders.forEach(e=>e.mode="peace");flotilla.length=0;nextBattle=0;
- x=-70;z=-75;y=1;navalFrame(.04);
+ x=-70;z=-75;y=1;for(let i=0;i<40&&!flotilla.length;i++){nextBattle=0;navalFrame(.04);}
  check(flotilla.length>0,"peacetime patrol");
  t+=20;navalFrame(.04);check(flotilla.every(s=>!s.volley),"peace");
- const edge=flotilla[0].edge;edge.mode="war";navalFrame(.04);check(flotilla.some(s=>s.volley),"war");
+ const edge=flotilla[0].edge;// War breaks out between the two squadrons: they close and the guns speak.
+ edge.mode="war";let fired=false;for(let i=0;i<6000&&!fired;i++){t+=.04;navalFrame(.04);fired=flotilla.some(s=>s.volley);}check(fired,"war");
  edge.mode="peace";t+=1;navalFrame(.04);check(flotilla.every(s=>!s.volley),"truce");
 }

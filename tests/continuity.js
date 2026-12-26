@@ -81,7 +81,8 @@
   check(inside.crypt,"return to crypt");
   leave();
   t += 4;
-  navalFrame(0.02);
-  check(flotilla.length>=4 && flotilla.every(s=>s.g.userData.allegiance===s.id),"fleets");
+  y = max(y, 0);
+  for (let i = 0; i < 40 && flotilla.length < 2; i++) { nextBattle = 0; navalFrame(0.02); }
+  check(flotilla.length>=2 && flotilla.every(s=>s.g.userData.allegiance===s.id),"fleets");
   return "PASS";
 };

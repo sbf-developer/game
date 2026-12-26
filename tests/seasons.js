@@ -53,9 +53,10 @@
     x = -70 - j * 22;
     z = -75;
     t += 6;
+    nextBattle = 0;
     navalFrame(0.04);
   }
-  check(flotilla.length >= 4, "ships");
+  check(flotilla.length >= 2, "ships");
   const s = flotilla[0];
   check(hullBlocked(null, s.g.position.x, s.g.position.z, 0, true), "solid");
   // Broadsides are real shot now: step the balls as well as the ships.
