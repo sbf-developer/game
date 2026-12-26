@@ -11,9 +11,15 @@ def put(a):
     global buf
     r=[len(buf),int(a.size),a.dtype.str]; d=a.tobytes(); buf+=d+b'\0'*(-len(d)%8); return r
 for k,c in C.items(): clips[k]=dict(n=len(c['q']),dur=round(c['dur'],4),speed=round(float(c['speed']),3),q=put(np.round(c['q']*32767).astype('<i2')),root=put(np.round(c['root']*10000).clip(-32767,32767).astype('<i2')))
-img={}
+img={}; seen={}
 for n in figs:
-    for k in('skin','hair'): img[n+'_'+k]=base64.b64encode(open(f'o_{n}_{k}.webp','rb').read()).decode()
+    # People who share a skin or a head of hair share the picture, in the file and on the graphics card.
+    q=[]
+    for k in('skin','hair'):
+        d=open(f'o_{n}_{k}.webp','rb').read()
+        if d not in seen: seen[d]=n+'_'+k; img[n+'_'+k]=base64.b64encode(d).decode()
+        q.append(seen[d])
+    figs[n]['pics']=q
 img['fabric']=base64.b64encode(open('fabric_array.webp','rb').read()).decode()
 J=dict(bones=NAMES,parents=PAR,clipBones=BN,figures=figs,clips=clips)
 g=gzip.compress(buf,9); s='// Rigged people, clothing and motion. Built by tools/characters, see assets/SOURCES.md.\nconst castPack={meta:'+json.dumps(J,separators=(',',':'))+',\nimages:'+json.dumps(img,separators=(',',':'))+',\ndata:"'+base64.b64encode(g).decode()+'"};\n'

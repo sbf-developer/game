@@ -34,7 +34,7 @@ async () => {
     check(c.hairs.index.count > 0, "brows and lashes");
     skins.add(c.skinMat.map.uuid);
   }
-  check(skins.size === Object.keys(figures.cast).length && skins.size >= 11, "distinct faces");
+  check(skins.size >= 13, "distinct faces");
   const town = chunks.get("0,-1"),
     npc = town.actors.find((o) => o.name === "Wayfarer");
   x = npc.x;

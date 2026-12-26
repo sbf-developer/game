@@ -43,12 +43,12 @@ const figures = (() => {
   // The distant body uses the vertex layout and shader of the first villagers,
   // so region dyes, walking sway and resting breath continue to apply.
   function distant(p, c, order, f) {
-    const n = order.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), k = new T.Color(), s = f.scale / .9 / .95;
+    const n = order.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), k = new T.Color(), s = f.scale / .9 / .95, on = f.dyeable = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const v = order[i];
       P[i * 3] = -p[v * 3] / 32767 * 2.2 * 1.06; P[i * 3 + 1] = p[v * 3 + 1] / 32767 * 2.2 * s; P[i * 3 + 2] = -p[v * 3 + 2] / 32767 * 2.2 * 1.06;
       k.setRGB(c[v * 4] / 255, c[v * 4 + 1] / 255, c[v * 4 + 2] / 255, T.SRGBColorSpace);
-      C[i * 3] = k.r; C[i * 3 + 1] = k.g; C[i * 3 + 2] = k.b;
+      C[i * 3] = k.r; C[i * 3 + 1] = k.g; C[i * 3 + 2] = k.b; on[i] = c[v * 4 + 3] ? 1 : 0;
     }
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("color", new T.BufferAttribute(C, 3));
@@ -95,7 +95,23 @@ const figures = (() => {
      float d=max(dot(U,U),dot(V,V)),s=d==0.?0.:face*inversesqrt(d);
      return normalize(U*(m.x*s)+V*(m.y*s)+N*m.z);
    }`;
-  // Bone slot ${count} carries per-person values: blink, speech, dye and stubble.
+  // Printed cloth, in metres along the garment: stripes, bands, checks, dots, lace, or two pieces in two colours.
+  const PRINTS = `
+   float ribbon(float x,float duty){float w=fwidth(x)+1e-4,f=abs(fract(x)-.5)*2.;return mix(smoothstep(1.-duty-w*2.,1.-duty+w*2.,f),duty,smoothstep(.35,.9,w));}
+   vec3 printed(){int k=int(vPrint.w+.5);float m=0.;
+     if(k==1)m=ribbon(vThread.x/.026,.42);
+     else if(k==2)m=ribbon(vHigh/.052,.5);
+     else if(k==3)m=(ribbon(vThread.x/.036,.42)+ribbon(vThread.y/.036,.42))*.5;
+     else if(k==4){vec2 q=vThread/.030;q.x+=.5*mod(floor(q.y),2.);float w=length(fwidth(vThread/.030))+1e-4;m=mix(1.-smoothstep(.2-w,.2+w,length(fract(q)-.5)),.13,smoothstep(.35,.9,w));}
+     else if(k==6){ // lace over a lining: a fine net, five-petalled flowers and a vine between them
+       vec2 g=vThread/.0042;float w=length(fwidth(g));float net=mix(max(ribbon(g.x+g.y,.34),ribbon(g.x-g.y,.34)),.5,smoothstep(.3,.9,w));
+       vec2 q=vThread/.034;q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q)-.5;float e=length(fwidth(vThread/.034))+1e-3,r=length(f),a=atan(f.y,f.x),edge=.25+.085*cos(a*5.);
+       float petal=1.-smoothstep(edge-e,edge+e,r),vein=petal*smoothstep(.55,.95,abs(cos(a*2.5)))*smoothstep(.07,.12,r)*.35,eye=1.-smoothstep(.05-e,.05+e,abs(r-.075));
+       float vine=1.-smoothstep(.020,.020+e,abs(abs(f.x)+abs(f.y)*.58-.5));
+       m=mix(clamp(max(max(net*.38,petal*.95-vein-eye*.3),vine*.6),0.,1.),.45,smoothstep(.5,1.4,e));}
+     else m=1.-smoothstep(1.06,1.07,vHigh);
+     return mix(vRegion,vPrint.xyz,m);}`;
+  // Bone slot ${count} carries per-person values: blink, speech, dye, print and stubble.
   const personal = `mat4 mine=getBoneMatrix(${count}.);`;
   function materials(fabric) {
     const layer = new Uint8Array(512 * 512 * 4 * 9), can = document.createElement("canvas");
@@ -104,7 +120,7 @@ const figures = (() => {
     weave.wrapS = weave.wrapT = T.RepeatWrapping; weave.magFilter = T.LinearFilter; weave.minFilter = T.LinearMipmapLinearFilter; weave.generateMipmaps = true; weave.anisotropy = min(4, renderer.capabilities.getMaxAnisotropy()); weave.needsUpdate = true;
     const make = skinned => {
       const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 1, metalness: 1 });
-      m.customProgramCacheKey = () => "tailored-legs" + skinned;
+      m.customProgramCacheKey = () => "tailored-prints" + skinned;
       m.onBeforeCompile = s => {
         Object.assign(s.uniforms, { weave: { value: weave }, fabrics: { value: fabrics }, dampness: wet, hemNodes: { value: hemNodes }, clothSpeed, breeze: time, tailWind: windPower });
         s.vertexShader = (skinned ? `
@@ -112,11 +128,11 @@ const figures = (() => {
           vec3 drapeOver(vec3 p,vec3 o,vec3 a,vec3 b,float r){
             vec3 ab=b-a;float k=clamp(dot(p-a,ab)/dot(ab,ab),0.,1.);vec3 q=a+ab*k,d=p-q;d.y*=.35;float h=dot(d,o),c=dot(d,d)-h*h;
             if(c<r*r){float reach_=-h+sqrt(r*r-c);if(reach_>0.&&reach_<.5)p+=o*reach_;}return p;}
-        ` : "") + `attribute vec4 dye,aux;varying vec4 vDye,vAux;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;
+        ` : "") + `attribute vec4 dye,aux;varying vec4 vDye,vAux,vPrint;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;varying float vHigh;
           uniform vec2 hemNodes[5];uniform float clothSpeed,breeze,tailWind;\n` + s.vertexShader
           .replace("#include <begin_vertex>", `#include <begin_vertex>
-           vDye=dye;vAux=aux;vThread=aux.x>7.5?uv*32767./8000.:uv*32767./8000.;vRegion=vec3(1.);
-           ${skinned ? personal + `vRegion=mine[1].xyz;float hung=aux.w/255.,wearer=mine[2].x;
+           vDye=dye;vAux=aux;vThread=aux.x>7.5?uv*32767./8000.:uv*32767./8000.;vRegion=vec3(1.);vPrint=vec4(0.);vHigh=position.y;
+           ${skinned ? personal + `vRegion=mine[1].xyz;vPrint=vec4(mine[2].yzw,mine[1].w);float hung=aux.w/255.;
            float drift=breeze+modelMatrix[3].x;
            if(aux.x>7.5&&aux.x<8.5){
              float row=clamp(hung*4.,0.,3.999);int n=int(row);vec2 panel=mix(hemNodes[n],hemNodes[n+1],fract(row));
@@ -134,7 +150,7 @@ const figures = (() => {
              transformed=mix(was,transformed,smoothstep(.0,.12,aux.w/255.));}}` : ""}`)
           .replace("#include <project_vertex>", "#include <project_vertex>\nvEyeAt=-mvPosition.xyz;");
         s.fragmentShader = `precision highp sampler2DArray;uniform sampler2DArray weave;uniform sampler2D fabrics;uniform float dampness;
-          varying vec4 vDye,vAux;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;\n` + perturb + "\n" + s.fragmentShader
+          varying vec4 vDye,vAux,vPrint;varying vec2 vThread;varying vec3 vRegion;varying vec3 vEyeAt;varying float vHigh;\n` + perturb + PRINTS + "\n" + s.fragmentShader
           .replace("#include <color_fragment>", `#include <color_fragment>
            float kind=floor(vAux.x+.5);bool cape=kind==8.;float slot=cape?5.:kind>8.5?8.:kind;
            float tile=slot<.5?6.2:slot<1.5?7.:slot<2.5?3.4:slot<3.5?6.4:slot<4.5?2.6:slot<5.5?5.2:slot<7.5?4.6:3.1;
@@ -142,7 +158,7 @@ const figures = (() => {
            vec3 woven=texture(weave,vec3(thread,slot)).xyz;
            vec3 cloth=pow(vDye.rgb,vec3(2.2));
            if(cape){vec3 star=pow(texture2D(fabrics,vThread).rgb,vec3(1.75));cloth=star*1.18;}
-           cloth*=mix(vec3(1.),vRegion,vAux.y/255.);
+           cloth*=mix(vec3(1.),vPrint.w>.5?printed():vRegion,vAux.y/255.);
            float relief=slot==3.?1.5:slot==2.?1.15:slot==4.?.30:.95;
            cloth*=1.+relief*(woven.z-.6)*1.45;
            float shadeAO=cape?1.:vDye.a;
@@ -228,9 +244,10 @@ const figures = (() => {
     if (document.readyState !== "complete") await new Promise(done => addEventListener("load", done, { once: true }));
     await unpack();
     materials(await picture("fabric"));
+    const seen = {}, skins = {}; // figures cut from the same body share its pictures
     await Promise.all(Object.values(cast).map(async c => {
-      const tex = (i, colour) => { const m = new T.Texture(i); m.flipY = false; if (colour) m.colorSpace = T.SRGBColorSpace; m.anisotropy = min(4, renderer.capabilities.getMaxAnisotropy()); m.needsUpdate = true; return m; };
-      c.skinMat = skinMat(tex(await picture(c.name + "_skin"), true)); c.hairMat = hairMat(tex(await picture(c.name + "_hair")), c.hair);
+      const tex = async (key, colour) => { if (seen[key]) return seen[key]; return seen[key] = picture(key).then(i => { const m = new T.Texture(i); m.flipY = false; if (colour) m.colorSpace = T.SRGBColorSpace; m.anisotropy = min(4, renderer.capabilities.getMaxAnisotropy()); m.needsUpdate = true; return m; }); };
+      const [skin, hair] = meta.figures[c.name].pics; c.skinMat = await (skins[skin] ??= tex(skin, true).then(skinMat)); c.hairMat = hairMat(await tex(hair), c.hair);
     }));
     castPack.data = castPack.images = null;
     adopt(); loaded = true; redraw = true;
@@ -351,8 +368,8 @@ const figures = (() => {
   const wardrobe = ["captain", "maid", "smith", "lady", "captain"];
   // Crews and heavy trades are men; the look and the voice follow the job.
   const STOKE = [["armR", [[.71, .81, .28], [-.04, .03, .35], [0, .72, .11]]], ["foreR", [[-.17, .15, -.87], [-.26, .52, .3], [-.22, .57, -.82]]], ["armL", [[-.71, -.2, -.7], [-1.09, -.14, -.69], [-.4, -1.0, 0]]], ["foreL", [[.44, .04, -.23], [.51, .11, -.21], [.18, .42, .1]]]];
-  const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Guard: "captain", Helmsman: "smith", Grinder: "smith", Borer: "smith", Founder: "smith", "Crane hand": "smith", Stoker: "smith", Carter: "smith", Fitter: "smith", Foreman: "captain", carrier: "smith", joiner: "smith", hauler: "smith", carpenter: "smith", sawyer: "smith", foreman: "captain", Skier: "" };
-  function choose(body) { if (cast[body.userData.attire]) return body.userData.attire; const job = owners.get(body)?.role || body.userData.job, trade = job === "Skier" ? (body.id % 2 ? "captain" : "smith") : trades[job], look = dressed(body); if (!trade || /^(knight|monk|hanM|duneM)$/.test(look)) return look; body.userData.feminine = false; return look === "duneF" ? "duneM" : look === "hanF" ? "hanM" : trade; }
+  const trades = { Captain: "captain", Navigator: "captain", Engineer: "smith", Pilot: "smith", Sailor: "smith", Marine: "captain", Driver: "smith", Fireman: "smith", "Dock worker": "smith", Courier: "captain", Miner: "smith", Smith: "smith", Lumberjack: "smith", Carpenter: "smith", Glazier: "smith", Labourer: "smith", Mason: "smith", Guard: "captain", Helmsman: "smith", Grinder: "smith", Borer: "smith", Founder: "smith", "Crane hand": "smith", Stoker: "smith", Carter: "smith", Fitter: "smith", Foreman: "captain", carrier: "smith", joiner: "smith", hauler: "smith", carpenter: "smith", sawyer: "smith", foreman: "captain", Skier: "" };
+  function choose(body) { const wear = body.userData.attire, worn = outfits.of(wear)?.garment || wear; if (cast[worn]) return worn; const job = owners.get(body)?.role || body.userData.job, trade = job === "Skier" ? (body.id % 2 ? "captain" : "smith") : trades[job], look = dressed(body); if (!trade || /^(knight|monk|hanM|duneM)$/.test(look)) return look; body.userData.feminine = false; return look === "duneF" ? "duneM" : look === "hanF" ? "hanM" : trade; }
   function dressed(body) {
     const role = owners.get(body)?.role || body.userData.job, o = owners.get(body), s = body.userData.style;
     if (o?.lotus) return s % 2 ? "hanF" : "hanM";
@@ -397,9 +414,20 @@ const figures = (() => {
     people.forEach((p, i) => { if (p) reshape(p, i); });
     for (const b of bodies) reshape(b, b.userData.style);
   }
-  function reshape(b, i) { if (!b.userData.pose && cast[wardrobe[i]]) b.geometry = cast[choose(b)]?.far ?? cast[wardrobe[i]].far; }
+  function reshape(b, i) { if (!b.userData.pose && cast[wardrobe[i]]) b.geometry = cast[choose(b)] ? distantly(b) : cast[wardrobe[i]].far; }
   function known(o) { if (o.body && bodies.has(o.body)) owners.set(o.body, o); }
-  function match(b) { if (b.userData.pose) return; const g = cast[choose(b)].far; if (b.geometry !== g) b.geometry = g; }
+  // The far body carries its dye in the colours themselves, made once for each look seen.
+  function distantly(b) {
+    const name = b.userData.attire, o = outfits.of(name), c = cast[choose(b)]; if (!o || c.name !== o.garment) return c.far;
+    if (!(c.dyed ??= {})[name]) { const g = c.dyed[name] = c.far.clone(), k = g.attributes.color, h = outfits.hue(o); for (let i = 0; i < k.count; i++) if (c.dyeable[i]) k.setXYZ(i, k.getX(i) * h.r, k.getY(i) * h.g, k.getZ(i) * h.b); }
+    return c.dyed[name];
+  }
+  function dyeing(r, body) {
+    const o = outfits.of(body.userData.attire), col = body.material?.color, m = r.mine;
+    if (o && o.garment === r.cast.name) { m[4] = o.a.r; m[5] = o.a.g; m[6] = o.a.b; m[7] = o.print; m[9] = o.b.r; m[10] = o.b.g; m[11] = o.b.b; return; }
+    m[4] = mix(1, (col?.r ?? 1) * 1.55, .8) * (.62 + r.tone.r * .6); m[5] = mix(1, (col?.g ?? 1) * 1.55, .8) * (.62 + r.tone.g * .6); m[6] = mix(1, (col?.b ?? 1) * 1.55, .8) * (.62 + r.tone.b * .6); m[7] = 0;
+  }
+  function match(b) { if (b.userData.pose) return; const g = distantly(b); if (b.geometry !== g) b.geometry = g; }
   function release(body) {
     const r = live.get(body); if (!r) return; live.delete(body); r.root.removeFromParent(); (pool[r.cast.name] ??= []).push(r);
     body.layers.set(0); for (const c of body.children) if (!c.userData.rig && garment(c)) c.layers.set(0);
@@ -454,7 +482,7 @@ const figures = (() => {
     (r.last ??= new Vec()).copy(p);
     if (body.userData.limp) {
       const D = body.userData.limp; if (D.rig !== r) { D.rig = r; r.limp = D; } r.root.scale.setScalar(1); for (const k_ of ["x", "y", "z"]) r.root.scale[k_] = k * (k_ === "y" ? r.tall : r.girth) / f["xyz".indexOf(k_)];
-      r.meshes.forEach(m => { m.frustumCulled = false; }); ragdoll.apply(D); r.mine[0] = 1; r.mine[1] = .12; if (r.armed) combat.disarm(r); const shade_ = body.material?.color; r.mine[4] = mix(1, (shade_?.r ?? 1) * 1.55, .8) * (.62 + r.tone.r * .6); r.mine[5] = mix(1, (shade_?.g ?? 1) * 1.55, .8) * (.62 + r.tone.g * .6); r.mine[6] = mix(1, (shade_?.b ?? 1) * 1.55, .8) * (.62 + r.tone.b * .6); headgear(r, o?.role || body.userData.job || null, o?.region); return;
+      r.meshes.forEach(m => { m.frustumCulled = false; }); ragdoll.apply(D); r.mine[0] = 1; r.mine[1] = .12; if (r.armed) combat.disarm(r); dyeing(r, body); headgear(r, o?.role || body.userData.job || null, o?.region); return;
     }
     if (motion === "Resting" && speed < .25) speed = 0;
     r.pace = mix(r.pace, speed, 1 - Math.exp(-dt * 9));
@@ -523,7 +551,7 @@ const figures = (() => {
     if (!combat.hands(r, body, dt) && r.armed) r.armed.g.visible = false;
     if (down) for (const s of ["L", "R"]) { const g = s === "L" ? 1 : -1; r.setGlobal(ix["arm" + s], q1.setFromEuler(new T.Euler(.2 * g, 0, -.35 * g)).clone()); }
     feet(r, body, p, dt, distance, go);
-    const col = body.material?.color; r.mine[4] = mix(1, (col?.r ?? 1) * 1.55, .8) * (.62 + r.tone.r * .6); r.mine[5] = mix(1, (col?.g ?? 1) * 1.55, .8) * (.62 + r.tone.g * .6); r.mine[6] = mix(1, (col?.b ?? 1) * 1.55, .8) * (.62 + r.tone.b * .6);
+    dyeing(r, body);
     headgear(r, o?.role || body.userData.job || (body.userData.monarch ? "Princess" : null), o?.region);
     if (r.meshes[2]) r.meshes[2].visible = distance * min(1, cam.fov / 55) < 64;
   }
@@ -578,8 +606,8 @@ const figures = (() => {
     const P_ = b.position, sp = dt > 0 && c.host === b.parent ? hypot(P_.x - c.p.x, P_.z - c.p.z) / dt : c.host === b.parent ? c.pace : 0; c.p.copy(P_); c.host = b.parent; c.pace = mix(c.pace, sp > 9 ? 0 : sp, 1 - Math.exp(-dt * 8));
     const down = u.limp || u.defeated || o?.down, clip = down ? "dieBack" : u.pose === "sit" ? "sit" : c.pace > 2.5 ? "run" : c.pace > 1.8 ? "jog" : c.pace > .22 ? (u.feminine ? "stroll" : "walk") : o && (o.flee > t || o.afraid > t) ? "scared" : o?.plan === "Tending crops" ? "work" : o?.peer && o.chatEnd > t ? "talk" : "idle";
     if (clip !== c.clip) { c.from = c.clip; c.fromTime = c.time; c.clip = clip; c.k = 0; } c.k = min(1, c.k + dt * 4); const rate = clip === "walk" ? c.pace / 1.371 : clip === "stroll" ? c.pace / 1.6 : clip === "jog" ? c.pace / 2.947 : clip === "run" ? c.pace / 3.335 : 1; c.time += dt * rate; if (down) c.time = 9;
-    const f = u.fit || [1, 1, 1], col = b.material?.color, q = u.hue ??= [0, 1, 2].map(i => .80 + .34 * hash(b.id, 31 + i)), dye = (v, i) => mix(1, (v ?? 1) * 1.55, .8) * q[i];
-    const ok = legion.show(choose(b), { x: away.x, y: away.y, z: away.z, yaw: ey.y + PI, clip, time: c.time, from: c.from, fromTime: c.fromTime, blend: c.k, size: b.scale.y / f[1], r: dye(col?.r, 0), g: dye(col?.g, 1), b: dye(col?.b, 2), stage: stage || (rootOf(b) === scene ? scene : room) });
+    const f = u.fit || [1, 1, 1], wear = outfits.of(u.attire), sole = wear && outfits.hue(wear), col = b.material?.color, q = u.hue ??= [0, 1, 2].map(i => .80 + .34 * hash(b.id, 31 + i)), dye = (v, i) => mix(1, (v ?? 1) * 1.55, .8) * q[i];
+    const ok = legion.show(choose(b), { x: away.x, y: away.y, z: away.z, yaw: ey.y + PI, clip, time: c.time, from: c.from, fromTime: c.fromTime, blend: c.k, size: b.scale.y / f[1], r: sole ? sole.r : dye(col?.r, 0), g: sole ? sole.g : dye(col?.g, 1), b: sole ? sole.b : dye(col?.b, 2), stage: stage || (rootOf(b) === scene ? scene : room) });
     if (!ok) return plainly(b); if (!u.massed) { u.massed = true; } b.layers.mask = 0; for (const g of b.children) if (!g.userData.rig && garment(g)) g.layers.mask = 0; }
   function plainly(b) { if (!b.userData.massed) return; b.userData.massed = false; b.layers.set(0); for (const g of b.children) if (!g.userData.rig && garment(g)) g.layers.set(0); }
 

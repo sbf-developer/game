@@ -11,10 +11,12 @@ def fix(v):
     v=v.astype(np.int64); return np.where(v>32767,v-65536,v)
 ENC=None
 def target(name):
+    # Points and offsets are both stored as steps from the one before. Read as plain values they
+    # move two points and leave everybody with the same neutral body.
     o,n,s=tm['targets'][name]; sl=slice(o,o+n)
-    raw=np.stack([_x[sl],_y[sl],_z[sl]],1)
-    out=np.stack([fix(raw[:,i]) for i in range(3)],1)*s
-    return ta['idx'][sl].astype(int),out
+    raw=np.stack([_x[sl],_y[sl],_z[sl]],1).astype(np.int64)
+    out=((np.cumsum(raw,0)+32768)%65536-32768)*s
+    return np.cumsum(ta['idx'][sl].astype(np.int64)),out
 def morph(ts):
     v=BASE.copy()
     for k,w in ts.items():

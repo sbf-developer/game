@@ -259,6 +259,23 @@ farm: They say it frightens the milk out of the cows. / Does it? / They come to 
 guest: Which side has the view? / The left. / Going or coming? / That's a very good question.
 sea: No tiller, no sails, and you can't get off. / It's only an hour. / That's what they told Jonah.
 `,
+repair: `
+Who broke it? / Nobody. / Nobody's been busy this week.
+At last. There's been a gale in there since yesterday. / He says he's four more to do before supper.
+craft: Hold your end up. / I am. / Then why is it on my foot?
+craft: You can always tell a window I've set. / How? / You can't see it.
+craft: That's the third time I've glazed this one. / Same stone? / Same boy.
+trade: What does a pane cost now? / More than the last one. It always does.
+farm: At home we'd put a sack in it. / And see out how? / You go to the door.
+soldier: They shoot, and he comes round with putty. / Somebody has to win.
+noble: One had grown used to the draught. / One's doctor had not.
+poor: Pity. It was the only window I could reach into.
+`,
+pit: `
+What did that? / Don't ask. Walk round it.
+craft: You fill it, it sinks. You fill it again. / And then? / Then it rains, and you've a pond.
+farm: They'd plant shells sooner than turnips. / Turnips come up quieter.
+`,
 spa: `
 {Have you tried the hot pool?|The hot pool is heaven.} / I went pink as a ham. / It suits you.
 They took my clothes and gave me this. / It's a robe. / It's a curtain with a belt.
@@ -395,6 +412,8 @@ holy: I had a man in tears today. / What had he done? / Peeled the onions for th
 
 // ---- One person alone, half aloud ----
 mutter: {
+repair: `craft: Easy. Easy... There she sits.|craft: Bit more putty. Never enough putty.|craft: Measure twice. I did measure twice.|Mind the splinters.`,
+pit: `craft: In you go. And you. And you.|That wasn't there last week.`,
 rain: `{Typical.|Of course it is.} The one day I leave the cloak.|farm: That's it. Drink up, drink up.|soldier: Two more hours. Two more hours.|trade: Not on the wool. Not on the wool!`,
 snow: `Cold, cold, cold.|farm: Where did I put that shovel? Under the snow. Naturally.`,
 heat: `Shade. Shade would do.|I ought to have been born a fish.`,
@@ -453,6 +472,8 @@ rain: `It's coming in again. / Get the pan. / The pan's full. / Then get the oth
 hungry: `Is that all there is? / I've eaten already. / You always say that. / Eat.` },
 // ---- Asked directly, with E. Something worth knowing, said the way that person would say it ----
 tell: {
+repair: `craft: {Panes|Windows}. If it's broken in [realm], I hear of it. Some I get to by noon, some have to wait for the glass.|craft: Stand clear of the ladder, if you would.|If a window breaks here somebody comes. Not always the same day.`,
+pit: `craft: Filling in what the guns leave. There's more every year.`,
 war: `We're at war with [foe]. Stay off the border unless you've business there.|It's [foe] again. Over [quarrel], they say.|soldier: [foe] is out there, and they don't ask questions. If you must cross, put up a white flag.|farm: They want my grain for the war. I'd sooner they had my mother-in-law.|noble: The war with [foe] concerns [quarrel]. It always does concern something small.|trade: Powder and bandages. That's what sells since [foe] marched.`,
 battle: `[winner] beat [loser] in the field. I'd not want to be either of them tonight.|soldier: [loser] broke. [winner] holds the ground, for what it's worth.`,
 peace: `Roads are open. You can go as far as [ally] and nobody will stop you.|soldier: No war just now. I sleep with my boots off.`,

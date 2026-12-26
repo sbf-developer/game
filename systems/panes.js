@@ -2,10 +2,10 @@
 // at its edges, gathers grime and rain streaks, and glows when a lamp is lit behind it.
 // One behaviour: a tap cracks it, a bullet drills a hole with cracks running out, a
 // second shot, a heavy blow or a blast brings it down. Teeth stay in the frame, the
-// pieces bounce, lie on the floor and crunch, wind comes in, and a day later the
-// glazier has been.
+// pieces bounce, lie on the floor and crunch, wind comes in, and sooner or later
+// somebody comes to put it right (repairs.js).
 const panes = (() => {
-  const V = (...a) => new Vec(...a), rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), sheets = new Map(), fallen = [], looks = new Set(), lamps = new Map(), HEAVY = new Set(["cannon", "axe", "sword", "pick", "spade", "splinter", "barb"]), a_ = V(), b_ = V(), c_ = V(), n_ = V(), now = () => day * 24 + hours;
+  const V = (...a) => new Vec(...a), rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), sheets = new Map(), fallen = [], starred = new Set(), looks = new Set(), lamps = new Map(), HEAVY = new Set(["cannon", "axe", "sword", "pick", "spade", "splinter", "barb"]), a_ = V(), b_ = V(), c_ = V(), n_ = V(), now = () => day * 24 + hours;
   // ---- The look ----
   const HEAD = "varying vec4 vLeaf,vWound;varying vec3 vPane,vPn;\n";
   const TOOLS = `uniform float lamp,stain,grime,damp;uniform vec3 lampTint;
@@ -70,12 +70,13 @@ const panes = (() => {
   function mark(q, w) { const g = q.s.mesh.geometry; let a = g.attributes.wound; if (!a) g.setAttribute("wound", a = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4).fill(0), 4)); for (const i of q.vs) a.setXYZW(i, w.x, w.y, w.z, w.w); a.needsUpdate = true; }
   function strike(h, w, dir) {
     let s = seat(h.object), id; if (s) id = s.of[h.faceIndex]; else { s = lift(h); if (!s) return false; id = 0; } if (id === undefined) return false; const q = s.list.get(id); if (s.down.has(id)) return true;
-    const heavy = HEAVY.has(w.id) || !w.speed && w.id !== "fist" && w.id !== "knife"; q.hits += heavy ? 2 : 1; s.hits.set(id, q.hits); if (q.hits < 2) { const l = s.mesh.worldToLocal(h.point.clone()); mark(q, new T.Vector4(l.x, l.y, l.z, w.speed ? 3 + clampHole(w.hole) : 2.3)); return false; }
+    const heavy = HEAVY.has(w.id) || !w.speed && w.id !== "fist" && w.id !== "knife"; q.hits += heavy ? 2 : 1; s.hits.set(id, q.hits); if (q.hits < 2) { const l = s.mesh.worldToLocal(h.point.clone()); mark(q, new T.Vector4(l.x, l.y, l.z, w.speed ? 3 + clampHole(w.hole) : 2.3)); nick(q); return false; }
     fall(q, h.point, dir, heavy ? 1.3 : 1); return true;
   }
+  const nick = q => { q.at = now(); q.due = undefined; starred.add(q); };
   const clampHole = r => min(.09, max(.011, (r || .012) * 1.1));
   function fall(q, point, dir, power = 1, quiet = false) {
-    const s = q.s; if (s.down.has(q.id)) return; s.down.add(q.id); q.at = now(); fallen.push(q); mark(q, new T.Vector4(0, 0, 0, 9)); const m = s.mesh; m.updateWorldMatrix(true, false); q.world = q.c.clone().applyMatrix4(m.matrixWorld); s.o.onFall?.(q); if (quiet) return; point ||= q.world; dir ||= V(0, -1, 0);
+    const s = q.s; if (s.down.has(q.id)) return; s.down.add(q.id); q.at = now(); q.due = undefined; starred.delete(q); fallen.push(q); mark(q, new T.Vector4(0, 0, 0, 9)); const m = s.mesh; m.updateWorldMatrix(true, false); q.world = q.c.clone().applyMatrix4(m.matrixWorld); s.o.onFall?.(q); if (quiet) return; point ||= q.world; dir ||= V(0, -1, 0);
     const n = min(46, max(6, floor(q.area * 24))), U = q.u.clone().transformDirection(m.matrixWorld), W = q.v.clone().transformDirection(m.matrixWorld), size = min(.17, Math.sqrt(q.area / n) * .95); for (let i = 0; i < n; i++) { const k = q.tris[floor(Math.random() * q.tris.length)], g = m.geometry, X = j => g.index ? g.index.getX(j) : j; let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } a_.fromBufferAttribute(g.attributes.position, X(k * 3)); b_.fromBufferAttribute(g.attributes.position, X(k * 3 + 1)); c_.fromBufferAttribute(g.attributes.position, X(k * 3 + 2)); a_.multiplyScalar(1 - u - v).addScaledVector(b_, u).addScaledVector(c_, v).applyMatrix4(m.matrixWorld); const near_ = Math.exp(-a_.distanceTo(point) * 1.4); shed(a_, dir.clone().multiplyScalar(power * (.25 + 2.6 * near_) * rnd(-.3, 1)).addScaledVector(U, rnd(-.5, .5)).addScaledVector(W, rnd(-.4, .4)), size * rnd(.45, 1.25), m.material === stained ? 0xb9a884 : 0xd5e9e6); }
     foley.play("glass", { at: point, gain: min(1, .55 + q.area * .12), rate: .86 }); foley.play("glassFall", { at: point, gain: .7, delay: .22 + min(.5, max(0, point.y - y) * .05) }); touch.noise?.(point, .5);
   }
@@ -84,9 +85,9 @@ const panes = (() => {
   let boomAt = -9; const boomed = V(); function blast(p, R = 8) {
     if (t - boomAt < .4 && t >= boomAt && boomed.distanceTo(p) < 1) return 0; boomAt = t; boomed.copy(p); let n = 0; const met = [];
     for (const s of sheets.values()) { const m = s.mesh; let o = m; while (o && o.visible && o !== scene) o = o.parent; if (o !== scene) continue; m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); a_.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld); if (a_.distanceTo(p) > R + m.geometry.boundingSphere.radius * 1.5) continue; for (const q of s.list.values()) if (!s.down.has(q.id)) { const c = q.c.clone().applyMatrix4(m.matrixWorld), d = c.distanceTo(p); if (d < R) met.push([d, q, c]); } }
-    met.sort((a, b) => a[0] - b[0]); for (const [d, q, c] of met) if (d < R * .7 && n < 60) { fall(q, c, c.clone().sub(p).normalize(), 2.4 * (1 - d / R)); n++; } else if (!q.hits) { q.hits = 1; q.s.hits.set(q.id, 1); mark(q, new T.Vector4(q.c.x + q.u.x * rnd(-.3, .3) * q.w, q.c.y, q.c.z + q.u.z * rnd(-.3, .3) * q.w, 2.3 + rnd(0, .4))); } return n;
+    met.sort((a, b) => a[0] - b[0]); for (const [d, q, c] of met) if (d < R * .7 && n < 60) { fall(q, c, c.clone().sub(p).normalize(), 2.4 * (1 - d / R)); n++; } else if (!q.hits) { q.hits = 1; q.s.hits.set(q.id, 1); mark(q, new T.Vector4(q.c.x + q.u.x * rnd(-.3, .3) * q.w, q.c.y, q.c.z + q.u.z * rnd(-.3, .3) * q.w, 2.3 + rnd(0, .4))); nick(q); } return n;
   }
-  function mend(q) { const i = fallen.indexOf(q); if (i >= 0) fallen.splice(i, 1); q.s.down.delete(q.id); q.s.hits.delete(q.id); q.hits = 0; mark(q, new T.Vector4()); q.s.o.onMend?.(q); }
+  function mend(q) { const i = fallen.indexOf(q); if (i >= 0) fallen.splice(i, 1); starred.delete(q); q.s.down.delete(q.id); q.s.hits.delete(q.id); q.hits = 0; mark(q, new T.Vector4()); q.s.o.onMend?.(q); }
   // ---- Pieces ----
   const NS = 340, bits = Array.from({ length: NS }, () => ({ on: false, rest: false, p: V(), v: V(), w: V(), q: new T.Quaternion(), s: V(), floor: 0, fx: 1e9, fz: 1e9 })), ob = new T.Object3D(), spin = new T.Quaternion(); let next = 0, moved = false, crunches = 0, stepAt = 0, tickAt = 0;
   const bitShape = (() => { const g = new T.BufferGeometry(), P = [], ring = [[-.62, -.30], [.10, -.52], [.66, -.12], [.30, .50], [-.34, .34]], f = (a, b, c) => P.push(...a, ...b, ...c); for (let i = 1; i < 4; i++) for (const s of [1, -1]) { const q = k => [ring[k][0], .5 * s, ring[k][1]]; s > 0 ? f(q(0), q(i + 1), q(i)) : f(q(0), q(i), q(i + 1)); } for (let i = 0; i < 5; i++) { const a = ring[i], b = ring[(i + 1) % 5]; f([a[0], .5, a[1]], [b[0], .5, b[1]], [a[0], -.5, a[1]]); f([b[0], .5, b[1]], [b[0], -.5, b[1]], [a[0], -.5, a[1]]); } g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; })();
@@ -101,12 +102,12 @@ const panes = (() => {
     const speed_ = hypot(x - was.x, z - was.z); was.set(x, y, z); if (near_.length && speed_ > .01 && speed_ < 1 && t > stepAt) { stepAt = t + (speed_ > .07 ? .26 : .42); crunches++; foley.play("glassCrunch", { gain: min(.34, .14 + .03 * near_.length), at: near_[0].p }); for (const b of near_) { b.rest = false; b.v.set(rnd(-.5, .5), rnd(.1, .5), rnd(-.5, .5)); if (b.s.x > .03) { b.s.x *= .8; b.s.z *= .85; } } }
     if (moved) { moved = false; for (let i = 0; i < heap.count; i++) { const b = bits[i]; ob.position.copy(b.p); ob.quaternion.copy(b.q); b.on ? ob.scale.copy(b.s) : ob.scale.setScalar(0); ob.updateMatrix(); heap.setMatrixAt(i, ob.matrix); } heap.instanceMatrix.needsUpdate = true; }
   } const was = V();
-  // ---- Weather through a broken window, and the glazier ----
+  // ---- Weather through a broken window ----
   let draught = 0, lookAt = 0, guests = false; const away = V();
   function frame(dt) {
     const e = finish.architecture.envMap, k = finish.architecture.envMapIntensity, near_ = max(foundry.within || 0, annex.within || 0); for (const m of looks) { if (e && m.envMap !== e && !(m === craft.glass)) { m.envMap = e; m.needsUpdate = true; } m.envMapIntensity = k * m.userData.pane.shine * (1 - .45 * near_); } if (e && bitMat.envMap !== e) { bitMat.envMap = e; bitMat.needsUpdate = true; } bitMat.envMapIntensity = k * 2.4; const night = 1 - sunLevel.value; stained.userData.pane.lamp.value = .25 + .55 * night; for (const [src, m] of lamps) m.userData.pane.lamp.value = max(0, min(1, (src.opacity - .07) / .55)) * (1 - .8 * near_);
     if (!guests && hotel.built) { guests = true; scene.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.transparent && o.material.color.getHex() === 0xffc47c && !sheets.has(o)) add(o); }); } // the hotel hangs its own windows; they join the rest here
-    if (!dt) return; if (heap.count) pieces(dt); if (t > lookAt || t < lookAt - 2) { lookAt = t + .3; draught = 0; const clock = now(); for (let i = fallen.length - 1; i >= 0; i--) { const q = fallen[i], m = q.s.mesh; let o = m; while (o && o !== scene) o = o.parent; if (!o) { if (q.s.o.onMend) { if (clock - q.at < 24) continue; q.s.o.onMend(q); } fallen.splice(i, 1); sheets.delete(m); continue; } q.world.copy(q.c).applyMatrix4(m.matrixWorld); const d = away.set(x, y + 1.5, z).distanceTo(q.world), age = clock - q.at; if (d < 9) draught += min(1.5, q.area) * (1 - d / 9) ** 1.5; if (age > 30 || age > 24 && d > 16) mend(q); } draught = min(1, draught); if (!fallen.length && heap.count && bits.every(b => !b.on || clock - b.born > 24)) { for (const b of bits) b.on = false; heap.count = 0; heap.visible = false; } }
+    if (!dt) return; if (heap.count) pieces(dt); if (t > lookAt || t < lookAt - 2) { lookAt = t + .3; draught = 0; const clock = now(); for (let i = fallen.length - 1; i >= 0; i--) { const q = fallen[i], m = q.s.mesh; let o = m; while (o && o !== scene) o = o.parent; if (!o) { if (q.s.o.onMend) { if (clock < repairs.due(q)) continue; q.s.o.onMend(q); } fallen.splice(i, 1); sheets.delete(m); continue; } q.world.copy(q.c).applyMatrix4(m.matrixWorld); const d = away.set(x, y + 1.5, z).distanceTo(q.world); if (d < 9) draught += min(1.5, q.area) * (1 - d / 9) ** 1.5; } draught = min(1, draught); if (!fallen.length && heap.count && bits.every(b => !b.on || clock - b.born > 30)) { for (const b of bits) b.on = false; heap.count = 0; heap.visible = false; } }
     // The gale that the walls kept out is felt and heard again.
     if (draught > .02 && weather.indoors > .3) { weather.wind(x, z, y + 1.6, away); weather.gale = max(weather.gale, away.length() * .75 * draught); }
   }
@@ -115,5 +116,5 @@ const panes = (() => {
   dress(craft.glass, { shine: 1.6 }); craft.glass.opacity = .12; dress(civic.glass); dress(glaze);
   for (const roof of railway.roofs) { roof.material = clear; roof.renderOrder = 3; add(roof, { size: 6 }); roof.userData.broken = sheets.get(roof).down; } for (const c of railway.panes) { c.material = clear; add(c, { own: true, weld: true }); }
   for (const c of liners) c.g.traverse(m => { if (m.isMesh && m.material === craft.glass) add(m, { weld: true, own: true }); });
-  return { add, strike, sheets, look, dress, has, fall, smash, blast, mend, fallen, seat, clear, stained, bits, heap, frame, surface: under, get draught() { return draught; }, get crunches() { return crunches; } };
+  return { add, strike, sheets, look, dress, has, fall, smash, blast, mend, fallen, starred, shed, stir: () => { moved = true; }, seat, clear, stained, bits, heap, frame, surface: under, get draught() { return draught; }, get crunches() { return crunches; } };
 })();

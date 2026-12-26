@@ -31,7 +31,7 @@ const beach = (() => {
   const fair = () => weather.rain < .12 && (weather.fog || 0) < .4 && !/storm|downpour|blizzard|flurries|dust|fog/.test(weather.kind) && !(snowfall.value > .2);
   const wanted = o => fair() && hours > 9.5 + o.late && hours < 18.4 + o.late * .5 && (!o.swims || day % 4 !== 3);
   const GATE = [X, -34.2], REAR = [166.9, -30.6], HOME = [166.9, -28.3], hutOf = o => huts[o.fem ? 1 : 0], put = (o, u, v) => { o.x = u; o.z = v; o.gait = null; };
-  function wear(o, k) { o.wear = k; o.body.userData.attire = k ? k + (o.fem ? "F" : "M") : (o.fem ? ["lady", "maid", "gown"] : ["captain", "suit", "smith"])[(o.i >> 1) % 3]; }
+  function wear(o, k) { o.wear = k; const nth = o.i >> 1; o.body.userData.attire = k ? outfits.pick(k, o.fem, nth + 6, day) : (o.fem ? ["lady", "maid", 0] : ["captain", 0, "smith"])[nth % 3] || outfits.pick("evening", o.fem, nth, day); }
   // They set off one after another and keep to their own side of the path.
   let setOff = 0; const lane = (o, p) => [p[0] + ((o.i % 3) - 1) * .62, p[1] - (o.i % 2) * .8];
   const front = (o, k = 1.75) => [o.u, o.v - HW - k];

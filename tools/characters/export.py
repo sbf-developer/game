@@ -101,6 +101,7 @@ def ao(P,N,B,rays=26,far=.24):
             h=B.ray_cast(o,Vector(v),far); c+=k; s+=k*(1 if h[0] is None else (h[3]/far)**.7)
         out[i]=s/max(c,1e-6)
     return out
+BARE=('swimM','swimF','nightM','nightF','underM','underF','vestM','longsM','bathM','setF','topF','slipF','tankF')
 RECT=[((.632,.175,1.0,.860),(0,0,560,1024)),((.352,.800,.772,1.0),(560,0,464,226)),((.10,.0,.66,.32),(560,226,464,222)),((.745,.85,.94,1.0),(560,448,176,140)),((0,.355,.16,.465),(736,448,150,104))]
 FULL=False
 def skinuv(uv,eye=False):
@@ -154,7 +155,7 @@ def relaxed(P,Wt,H):
             if j==k: M[i]=m
     Q=np.concatenate([P,np.ones((len(P),1))],1); return np.einsum('vb,bij,vj->vi',Wt,M,Q)[:,:3]
 def build(name,Bn,budget,hero=False):
-    global FULL; FULL=name in('gown','swimM','swimF','nightM','nightF','underM','underF')
+    global FULL; FULL=name=='gown' or name in BARE
     t0=time.time(); reset(); d=pickle.load(open(f'c_{name}.pkl','rb')); V=d['V'];H=d['H'];info=d['info'];pcs=d['pieces']; k_=1.78/1.67 if hero else 1.0
     for p in pcs:
         if p['name'] in('robe','skirt','cloak'): lo=.022; q=p['P'][:,1]; p['P'][:,1]=np.where(q<.10,lo+(np.clip(q,-.06,.10)+.06)/.16*(.10-lo),q)
@@ -199,12 +200,14 @@ def build(name,Bn,budget,hero=False):
     keep|=(V[:,1]>H[IDX['neck']][1]-neckline)&np.isin(DOM,['upchest','clavL','clavR','armL','armR','chest']); 
     for s in 'LR':
         a=((V-H[IDX['fore'+s]])@(H[IDX['hand'+s]]-H[IDX['fore'+s]]))/np.sum((H[IDX['hand'+s]]-H[IDX['fore'+s]])**2); keep|=np.isin(DOM,['twist'+s,'fore'+s])&(a>(.5 if name in('maid','hanF','hanM') else .74))
-    if name in('swimM','swimF','nightM','nightF','underM','underF'): keep[:]=True
+    if name in BARE: keep[:]=True
     if name=='gown': keep|=np.isin(DOM,['armL','armR','foreL','foreR','twistL','twistR','clavL','clavR','upchest'])
     keep[13380:]=False; hide=np.zeros(len(V),bool); byname={}; skin=(cKDTree(V[:13380].copy()),vnorm(V,FV[(FV<13380).all(1)])[:13380])
     for p in pcs: byname.setdefault(p['name'],[]).append(p)
     kill={}
-    if name in('nightM','nightF','underM','underF','swimF'): COVER.update(drawers=['BODY'],shirt=['BODY'],skirt=['BODY'])
+    if name in BARE: COVER.update(drawers=['BODY'],shirt=['BODY','drawers'],skirt=['BODY','shirt','drawers'],trunks=['BODY'],top=['BODY'],waistband=['BODY'])
+    if name=='vestM': COVER.update(shirt=['BODY','trunks','waistband'])
+    if name=='slipF': COVER.update(shirt=['BODY','skirt'],skirt=['BODY'])
     for on,un in COVER.items():
         for op in byname.get(on,[]):
             for u in un:
@@ -260,7 +263,7 @@ def build(name,Bn,budget,hero=False):
         CP.append(tP[g]);CN.append(N_[g]);CW.append(W_[g]);CU.append(uv.reshape(-1,2));CC.append(np.tile(c,(n,1))); sw=p['sway'][p['cU']][i][g] if cape else np.clip((H[0,1]-.05-tP[g][:,1])/.8,0,1)*(p['name'] in('skirt','tails','apron','robe'))*.5
         CX.append(np.stack([np.full(n,8 if cape else p['layer']),np.full(n,tint*255),np.full(n,p['metal']*255),np.floor(np.clip(sw,0,1)*127)*2+(p['name'] in('tails','apron'))*(sw>0)],1))  # odd sway marks an outer layer; far.append((tP,tT,W_,c,tint))
     P_=np.concatenate(CP);N_=np.concatenate(CN);W_=np.concatenate(CW);U_=np.concatenate(CU);C_=np.concatenate(CC);X_=np.concatenate(CX)
-    i,inv=weld((P_,2e4),(U_,2e3),(N_,30),(C_,1),(X_,1)); bi,bw=topw(W_[i]); A_=ao(P_[i],N_[i],B)
+    i,inv=weld((P_,2e4),(U_,2e3),(N_,30),(C_,1),(X_,1)); bi,bw=topw(W_[i]); A_=ao(P_[i],N_[i],B); A_=np.maximum(A_,.5*(name in BARE))
     J=dict(name=name,hair=info['haircol'],stubble=info.get('stubble',0),scale=k_)
     def mesh(P,N,uv,bi,bw,inv,extra,us):
         q=np.round(P/2.2*32767); assert np.abs(q).max()<32767

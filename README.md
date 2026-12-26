@@ -362,7 +362,7 @@ Guests keep their own hours. They bathe in bathing dress, dine in evening dress,
 ### Glass
 
 - Windows in stations, coaches, houses, cafes, the hotel, museum, mill, foundry, tower, Palm House and ships all behave alike. A fist cracks a pane, a bullet drills a hole with cracks round it, and a second shot, a heavy blow or a blast brings it down.
-- The pieces fall, lie on the floor and crunch. Wind gets in. The glazier has been by the next day.
+- The pieces fall, lie on the floor and crunch. Wind gets in. Each window is mended in its own time, some within hours, some after more than a day: a glazier walks up with the pane, uses a ladder if it is high, clears the teeth, sets the glass and putties it. Shots send him away and he comes back later. Labourers fill shell holes. Glass out of reach, or far from you, is mended unseen.
 
 ### The farm
 

@@ -154,64 +154,147 @@ def dune(sex):
     c=f.j('neck'); P=[p for p in f.pieces if p['name']=='cowl'][0]['P']; q=P[np.abs(P[:,0])<.02]; y=c[1]-.07; z=q[np.abs(q[:,1]-y)<.03][:,2].max(initial=.12); knob(f,'clasp',np.array([0,y,z+.004]),.02,gold)
     return f,dict(skin='young_african_female' if fem else 'middleage_african_male',eyes='darkbrown',hair=None,haircol=0x1a1310,stubble=0 if fem else .5,tint=['none'])
 
+WHITE=0xf4f0e6  # garments that take their colour in the game, see systems/outfits.js
 def suit():
-    f=Fig(person(sex='male',race={C:1},age=.78,muscle=.68,weight=.60,height=.68,prop=.6,extra={'chin/chin-prominent-incr':.3,'chin/chin-width-incr':.3,'head/head-square':.35})); w=base(f)
-    trousers(f,0x1b1d23,low=.05,tuck=.05,shr=-.03); shirt(f,0xe9e4d8,LINEN,hem=w-.05); jerk(f,0xcfc3a4,w-.03,VELVET,0xb08a45,name='waistcoat',off=.006,thick=.003)
-    shirt(f,0x17191f,WOOL,.024,name='coat',cuff=.90,hem=w-.05,frames=40,shr=-.03,neck=f.j('neck')[1]-.02)
+    f=grown('M1'); w=base(f)
+    trousers(f,WHITE,low=.05,tuck=.05,shr=-.03); shirt(f,0xe9e4d8,LINEN,hem=w-.05); jerk(f,0xcfc3a4,w-.03,VELVET,0xb08a45,name='waistcoat',off=.006,thick=.003)
+    shirt(f,WHITE,WOOL,.024,name='coat',cuff=.90,hem=w-.05,frames=40,shr=-.03,neck=f.j('neck')[1]-.02)
     p=f.pieces[-1]; cc=p['P'][p['F']].mean(1); gap=np.where(cc[:,1]>w,.020+.075*np.clip((cc[:,1]-w)/.3,0,1),.05); p['F']=p['F'][~((np.abs(cc[:,0])<gap)&(cc[:,2]>.02))]
-    skirt(f,0x17191f,w+.02,.40,.07,split=1.15,col=('trousers',),name='tails',base=.022); boots(f,0x0f0f11,.13)
+    skirt(f,WHITE,w+.02,.40,.07,split=1.15,col=('trousers',),name='tails',base=.022); boots(f,0x0f0f11,.13)
     cp=[p for p in f.pieces if p['name']=='coat'][0]['P']
     for s in (-1,1):
         for i in range(3):
             y=w+.06+i*.07; x=s*(.075+.05*np.clip((y-w)/.3,0,1)); q=cp[(np.abs(cp[:,0]-x)<.02)&(np.abs(cp[:,1]-y)<.02)]
             if len(q): knob(f,'button',np.array([x,y,q[:,2].max()+.004]),.007,0xb8b2a0,bone='chest')
     neckerchief(f,0xf2eee4)
-    return f,dict(skin='middleage_caucasian_male',eyes='blue',hair='short04',haircol=0x6b6157,stubble=1.,tint=['none'])
+    return f,dict(skin='mature_caucasian_male',eyes='blue',hair='short04',haircol=0x6b6157,stubble=1.,tint=['trousers','coat','tails'])
 def gown():
-    f=Fig(person(sex='female',race={C:1},age=.60,muscle=.50,weight=.54,height=.62,prop=.7)); w=base(f)+.02
-    shirt(f,0x1f5a4c,VELVET,.006,hem=w-.05,neck=f.j('neck')[1]-.045,sleeve=False); skirt(f,0x1f5a4c,w+.02,.045,.27,VELVET,.022,15,rows=40,col=(),hipkeep=.2,back=.25)
-    jerk(f,0x2a6e5d,w-.02,VELVET,0xd2b06a,wide=.13,top=.12,off=.006,thick=.003,name='bodice'); band(f,'hips',0,0xd2b06a,w-.012,w+.016,.006,'sash',ref=['shirt','skirt','bodice'],bw='spine',layer=VELVET,rows=4)
+    f=grown('F1'); w=base(f)+.02
+    shirt(f,WHITE,VELVET,.006,hem=w-.05,neck=f.j('neck')[1]-.045,sleeve=False); skirt(f,WHITE,w+.02,.045,.27,VELVET,.022,15,rows=40,col=(),hipkeep=.2,back=.25)
+    jerk(f,0xe2ddd2,w-.02,VELVET,0xd2b06a,wide=.13,top=.12,off=.006,thick=.003,name='bodice'); band(f,'hips',0,0xd2b06a,w-.012,w+.016,.006,'sash',ref=['shirt','skirt','bodice'],bw='spine',layer=VELVET,rows=4)
     boots(f,0x1c1614,.12); c=f.j('neck'); q=f.V[:13380]; y=c[1]-.055; z=q[(np.abs(q[:,0])<.02)&(np.abs(q[:,1]-y)<.015)][:,2].max(); knob(f,'pendant',np.array([0,y,z+.005]),.011,0xe0b75f)
-    return f,dict(skin='middleage_caucasian_female',eyes='blue',hair='rehmanpolanski_hair_bun_brown',haircol=0x8a5f34,tint=['shirt','skirt','bodice'])
-def trunks(f,color,low,top,name='trunks',off=.007,layer=LINEN,trim=None):
-    P,F,N,w_=f.select(lambda P,d:(P[:,1]<top)&(P[:,1]>low)&~isin(d,*SIDES('arm','fore','twist','hand','clav')))
-    bd=np.zeros(len(P),bool)
-    for L in loops(F): bd[L]=True
-    # Straight hems: the cut edge follows a level line, not the mesh.
-    P[bd&(P[:,1]>top-.05),1]=top-.004; P[bd&(P[:,1]<low+.05),1]=low+.006
-    P=smooth(P,F,4,.4,bd); P=P+vnorm(P,F)*(off+.010*sm(top-.12,low,P[:,1]))[:,None]; P,F=subdiv(P,F); W_=f.weights(P); f.add(name,P,F,W_,layer,color)
-    if trim is not None: band(f,'hips',0,trim,top-.03,top+.004,off+.003,'belt',ref=[name],bw='hips',layer=LINEN,rows=4)
-def swimM():
-    f=Fig(person(sex='male',race={C:1},age=.62,muscle=.74,weight=.56,height=.66,prop=.5,extra={'chin/chin-prominent-incr':.3,'head/head-square':.35})); k=f.j('shinL')[1]; h=f.j('hips')[1]
-    trunks(f,0x24476a,k+.16,h+.075,off=.010,trim=0xe4dcc8)
-    return f,dict(skin='middleage_caucasian_male',eyes='brown',hair='short01',haircol=0x5a4a3c,stubble=1.,tint=['trunks'])
-def swimF():
-    # A bathing costume of the 1910s: a sleeveless tunic, belted, over drawers to the thigh.
-    f=Fig(person(sex='female',race={C:1},age=.80,muscle=.55,weight=.60,height=.64,prop=.5)); h=f.j('hips')[1]; w=base(f)+.01; k=f.j('shinL')[1]
-    trunks(f,0x7a2733,k+.17,h+.075,off=.012,trim=None); shirt(f,0x8c2f3b,LINEN,.012,hem=w-.17,sleeve=False,neck=f.j('neck')[1]-.035); band(f,'hips',0,0xefe6d2,w-.004,w+.034,.013,'belt',ref=['trunks','shirt'],bw='hips',layer=LINEN,rows=4)
-    return f,dict(skin='middleage_caucasian_female',eyes='green',hair='rehmanpolanski_hair_bun_brown',haircol=0x7a4a28,tint=['trunks','shirt'])
-
-def nightM():
-    # What a man of the time slept in: a linen vest and long drawers to the knee.
-    f=Fig(person(sex='male',race={C:1},age=.78,muscle=.68,weight=.60,height=.68,prop=.6,extra={'chin/chin-prominent-incr':.3,'chin/chin-width-incr':.3,'head/head-square':.35})); k=f.j('shinL')[1]; h=f.j('hips')[1]; w=base(f)
-    trunks(f,0xcfc8b6,k+.05,h+.085,name='drawers',off=.013); shirt(f,0xe6dfcd,LINEN,hem=w-.11,sleeve=False,neck=f.j('neck')[1]-.03); band(f,'hips',0,0xd8d0bc,h+.045,h+.088,.012,'waistband',ref=['drawers','shirt'],bw='hips',layer=LINEN,rows=4)
-    return f,dict(skin='middleage_caucasian_male',eyes='blue',hair='short04',haircol=0x6b6157,stubble=1.,tint=['none'])
-def nightF():
-    # A plain linen nightdress: long sleeves, high neck, hem at mid shin.
-    f=Fig(person(sex='female',race={C:1},age=.60,muscle=.50,weight=.54,height=.62,prop=.7)); w=base(f)+.05
-    shirt(f,0xe4dccb,LINEN,.020,cuff=.84,hem=w-.05,neck=f.j('neck')[1]-.012); skirt(f,0xe4dccb,w+.02,.27,.17,LINEN,.012,14,rows=34,col=(),hipkeep=.15)
-    return f,dict(skin='middleage_caucasian_female',eyes='blue',hair='braid01',haircol=0x8a5f34,tint=['none'])
+    return f,dict(skin='mature_caucasian_female',eyes='blue',hair='rehmanpolanski_hair_bun_brown',haircol=0x8a5f34,tint=['shirt','skirt','bodice'])
+# ---- Guests of the hotel. Real grown bodies, and garments cut from the body surface along a smooth line ----
+def grown(kind,**k):
+    # Ages run from 0 (a young adult) to 1 (very old): these are people of fifty and over.
+    o=dict(M1=dict(sex='male',age=.64,muscle=.66,weight=.57,height=.52,extra={'chin/chin-prominent-incr':.3,'head/head-square':.35}),
+           M2=dict(sex='male',age=.76,muscle=.58,weight=.68,height=.48,extra={'head/head-round':.3,'nose/nose-volume-incr':.3}),
+           M3=dict(sex='male',age=.60,muscle=.70,weight=.50,height=.56,extra={'chin/chin-width-incr':.35,'nose/nose-hump-incr':.25}),
+           F1=dict(sex='female',age=.62,muscle=.52,weight=.56,height=.60),
+           F2=dict(sex='female',age=.76,muscle=.48,weight=.66,height=.56,extra={'head/head-round':.3}),
+           F3=dict(sex='female',age=.58,muscle=.56,weight=.52,height=.64,extra={'head/head-oval':.3,'nose/nose-hump-incr':.2}))[kind]
+    V=person(race={C:1},prop=.4,**{**o,**k})
+    if kind[0]=='F':
+        # Always under cloth: a plain rounded shape, so garments lie smooth.
+        a=apex(Fig(V)); keep=np.ones(len(V),bool)
+        for sg in (-1,1): q=V-[sg*a[0],a[1],0]; keep&=~((np.hypot(q[:,0],q[:,1])<.034)&(V[:,2]>.02))
+        for F in (FV[(FV<13380).all(1)],GF['helper-tights']): V=smooth(V,F,60,.5,keep|~np.isin(np.arange(len(V)),F))
+    return Fig(V)
+LOOKS=dict(M1=dict(skin='mature_caucasian_male',eyes='brown',hair='short04',haircol=0x6b5f54,stubble=1.),M2=dict(skin='mature_caucasian_male',eyes='brown',hair='short04',haircol=0x7d746a,stubble=1.1),M3=dict(skin='mature_caucasian_male',eyes='brown',hair='short01',haircol=0x54483f,stubble=.8),
+           F1=dict(skin='mature_caucasian_female',eyes='brown',hair='rehmanpolanski_hair_bun_brown',haircol=0x6e5b4c,stubble=0),F2=dict(skin='mature_caucasian_female',eyes='brown',hair='rehmanpolanski_hair_bun_brown',haircol=0x8f8478,stubble=0),F3=dict(skin='mature_caucasian_female',eyes='brown',hair='rehmanpolanski_hair_bun_brown',haircol=0x84604a,stubble=0))
+def looks(k,*tint): return dict(LOOKS[k],tint=list(tint) or ['none'])
+def clip(P,F,s):
+    "keep the part of a surface where s>0, cutting faces along the line itself"
+    T=tri(F); P=list(P); s=list(s); out=[]; cut={}
+    def mid(a,b):
+        k=(min(a,b),max(a,b))
+        if k not in cut: u=s[a]/(s[a]-s[b]); P.append(P[a]+(P[b]-P[a])*u); s.append(0.); cut[k]=len(P)-1
+        return cut[k]
+    for t in T.tolist():
+        q=[]
+        for a,b in zip(t,t[1:]+t[:1]):
+            if s[a]>0: q.append(a)
+            if (s[a]>0)!=(s[b]>0): q.append(mid(a,b))
+        for i in range(1,len(q)-1): out.append([q[0],q[i],q[i+1],q[i+1]])
+    P,F,_=compact(np.array(P),np.array(out)); return P,F
+def crotch(f):
+    m=(np.abs(f.tP[:,0])<.012)&(f.tP[:,1]<f.j('hips')[1]+.02)&(f.tP[:,1]>f.j('shinL')[1]); return f.tP[m][:,1].min()
+def apex(f):
+    P=f.V[:13380]; m=(np.abs(P[:,0])>.04)&(np.abs(P[:,0])<.13)&(P[:,1]>f.j('chest')[1]+.05)&(P[:,1]<f.j('neck')[1]-.08); q=P[m]; k=q[q[:,2].argmax()]; return abs(k[0]),k[1]
+def hemline(f,P,F,W,color,r,above):
+    "a rolled edge along the openings, but not where another garment lies over it"
+    keep=[L for L in loops(F) if above is None or P[L][:,1].mean()>above]; n0=len(f.pieces)
+    for L in keep:
+        m=np.zeros(len(P),bool); m[L]=True; G=F[m[F].any(1)]; Q,H_,u=compact(P,G); piping(f,'trim',Q,H_,W[u],color,r,0,LINEN)
+        # the strip cut out around the loop has a second, inner edge: only the true one stays
+        t=cKDTree(P[L]); f.pieces[n0:]=[p for p in f.pieces[n0:] if np.median(t.query(p['P'])[0])<r*1.6]
+def sheet(f,name,field,off=.005,color=WHITE,layer=LINEN,smo=6,trim=None,edge=.0028,low=None,flat=0,above=None):
+    top=f.j('neck')[1]+.03; low=low or crotch(f)-.32
+    P,F,N,w=f.select(lambda P,d:(P[:,1]>low)&(P[:,1]<top)&~isin(d,*SIDES('fore','twist','hand'))&~(isin(d,'armL','armR')&(np.abs(P[:,0])>.195)))
+    P,F=subdiv(P,F); 
+    if flat: P=np.where(((P[:,1]>f.j('spine')[1]+.04)&(P[:,2]>0))[:,None],smooth(P,F,flat,.5),P)
+    P=smooth(P,F,smo,.45); P=P+vnorm(P,F)*off
+    B=f.V[:13380]
+    for _ in range(2): P=pushout(P,F,B,f.bodyF,off*.85); P=smooth(P,F,1,.4)
+    P,F=clip(P,F,field(P)); W=f.weights(P); f.add(name,P,F,W,layer,color)
+    if trim is not None: hemline(f,P,F,W,trim,edge,above)
+def legs(f,rise=.0,front=.62,back=.34):
+    "leg openings of a pair of briefs: low at the back, rising to the side"
+    c=crotch(f); z=f.j('thighL')[2]
+    return lambda P: P[:,1]-(c-.012+rise+(back+(front-back)*sm(-.03,.05,P[:,2]-z))*np.clip(np.abs(P[:,0])-.045,0,.2))
+def hang(f,hem,out):
+    "the lower edge of a top hangs loose over what is worn below"
+    o=np.array([0,0,f.j('hips')[2]])
+    for p in f.pieces:
+        if p['name'] in('shirt','trim'): d=(p['P']-o)*[1,0,1]; p['P']=p['P']+d/np.linalg.norm(d,axis=1,keepdims=True).clip(1e-6)*out*sm(hem+.14,hem+.04,p['P'][:,1])[:,None]
+def level(y): return lambda P: P[:,1]-y
+def bodice(f,scoop,strap=(.100,.030),back=.0,arm=True):
+    "top edge of a sleeveless garment: a scooped neck and two straps over the shoulders"
+    xa,ya=apex(f); z=f.j('upchest')[2]+.01; sh=f.j('neck')[1]
+    def g(P):
+        x=np.abs(P[:,0]); w=sm(-.03,.05,P[:,2]-z); t=ya+scoop*w+(scoop*.4+back)*(1-w)+.030*np.exp(-((x-xa)/.05)**2)*w; side=.055*sm(xa+.035,xa+.085,x)
+        s=t-side-P[:,1]; xs=xa+(strap[0]-xa)*sm(ya+.02,sh-.05,P[:,1]); return np.maximum(s,np.where(P[:,1]>ya-.02,strap[1]*.5-np.abs(x-xs),-1))
+    return g
+def both(*a): return lambda P: np.min([q(P) for q in a],0)
+def shorts(f,low,top,name='trunks',off=.009,color=WHITE,trim=None,flare=.012,belt_=None):
+    P,F,N,w=f.select(lambda P,d:(P[:,1]>low-.06)&(P[:,1]<top+.05)&~isin(d,*SIDES('arm','fore','twist','hand','clav'))); P,F=subdiv(P,F); P=smooth(P,F,10,.45); P=P+vnorm(P,F)*(off+flare*sm(top-.10,low,P[:,1]))[:,None]
+    c=crotch(f); g=np.exp(-((P[:,1]-c)/.035)**2)*np.clip(1-np.abs(P[:,0])/.05,0,1); P[:,1]-=.010*g  # a little ease in the seat
+    a=.004*np.sin(P[:,0]*95+3*np.sin(P[:,1]*20))*sm(top-.08,low,P[:,1]); P=P+vnorm(P,F)*a[:,None]; P=pushout(P,F,f.V[:13380],f.bodyF,off*.7)
+    if belt_ is not None: B_,G_=clip(P+vnorm(P,F)*.0028,F,np.minimum(P[:,1]-(top-.026),top+.003-P[:,1])); f.add('waistband',B_,G_,f.weights(B_),LINEN,belt_)
+    P,F=clip(P,F,np.minimum(P[:,1]-low,top-P[:,1])); W=f.weights(P); f.add(name,P,F,W,LINEN,color)
+    if trim is not None: piping(f,'trim',P,F,W,trim,.0026,0,LINEN)
 def underM():
-    # Cotton undershorts with a button waistband, on a grown man.
-    f=Fig(person(sex='male',race={C:1},age=.80,muscle=.70,weight=.62,height=.68,prop=.6,extra={'chin/chin-prominent-incr':.3,'chin/chin-width-incr':.35,'head/head-square':.4})); k=f.j('shinL')[1]; h=f.j('hips')[1]
-    trunks(f,0x8fa3b5,k+.19,h+.070,off=.012,trim=0xe6e0d0)
-    return f,dict(skin='middleage_caucasian_male',eyes='brown',hair='short04',haircol=0x57483c,stubble=1.,tint=['trunks'])
+    f=grown('M1'); c=crotch(f); shorts(f,c-.13,f.j('hips')[1]+.055,off=.011,flare=.016,belt_=0xe9e3d4); return f,looks('M1','trunks')
+def vestM():
+    # A ribbed vest and short trunks.
+    f=grown('M2'); h=f.j('hips')[1]; c=crotch(f); sheet(f,'shirt',both(bodice(f,.055,(.100,.046)),level(h-.035)),.007,WHITE,smo=12,trim=0xe9e3d4); hang(f,h-.035,.011); shorts(f,c-.055,h+.050,off=.0105,flare=.004,belt_=0xe9e3d4); return f,looks('M2','trunks')
+def longsM():
+    # Long drawers to the ankle, tied at the waist.
+    f=grown('M3'); shorts(f,f.j('footL')[1]+.055,f.j('hips')[1]+.060,off=.009,flare=.010,belt_=0xd8d0bc); return f,looks('M3','trunks')
+def swimM():
+    f=grown('M3'); c=crotch(f); shorts(f,c-.075,f.j('hips')[1]+.045,off=.008,flare=.008,belt_=0xe9e3d4); return f,looks('M3','trunks')
+def bathM():
+    # The old one-piece: a sleeveless top and legs to the thigh in one, usually striped.
+    f=grown('M2'); c=crotch(f); sheet(f,'trunks',both(bodice(f,.075,(.102,.056)),level(c-.12)),.008,WHITE,smo=10,trim=0xe9e3d4); return f,looks('M2','trunks')
 def underF():
-    # A cotton camisole over drawers to the knee, on a grown woman.
-    f=Fig(person(sex='female',race={C:1},age=.80,muscle=.52,weight=.60,height=.64,prop=.5)); w=base(f)+.01; h=f.j('hips')[1]; k=f.j('shinL')[1]
-    trunks(f,0xe7dfd0,k+.10,h+.075,name='drawers',off=.013); shirt(f,0xe7dfd0,LINEN,.012,hem=w-.09,sleeve=False,neck=f.j('neck')[1]-.035); band(f,'hips',0,0x9fb0a4,h+.040,h+.075,.011,'waistband',ref=['drawers','shirt'],bw='hips',layer=LINEN,rows=4)
-    return f,dict(skin='middleage_caucasian_female',eyes='brown',hair='rehmanpolanski_hair_bun_brown',haircol=0x5d4636,tint=['none'])
-CAST=dict(underM=underM,underF=underF,nightM=nightM,nightF=nightF,suit=suit,gown=gown,swimM=swimM,swimF=swimF,duneF=lambda:dune('female'),duneM=lambda:dune('male'),ranger=ranger,maid=maid,smith=smith,lady=lady,captain=captain,knight=knight,monk=monk,hanF=lambda:robed('female','young_asian_female','elvs_reverse_french_braid_bun',0x9c5a56),hanM=lambda:robed('male','middleage_asian_male','rehmanpolanski_hair_bun_brown',0x44615f))
+    # A camisole over drawers to the knee.
+    f=grown('F1'); w=base(f)+.01; c=crotch(f); h=f.j('hips')[1]; shorts(f,f.j('shinL')[1]+.07,h+.06,'drawers',.011,flare=.020); sheet(f,'shirt',both(bodice(f,.07,(.100,.030)),level(h+.02)),.010,WHITE,smo=12,trim=0xf4f0e6,flat=16); return f,looks('F1','drawers','shirt')
+def setF():
+    # A plain bra and full briefs. In other colours, and wet, it is a bikini.
+    f=grown('F1'); xa,ya=apex(f); h=f.j('hips')[1]; z=f.j('upchest')[2]+.01; sh=f.j('neck')[1]
+    def bra(P):
+        x=np.abs(P[:,0]); w=sm(-.02,.05,P[:,2]-z); t=ya-.012+w*(.042+.034*np.exp(-((x-xa)/.05)**2)-.030*sm(xa+.04,xa+.08,x)); s=np.minimum(P[:,1]-(ya-.082),t-P[:,1]); xs=xa+(.098-xa)*sm(ya+.02,sh-.05,P[:,1])
+        return np.maximum(s,np.where(P[:,1]>ya-.03,.0095-np.abs(x-xs),-1))
+    sheet(f,'top',bra,.0085,smo=16,trim=0xffffff,edge=.0024,flat=16); sheet(f,'trunks',both(legs(f),lambda P:h+.050-P[:,1]),.005,smo=5,trim=0xffffff,edge=.0022); [p.update(name='trimt') for p in f.pieces if p['name']=='trim']
+    return f,looks('F1','top','trunks','trimt')
+def topF():
+    # A cropped cotton top and shorts.
+    f=grown('F3'); xa,ya=apex(f); c=crotch(f); h=f.j('hips')[1]; sheet(f,'top',both(bodice(f,.065,(.098,.036)),level(ya-.115)),.0085,smo=10,trim=0xe9e3d4,flat=16); shorts(f,c-.045,h+.060,off=.006,flare=.006,belt_=0xe9e3d4); return f,looks('F3','top','trunks')
+def slipF():
+    f=grown('F2'); w=base(f)+.03; sheet(f,'shirt',both(bodice(f,.06,(.098,.020)),level(w-.012)),.010,layer=VELVET,smo=12,trim=0xf4f0e6,flat=16,above=w+.05); hang(f,w-.012,.010); skirt(f,WHITE,w+.02,f.j('shinL')[1]+.03,.07,VELVET,.006,11,rows=26,col=(),base=.0125,hipkeep=.15); return f,looks('F2','shirt','skirt')
+def tankF():
+    # A one-piece bathing suit.
+    f=grown('F3'); sheet(f,'trunks',both(bodice(f,.065,(.098,.034),-.02),legs(f,.0,.45,.30)),.0085,smo=9,trim=0xe9e3d4,flat=16); return f,looks('F3','trunks')
+def swimF():
+    # A bathing costume of the 1910s: a belted tunic over drawers to the thigh.
+    f=grown('F2'); h=f.j('hips')[1]; w=base(f)+.01; c=crotch(f); shorts(f,c-.12,h+.05,'drawers',.008,flare=.012); sheet(f,'shirt',both(bodice(f,.085,(.102,.056)),level(w-.05)),.010,smo=12,trim=0xefe6d2,flat=16,above=w+.05); skirt(f,WHITE,w+.02,c-.06,.075,LINEN,.008,12,rows=16,col=(),base=.016,hipkeep=.3); band(f,'hips',0,0xefe6d2,w-.006,w+.030,.006,'belt',ref=['skirt','shirt'],bw='spine',layer=LINEN,rows=4,n=48); return f,looks('F2','drawers','shirt','skirt')
+def nightM():
+    # A linen nightshirt to the shin.
+    f=grown('M1'); w=base(f)+.02; shirt(f,WHITE,LINEN,.024,cuff=.86,hem=w-.05,neck=f.j('neck')[1]-.012); skirt(f,WHITE,w+.02,.34,.10,LINEN,.010,12,rows=30,col=(),base=.024,hipkeep=.15); return f,looks('M1','shirt','skirt')
+def nightF():
+    # A plain nightdress: long sleeves, high neck, hem at mid shin.
+    f=grown('F3'); w=base(f)+.05; shirt(f,WHITE,LINEN,.020,cuff=.84,hem=w-.05,neck=f.j('neck')[1]-.012); skirt(f,WHITE,w+.02,.27,.17,LINEN,.012,14,rows=34,col=(),hipkeep=.15); return f,looks('F3','shirt','skirt')
+CAST=dict(vestM=vestM,longsM=longsM,bathM=bathM,setF=setF,topF=topF,slipF=slipF,tankF=tankF,underM=underM,underF=underF,nightM=nightM,nightF=nightF,suit=suit,gown=gown,swimM=swimM,swimF=swimF,duneF=lambda:dune('female'),duneM=lambda:dune('male'),ranger=ranger,maid=maid,smith=smith,lady=lady,captain=captain,knight=knight,monk=monk,hanF=lambda:robed('female','young_asian_female','elvs_reverse_french_braid_bun',0x9c5a56),hanM=lambda:robed('male','middleage_asian_male','rehmanpolanski_hair_bun_brown',0x44615f))
 if __name__=='__main__':
     for n in sys.argv[1:]:
         t=time.time(); reset(); f,i=CAST[n](); pickle.dump(dict(V=f.V,H=f.H,T=f.T,pieces=f.pieces,info=i),open(f'c_{n}.pkl','wb')); print(n,round(time.time()-t),'s',sum(len(tri(p['F'])) for p in f.pieces),flush=True)
