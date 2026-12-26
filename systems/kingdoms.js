@@ -55,6 +55,9 @@ const kingdoms=(()=>{
   Object.assign(borders[3],{cause:"Saffron Court claims the western toll road",attacker:3,stake:"land"});
   const companies=[{name:"Grey Herons",size:5,employer:1},{name:"Copper Company",size:4,employer:3},
     {name:"Dawn Guard",size:4,employer:6}];
+  // Whoever wears the crown brings a temper to it, and the realm lives with that until the next one.
+  const tempers=[{name:"proud",war:.7},{name:"greedy",war:.5},{name:"bold",war:1.1},{name:"careful",war:-1.1},{name:"pious",war:-.4}];
+  const temper=s=>tempers[floor(hash(s.id*7.3+(s.line?.[0]?.serial??0)*3.1,s.line?.[0]?.name.length??4)*4.999)];
   function site(u,v){return sites.find(([,a,b])=>abs(a-u)<16&&abs(b-v)<16);}
   function local(u,v){return site(u,v)?.[0]??(lianzhou(u,v)?8:province(u,v));}
   function level(u,v,h){
@@ -501,6 +504,6 @@ const kingdoms=(()=>{
     if(!bag.Provisions||s.stock[0]>=s.capacity)return say(!bag.Provisions?"No provisions to give":"Granaries full");
     bag.Provisions--;s.stock[0]++;journal();say(s.name+" · "+s.stock[0]+" provisions in storage");
   }
-  return {log,colors,advance,succession,death,succeed,ledger,site,level,build,populate,routine,talk,supply,council,
+  return {temper,log,colors,advance,succession,death,succeed,ledger,site,level,build,populate,routine,talk,supply,council,
     local,landIds,companies,history,declare,settle,fronts,link,register,get turn(){return turn;}};
 })();

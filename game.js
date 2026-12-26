@@ -1389,7 +1389,7 @@ function beat(now) {
   try { frame(now); } catch (e) { fault(e, "frame"); try { filmPass.render(); } catch {} requestAnimationFrame(beat); }
 }
 // Extras that the world can do without. One that keeps failing is switched off.
-const extras = [["talk", dt => banter.frame(dt)], ["tips", dt => firstSteps.frame(dt)], ["thrift", () => thrift.frame()]];
+const extras = [["voyages", dt => voyages.frame(dt)], ["talk", dt => banter.frame(dt)], ["tips", dt => firstSteps.frame(dt)], ["thrift", () => thrift.frame()]];
 function extra(dt) { for (const x of extras) if (!x[2]) try { x[1](dt); } catch (e) { if (fault(e, x[0]) > 20) x[2] = true; } }
 if (document.readyState === "complete") requestAnimationFrame(beat); else addEventListener("load", () => requestAnimationFrame(beat));
 

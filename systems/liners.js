@@ -260,12 +260,14 @@ const skeldAir=makeLiner(true,new Vec(246,ground(246,44)+2,44),"Kestrel");
 skeldAir.wait=12;
 // Raise the berth until the car clears the slope beneath it.
 {const h=skeldAir.home;let top=-Infinity;for(let i=-4;i<=4;i++)for(const u of [-3.9,0,3.9])top=max(top,ground(h.x+u,h.z+i*2));h.y=max(h.y,top+.95);skeldAir.g.position.y=h.y;}
+// Skeld's boat lies on the open east coast. The bay by the spa is closed all round.
 function skeldBerth(){
-  let best=-Infinity,home;
-  for(let u=166;u<=399;u+=6)for(let v=-88;v<=-32;v+=5){
+  let best=-Infinity,home=null;
+  for(let u=424;u<=640;u+=6)for(let v=-84;v<=72;v+=6){
+    if(!seaway.open(u,v))continue;
     const h=linerClearance(submarine,u,v,PI/2);
-    const score=-h-.012*abs(u-210);
-    if(h< -2.1&&score>best){best=score;home=new Vec(u,-1.34,v);}
+    const score=-.4*max(0,-h-7)-.03*hypot(u-430,v+10);
+    if(h< -2.6&&score>best){best=score;home=new Vec(u,-1.34,v);}
   }
   return home;
 }
@@ -343,48 +345,13 @@ function staffNear() {
 
 // Sample a fresh itinerary at departure. A sub retraces its navigable channel
 // when recalled, including after a manual detour.
-function skyLeg(u,v,minRange=55){
-  for(let i=0;i<32;i++){
-    const a=Math.random()*tau,d=minRange+Math.random()*124;
-    const X=u+d*sin(a),Z=v+d*cos(a);
-    if([.2,.4,.6,.8,1].every(f=>{
-      const x=mix(u,X,f),z=mix(v,Z,f);
-      return x> -115&&x<405&&abs(z)<205&&!lianzhou(x,z)&&province(x,z)<2;
-    }))return {x:X,z:Z};
-  }
-  return {x:90,z:0};
-}
-function voyagePlan(c){
-  let {x:u,z:v}=c.g.position;
-  c.route=[];c.trail=[];c.altitude=66+24*Math.random();
-  if(!c.air&&c===submarine&&abs(u+30)<2){
-    c.route.push({x:-61,z:-18.6});u=-61;
-  }
-  const legs=3+floor(Math.random()*4);
-  for(let j=0;j<legs;j++){
-    if(c.air){
-      const p=skyLeg(u,v);c.route.push(p);u=p.x;v=p.z;
-      continue;
-    }
-    let best,score=-Infinity;
-    for(let i=0;i<28;i++){
-      const a=i*2.4+Math.random(),d=30+Math.random()*78;
-      for(let l=4;l<=d;l+=4){
-        const X=u+l*sin(a),Z=v+l*cos(a);
-        if(linerClearance(c,X,Z,PI/2)>-1.42)break;
-        const weight=l+Math.random()*22-(c.route.some(q=>hypot(q.x-X,q.z-Z)<24)?42:0);
-        if(l>=16&&weight>score){best={x:X,z:Z};score=weight;}
-      }
-    }
-    if(!best)break;
-    c.route.push(best);u=best.x;v=best.z;
-  }
-}
+// Errands, places and heights are the captains' business: voyages.js.
+function voyagePlan(c){voyages.plan(c);}
 function rememberWake(c){
   if(c.air||c.mode==="Returning"||c.mode==="Docking"||c.mode==="Moored")return;
   c.trail??=[];
   const p=c.g.position,last=c.trail.at(-1)||c.home;
-  if(hypot(p.x-last.x,p.z-last.z)>4)c.trail.push({x:p.x,z:p.z,r:c.g.rotation.y});
+  if(hypot(p.x-last.x,p.z-last.z)>4)voyages.track(c,{x:p.x,z:p.z,r:c.g.rotation.y});
 }
 function crewReply(o,lines){
   const pool=lines.filter(line=>line!==o.lastReply);
@@ -407,6 +374,7 @@ function crewLine(o,c){
       ["Four engines turning together. Hear that hum?","A good landing is quieter than a bad one."]:
       ["The ballast is trimmed.","Feel the deck level out as we change depth."]
   };
+  if((o.role==="Captain"||o.role==="Navigator")&&!c.manual&&Math.random()<.6)responses[o.role]=[voyages.line(c),...responses[o.role].slice(0,1)];
   crewReply(o,responses[o.role]);
 }
 function linerKey(k) {
@@ -600,7 +568,9 @@ function moveEscort(s,dt) {
     q.y>=1 && q.y<3.6 && hypot(q.x,q.z/2.65)<1.85;
   const a=q.x,b=q.z,h=q.y;
   floatHull(g);
-  if(!(s.change>t)){
+  // A ship under orders steers for its mark; one on its own wanders.
+  if(s.side_){s.course??=g.rotation.y;if(s.aim!==undefined&&!(s.shy>t))s.course=s.aim;s.pace??=1;}
+  else if(!(s.change>t)){
     s.course=g.rotation.y+(Math.random()-.5)*1.45;
     s.change=t+5+Math.random()*15;s.pace=.66+Math.random()*1.34;
   }
@@ -610,7 +580,7 @@ function moveEscort(s,dt) {
   const u=p.x-dt*sin(r)*s.pace,v=p.z-dt*cos(r)*s.pace;
   if(clear(u,v,r)){p.x=u;p.z=v;g.rotation.y=r;if(aboard)yaw+=turn;}
   else{
-    s.course=r+PI*.76;s.change=t+8;
+    s.course=r+(s.veer??=Math.random()<.5?1:-1)*PI*.6;s.change=t+8;s.shy=t+3+Math.random()*3;if(Math.random()<.03)s.veer*=-1;
     if(clear(p.x,p.z,r))g.rotation.y=r;
     else if(clear(2*p.x-u,2*p.z-v,g.rotation.y)){p.x=2*p.x-u;p.z=2*p.z-v;}
   }
@@ -678,12 +648,14 @@ function serviceRoute(c,dt) {
     const q=c.route?.[0];
     if(!q){c.mode="Returning";return;}
     target.x=q.x;target.z=q.z;
-    if(hypot(p.x-q.x,p.z-q.z)<.32){c.route.shift();return;}
+    if(hypot(p.x-q.x,p.z-q.z)<(q.through?(air?15:4.5):air?3:1.2))voyages.arrived(c);
   }
   const returning=c.mode==="Returning";
+  if(returning&&!air&&voyages.homeward(c)){c.speed*=.98;return;}
+  const leg=c.mode==="Outbound"?c.route?.[0]:null;
   if(returning&&!air&&c.trail?.length){
     const q=c.trail.at(-1);
-    if(hypot(p.x-q.x,p.z-q.z)<.28){c.trail.pop();return;}
+    if(hypot(p.x-q.x,p.z-q.z)<(c.trail.length>3?2.2:.28)){c.trail.pop();return;}
     target.x=q.x;target.z=q.z;
   }
   const dist=hypot(target.x-p.x,target.z-p.z);
@@ -706,10 +678,12 @@ function serviceRoute(c,dt) {
     c.trim=0;
     let heading=startR;
     if(moving) {
-      let travel=air && p.y<35?0:min(air?8.6:4.6,dist*4);
+      let travel=(air && p.y<35?0:min((air?8.6:4.6)*(leg?.pace??1),dist*(leg&&!leg.through?.5:4)))*(leg&&c.calling>t?.12:1);
       // Retrace the recorded orientations in reverse through narrow shoals.
       const course=Math.atan2(p.x-target.x,p.z-target.z);
       heading=air?course:returning?(c.trail?.at(-1)?.r??PI/2):course;
+      // Homeward she turns her bow to it wherever there is room to turn.
+      if(!air&&returning&&c.trail?.length>6&&linerClearance(c,p.x,p.z,course)<-1.9)heading=course;
       if(!air&&!returning){
         for(const f of [.25,.5,.75,1]){
           const a=mix(r,course,f);
@@ -729,7 +703,7 @@ function serviceRoute(c,dt) {
     turn=max(-.68,min(.68,Math.atan2(sin(heading-r),cos(heading-r))*1.6));
     c.speed=mix(c.speed,hypot(vx,vz),1-Math.exp(-dt*2));
     const setPoint=air?(moving||c.mode==="Ascending"?depth:c.home.y):
-      moving?-min(18,1.34+hypot(p.x-c.home.x,p.z-c.home.z)*.18):c.home.y;
+      moving?(leg?.up&&c.calling>t?-1.34:-min(leg?.deep??9,1.34+hypot(p.x-c.home.x,p.z-c.home.z)*.18)):c.home.y;
     lift=max(air?-3.2:-1.6,min(air?4:1.8,(setPoint-p.y)*1.2));
     if(c.damage)lift=-2.6-c.damage*1.35;
     if(!air && returning && p.y< -1.5 && hypot(p.x-c.home.x,p.z-c.home.z)<9) lift=1.5;
@@ -748,7 +722,7 @@ function serviceRoute(c,dt) {
     else if(returning&&linerClearance(c,u,v,PI/2)<-1.14){rotation=PI/2;bottom=linerClearance(c,u,v,rotation);}
   }
   if((!air && (bottom> -0.91 || bottom>p.y+.06 && c.manual)) ||
-    (air && (!c.manual && (lianzhou(u,v) || province(u,v)>1) || c.manual && bottom>p.y+.1))) {
+    (air && c.manual && bottom>p.y+.1)) {
     if(c.manual&&abs(c.speed)>.8)bridge.bump(c,abs(c.speed),null);
     c.speed*=c.manual?-.22:0;
     bottom=linerClearance(c,p.x,p.z,r);
@@ -781,7 +755,7 @@ function serviceRoute(c,dt) {
     c.lift=max(0,c.lift);
   }
   if((c.mode==="Landing"||c.mode==="Docking") && abs(p.y-max(bottom,c.home.y))<.18) {
-    c.mode="Moored";c.wait=t+29+Math.random()*32;
+    c.mode="Moored";c.errand=null;c.wait=t+35+Math.random()**2*300;
   }
   if(c.mode==="Moored") {p.x=c.home.x;p.z=c.home.z;}
   const roll=c.damage?.065*sin(t*2.7)*c.damage:0;

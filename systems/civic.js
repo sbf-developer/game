@@ -242,7 +242,7 @@ function memorialGarden(add,u,y,v,k){
     }
     section("Dispatches from the courts",borders.filter(e=>e.mode!=="peace"||!e.remote&&e.a<4).map(e=>states[e.a].name+" and "+states[e.b].name+
       ({war:" are at war.",alliance:" are allied.",peace:" are at peace."}[e.mode]||" · "+e.mode)+(e.mode==="war"&&e.cause?" "+e.cause:"")));
-    section("Port & sky",liners.map(c=>c.name+" · "+c.mode+" · "+abs(Math.round(c.g.position.x))+(c.g.position.x<0?" W / ":" E / ")+abs(Math.round(c.g.position.z))+(c.g.position.z<0?" N":" S")));
+    section("Port & sky",liners.map(c=>c.name+" · "+(["Outbound","Ascending"].includes(c.mode)&&c.bound?"Bound for "+c.bound:c.mode)+" · "+abs(Math.round(c.g.position.x))+(c.g.position.x<0?" W / ":" E / ")+abs(Math.round(c.g.position.z))+(c.g.position.z<0?" N":" S")));
     section("Latest reports",reports.length?reports.slice(0,5):["No new reports this edition."]);
     section("In memoriam",deaths.length?deaths.slice(0,4):["No deaths reported."]);
     paper.hidden=false;paper.scrollTop=0;
