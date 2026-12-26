@@ -357,11 +357,7 @@ function fleetFrame(dt, local) {
       dz = -6 * (f * cos(yaw) + s * sin(yaw));
       lift = 5 * (+!!keys.Space - !!keys.KeyC);
     } else if (t > b.wait) {
-      if(b.phase&&!b.destination){
-        b.legs??=2+floor(Math.random()*4);
-        b.destination=skyLeg(p.x,p.z,44);
-        b.cruise=51+Math.random()*37;
-      }
+      if(b.phase&&!b.destination)voyages.drift(b);
       const du=(b.phase?b.destination.x:b.u)-p.x,
         dv=(b.phase?b.destination.z:b.v)-p.z;
       const distance = hypot(du, dv);
@@ -369,7 +365,7 @@ function fleetFrame(dt, local) {
         dx=du;dz=dv;
         lift = -2;
         if (p.y <= max(0, ground(p.x, p.z)) + 0.1) {
-          b.wait = t + 19+Math.random()*28; b.destination=null;b.legs=null;
+          b.wait = t + 24+Math.random()**2*210; b.destination=null;b.legs=null;b.errand=null;
           b.phase = 1;
           b.vy = 0;
           lift = 0;
@@ -377,18 +373,20 @@ function fleetFrame(dt, local) {
       } else {
         lift = max(-3, min(4, (b.cruise||57) + 4 * sin(t * 0.17) - p.y));
         if (p.y > 23) {
-          dx = du * min(0.56, 4 / distance);
-          dz = dv * min(0.56, 4 / distance);
+          dx = du * min(0.56, (b.phase?b.pace||4:4) / distance);
+          dz = dv * min(0.56, (b.phase?b.pace||4:4) / distance);
         }
-        if (b.phase && distance < 1.6 && p.y > 23) {b.destination=null;if(--b.legs<=0){b.phase=0;b.legs=null;}}
+        if (b.phase && distance < 6 && p.y > 23) voyages.floated(b);
       }
     } else b.vx = b.vz = b.vy = 0;
     const flightWeight = min(1, max(0, (p.y - max(0, ground(p.x, p.z))) / 4));
     const drift = windPower.value * flightWeight*(b.manual?1:.53);
     const pressure = sin(t * 1.29 - p.x * 0.132 - p.z * 0.065);
     if (b.manual || b.phase !== 0) {
-      dx += drift * (0.49 + 0.32 * pressure);
-      dz += drift * (0.21 + 0.18 * sin(t * 1.8 + p.x * 0.15));
+      // The air carries it, whichever way the air is going.
+      const wa = windAngle();
+      dx += drift * (0.55 * cos(wa) + 0.28 * pressure);
+      dz += drift * (0.55 * sin(wa) + 0.18 * sin(t * 1.8 + p.x * 0.15));
     }
     // Basket swings against changes in horizontal velocity.
     const tilt =
@@ -417,7 +415,7 @@ function fleetFrame(dt, local) {
           c.objects.reduce((m, o) => (o.door ? max(m, roof(o, a, d)) : m), top),
         -Infinity,
       );
-    if ((b.manual || (!lianzhou(u,v) && province(u,v)<=1)) && base < p.y + 0.24 && ceiling(u, v) <= p.y) {
+    if (base < p.y + 0.24 && ceiling(u, v) <= p.y) {
       p.x = u;
       p.z = v;
     }

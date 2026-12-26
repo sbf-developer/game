@@ -18,7 +18,7 @@ const banter = (() => {
   const events = {}, note = (k, data = {}, last = 240) => { events[k] = { ...data, at: t, until: t + last, x: data.x ?? x, z: data.z ?? z }; };
   let S = {}, F = {}, factsAt = -9;
   const heard = (k, far = 260) => { const e = events[k]; return e && e.until > t && hypot(e.x - x, e.z - z) < far ? e : null; };
-  const quarrel = c => !c ? "a road" : /grain|food/i.test(c) ? "grain" : /toll|road/i.test(c) ? "the toll road" : /meadow|graz/i.test(c) ? "some meadows" : "a strip of land";
+  const quarrel = c => !c ? "a road" : /grain|food/i.test(c) ? "grain" : /toll|road/i.test(c) ? "the toll road" : /meadow|graz/i.test(c) ? "some meadows" : /toll|insult|envoy|pride|flag/i.test(c) ? "an insult" : /ship|sea|harbour/i.test(c) ? "a ship" : "a strip of land";
   const at = (p, r) => p && hypot((p.x ?? p[0]) - x, (p.z ?? p[1]) - z) < r;
   function facts() {
     if (t - factsAt < 2.5 && t >= factsAt) return F; factsAt = t; F = {}; S = {}; const home = kingdoms.local(x, z), s = states[home] || states[0], war = kingdoms.fronts(s)[0], pal = borders.find(e => e.mode === "alliance" && (e.a === s.id || e.b === s.id)), other = e => states[e.a === s.id ? e.b : e.a].name;

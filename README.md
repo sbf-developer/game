@@ -3,10 +3,10 @@
 ## Crew and exploration
 
 **Aurelia · Gold marker · 1 W, 34 S**
-The airship waits for 58 seconds on the first visit, flies a circuit, then lands again. Approach the gondola on foot or by glider and press **E**. Descend onto the envelope to walk along its crown. **E** takes you inside from the roof. **G** launches the glider. Damage causes a leak and an emergency descent. The crew repairs the ship after 32 seconds on the ground.
+The airship waits for 58 seconds on the first visit, then goes wherever her captain's errand takes her, and comes home to land. Approach the gondola on foot or by glider and press **E**. Descend onto the envelope to walk along its crown. **E** takes you inside from the roof. **G** launches the glider. Damage causes a leak and an emergency descent. The crew repairs the ship after 32 seconds on the ground.
 
 **Nautilus · Cyan marker · 20 W, 18 N**
-Go to the end of the western pier. Press **E** to enter while the submarine is moored, or swim up to the hull while it is away. It departs after 70 seconds, dives west of the quay, and returns. In shallow water, travel west before diving. **X** exits to the quay when docked or into the water when underway.
+Go to the end of the western pier. Press **E** to enter while the submarine is moored, or swim up to the hull while it is away. It departs after 70 seconds, goes on an errand through the open sea, and returns. In shallow water, travel west before diving. **X** exits to the quay when docked or into the water when underway.
 
 **Aboard either vessel**
 Walk forward from the engine room through the saloon to the bridge. **E** takes the helm or returns control to the captain. Use **W/S** for thrust, **A/D** to steer, **Space** to rise and **C** to descend. **L** calls for a return to the berth. **V** changes camera. **X** exits. Speak to the steward, medic or engineer with **E** nearby. Use the heading display to check the room and depth or clearance.
@@ -279,6 +279,9 @@ Walk east from the starting meadow toward the gold radar marker. Two steam train
 - Weapons, reloading and food work everywhere on the train.
 
 ## Vessels
+
+- Airships, balloons and submarines have errands: mail, passengers, trade, patrol, survey, sightseeing, smuggling. Captains choose where to go, how high or deep and how long to stay, change their minds, run from storms and keep clear of battles. Balloons go where the wind takes them. Submarines and warships keep to the open sea.
+- At sea there are convoys, patrols, visits and exercises as well as battles. War brings lines of battle, chases, raids, ambushes, blockades, boardings and night actions, led by admirals of different temper. Beaten ships strike their colours or run. Results reach the newspaper and people's talk, and long quiet spells lie between.
 
 - Submarine and zeppelin: take the helm with **E**, then look where you want to go. **W** and **S** set the engines, **F** switches the searchlights and **V** goes round the usual three views. Hulls collide with boats, whales and the seabed.
 - Zeppelin envelope: walk to the nose and over the edge. **G** opens the glider.

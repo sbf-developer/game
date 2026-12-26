@@ -5,7 +5,7 @@
   const press = c => { onkeydown({ code: c, key: c, preventDefault() {}, repeat: false, target: document.body }); onkeyup?.({ code: c, key: c, preventDefault() {}, target: document.body }); };
   st(4); sanctuary = t + 1e6; third = false; hours = 11;
   // A warship answers its tiller.
-  borders.forEach(e => e.mode = "war"); for (let j = 0; j < 90 && !flotilla.length; j++) { x = -70 - j * 22; z = -75; y = 1; t += 6; navalFrame(.04); }
+  borders.forEach(e => e.mode = "war"); for (let j = 0; j < 90 && !flotilla.length; j++) { x = -70 - j * 22; z = -75; y = 1; t += 6; nextBattle = 0; navalFrame(.04); }
   check(flotilla.length, "no warships"); const s = flotilla[0]; borders.forEach(e => e.mode = "peace"); swim = glide = falling = false; mounted = climb = null; sailing = false;
   const board = () => { s.g.updateMatrixWorld(true); const p = s.g.localToWorld(new Vec(0, 2.03, 2.66)); x = p.x; y = p.y; z = p.z; vy = travelX = travelZ = 0; }; board(); st(1); board();
   check(/helm/i.test(deckAction(false)), "no helm offered: " + deckAction(false)); deckAction(true); check(helm.active && helm.ship === s, "helm not taken");
