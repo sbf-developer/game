@@ -38,7 +38,7 @@ for (const m of [sky.material, sea.material]) {
   m.fragmentShader = "uniform vec4 airFog,boltGlow;uniform vec3 airTint;uniform float cover,gloom;\n" + (m === sea.material ? airGLSL() : "") + m.fragmentShader;
 }
 sky.material.uniforms.rain = coverSky;
-sea.material.uniforms.snowAtSea = snowfall;
+sea.material.uniforms.snowAtSea = snowfall; leavesMaterial.uniforms.gloom = gloomSky;
 sky.material.fragmentShader = sky.material.fragmentShader
   .replace("c=mix(c,storm,rain*.94);", "storm*=mix(1.20,.46,gloom);c=mix(c,storm,rain*.96);")
   .replace(/}\s*$/, `

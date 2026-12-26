@@ -1365,6 +1365,7 @@ function frame(now) {
   powder.frame(active ? dt : 0);
   if (active) banner.frame();
   banter.frame(active ? dt : 0);
+  thrift.frame();
   firstSteps.frame(active ? dt : 0);
   jungle.frame(active ? dt : 0);
   arbor.frame();
