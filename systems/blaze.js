@@ -52,7 +52,7 @@ const blaze = (() => {
   let stacked = false;
   function frame(dt) {
     if (!stacked && typeof farm !== "undefined" && farm.hay?.length) { stacked = true; for (const q of farm.hay) add(Object.assign(q, { h: q.h || 1.3, life: q.life || 32 })); }
-    own.px.value = renderer.domElement.height * .5 / Math.tan(cam.fov * PI / 360); own.fogC.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b); own.fogD.value = scene.fog.density; if (!dt) return;
+    own.px.value = drawnHeight() * .5 / Math.tan(cam.fov * PI / 360); own.fogC.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b); own.fogD.value = scene.fog.density; if (!dt) return;
     glowUp *= Math.exp(-dt * 15); flash.intensity = glowUp > .1 ? glowUp : 0; const near_ = [];
     for (let i = lit.length - 1; i >= 0; i--) { const f = lit[i], o = f.o; f.age += dt; const power = min(1, f.age / 3) * clamp01((f.life - f.age) / 5) * (1 - .6 * (weather.wet || 0)), d = hypot(o.x - x, o.z - z); if (d < 130) flamesAt(o, power, dt, f); near_.push([d, o, power]);
       if (o.mesh && o.mesh.material?.color) o.mesh.material.color.setScalar(1 - .86 * min(1, f.age / f.life * 1.4)); if (o.sink !== false && o.mesh) o.mesh.scale.y = 1 - .78 * smooth(clamp01((f.age / f.life - .35) / .6));

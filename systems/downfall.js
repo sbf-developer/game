@@ -103,7 +103,7 @@ const downfall = (() => {
   function frame(dt, o) {
     cam.getWorldPosition(eye); if (dt) { const q = hypot(eye.x - was.x, eye.y - was.y, eye.z - was.z); if (q < 6) sweep.lerp(was.subVectors(eye, was).divideScalar(dt), 1 - Math.exp(-dt * 14)); else sweep.set(0, 0, 0); was.copy(eye); } else sweep.multiplyScalar(.8);
     const f = U, on = o.on && realm === "home" && !inside, level = qualityIndex; f.way.value.set(o.wx, -(o.down), o.wz); blowRun.set((blowRun.x + o.wx * dt) % 360, 0, (blowRun.z + o.wz * dt) % 360); f.laps.value = (f.laps.value + dt) % LAP;
-    f.amount.value = min(1, o.amount); f.big.value = o.big; f.snow.value = o.snow; f.sand.value = o.sand; f.gale.value = weather.gale; f.dry.value = o.roofed ? 1 : 0; f.wide.value = max(26, roofRadius + 3); f.pix.value = 2 * Math.tan(cam.fov * PI / 360) / max(1, renderer.domElement.height);
+    f.amount.value = min(1, o.amount); f.big.value = o.big; f.snow.value = o.snow; f.sand.value = o.sand; f.gale.value = weather.gale; f.dry.value = o.roofed ? 1 : 0; f.wide.value = max(26, roofRadius + 3); f.pix.value = 2 * Math.tan(cam.fov * PI / 360) / max(1, drawnHeight());
     f.drip.value = level && o.snow < .5 ? max(0, min(1, weather.rain * 1.2 + (weather.wet - .25) * .8)) : 0;
     lamps.pool.forEach((l, i) => { lampAt[i].set(l.position.x, l.position.y, l.position.z, l.intensity > .01 ? l.distance || 14 : 0); lampHue[i].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity); });
     const D = max(f.amount.value, o.sand), falls = D > .01, wet = f.drip.value > .05;

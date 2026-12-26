@@ -95,8 +95,18 @@ const filmPass=(()=>{
       gl_FragColor=vec4(col,min(d,2000.));
     }`});
   const display=new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,
-    fragmentShader:`varying vec2 tex;uniform sampler2D image;void main(){
-      vec3 c=texture2D(image,tex).rgb;
+    fragmentShader:`varying vec2 tex;uniform sampler2D image;uniform vec2 pixel;
+    // Catmull-Rom in five taps keeps edges crisp when the picture is smaller than the screen;
+    // then a little sharpening, never beyond what the neighbours hold, so nothing gets a halo.
+    vec3 at(vec2 p){return texture2D(image,p).rgb;}
+    void main(){
+      vec2 q=tex/pixel,c0=floor(q-.5)+.5,f=q-c0;
+      vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;
+      vec2 a=(c0-1.)*pixel,b=(c0+w2/w12)*pixel,d=(c0+2.)*pixel;
+      vec4 s=vec4(at(vec2(b.x,a.y)),1.)*w12.x*w0.y+vec4(at(vec2(a.x,b.y)),1.)*w0.x*w12.y+vec4(at(b),1.)*w12.x*w12.y+vec4(at(vec2(d.x,b.y)),1.)*w3.x*w12.y+vec4(at(vec2(b.x,d.y)),1.)*w12.x*w3.y;
+      vec3 c=s.rgb/s.a,n=at(tex+vec2(0.,pixel.y)),e=at(tex+vec2(pixel.x,0.)),o=at(tex-vec2(0.,pixel.y)),v=at(tex-vec2(pixel.x,0.)),m=at(tex);
+      vec3 lo=min(m,min(min(n,e),min(o,v))),hi=max(m,max(max(n,e),max(o,v)));
+      c=clamp(c+(c-(n+e+o+v)*.25)*.32,lo,hi);
       c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.92);
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -114,7 +124,7 @@ const filmPass=(()=>{
       sceneTarget=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1)});
       history=make();write=make();
     }
-    const w=canvas.width,h=canvas.height;
+    const w=Math.max(16,Math.round(canvas.width*resolutionFactor)),h=Math.max(16,Math.round(canvas.height*resolutionFactor));
     if(sceneTarget.width!==w||sceneTarget.height!==h){
       for(const rt of [sceneTarget,history,write])rt.setSize(w,h);
       frame=0;
@@ -155,5 +165,5 @@ const filmPass=(()=>{
     onto(()=>{if(high()){const v=sceneTarget.viewport.clone();sceneTarget.viewport.set(0,0,2,2);renderer.setRenderTarget(sceneTarget);renderer.render(scene,cam);sceneTarget.viewport.copy(v);}
       else{renderer.getViewport(tiny);renderer.setViewport(0,0,2,2);renderer.render(scene,cam);renderer.setViewport(tiny);}});
   }
-  return {render,compile,peek};
+  return {render,compile,peek,high};
 })();

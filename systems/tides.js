@@ -13,6 +13,9 @@ for (let i = 0; i < surfacePoints.count; i++)
   );
 sea.geometry.dispose();
 sea.geometry = swellGrid;
+// Every second point is plenty for waves eleven metres long on a small chip.
+const seaFull = swellGrid.index, seaLight = (() => { const a = []; for (let j = 0; j < 128; j += 2) for (let i = 0; i < 128; i += 2) { const p = j * 129 + i, q = p + 258; a.push(p, q, p + 2, q, q + 2, p + 2); } return new T.BufferAttribute(new Uint16Array(a), 1); })();
+sea.onBeforeRender = () => { const want = thrift.coarse > 1.6 ? seaLight : seaFull; if (swellGrid.index !== want) swellGrid.setIndex(want); };
 sea.material.uniforms.amplitude = swellHeight;
 sea.material.vertexShader = `
 uniform float amplitude,t;

@@ -28,23 +28,16 @@ let resolutionFactor = 1,
 // Adjust slowly and leave High at the selected resolution.
 let settleUntil = 0;
 function adapt(seconds) {
-  if (!prefs.auto || !active || !atlas.hidden || qualityIndex === 2 || inside || seconds > 0.2)
-    return;
-  elapsed += seconds;
-  samples++;
-  if (elapsed < 3) return;
-  let fps = samples / elapsed,
-    previous = resolutionFactor;
-  elapsed = 0;
-  samples = 0;
-  if (fps < 29) { resolutionFactor = max(0.72, resolutionFactor - 0.14); settleUntil = t + 45; }
-  else if (fps > 56 && t > settleUntil && !glide && !falling) resolutionFactor = min(1, resolutionFactor + 0.07);
-  if (previous !== resolutionFactor) resize();
+  if (typeof thrift !== "undefined") thrift.pace(seconds);
 }
+// On High the world is drawn into a picture of its own, which can be smaller than the screen
+// and is sharpened as it is laid on; otherwise the canvas itself shrinks.
+const inner = () => typeof filmPass !== "undefined" && filmPass.high();
+const drawnHeight = () => renderer.domElement.height * (inner() ? resolutionFactor : 1);
 function resize() {
   redraw = true;
   let scale =
-    min(prefs.scale > 100 ? 2 : 1, ([850, 1200, 1800][qualityIndex] / innerWidth) * prefs.scale / 100) * resolutionFactor;
+    min(prefs.scale > 100 ? 2 : 1, ([850, 1200, 1800][qualityIndex] / innerWidth) * prefs.scale / 100) * (inner() ? 1 : resolutionFactor);
   renderer.setSize(innerWidth * scale, innerHeight * scale, false);
   canvas.style.width = "100%";
   canvas.style.height = "100%";
@@ -1055,7 +1048,7 @@ function frame(now) {
     let d = min(hypot(c.a * 32 + 16 - x, c.b * 32 + 16 - z), drone.span(c.a * 32 + 16, c.b * 32 + 16));
     c.land.geometry.setDrawRange(
       0,
-      d > [50, 68, 95][qualityIndex] ? c.detailStart : Infinity,
+      d > [50, 68, thrift.small ? 72 : 95][qualityIndex] ? c.detailStart : Infinity,
     );
     c.land.visible = d < [131, 174, 214][qualityIndex] && (y > -1.66 || d < 63);
     woodlandFrame(c, d);
