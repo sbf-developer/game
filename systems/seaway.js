@@ -6,7 +6,9 @@ const seaway = (() => {
   // Mirror Lake and Reed Lake lie in every basin, even where the sea reaches round them.
   const lake = (u, v) => { const [a, b] = basin(u, v); return hypot(a * .88, b) < 34 || hypot(u, v) > 280 && hypot((a - 57) * .88, b + 8) < 27; };
   // The highest ground under a cell: the shallowest a keel would find there.
-  function shoal(i, j) { const k = key(i, j); let h = deep.get(k); if (h !== undefined) return h; const u = mid(i), v = mid(j); if (lake(u, v)) h = 9; else { h = ground(u, v); if (h < -1) for (const [a, b] of around) h = max(h, ground(u + a * 6.5, v + b * 6.5)); } if (deep.size > 90000) { deep.clear(); wide.clear(); } deep.set(k, h); return h; }
+  // The piers of the railway viaduct close the water under it to hulls and masts alike.
+  const piers = (u, v) => { const r = railPath.near(u, v); return !!r && r.d < 12; };
+  function shoal(i, j) { const k = key(i, j); let h = deep.get(k); if (h !== undefined) return h; const u = mid(i), v = mid(j); if (lake(u, v) || piers(u, v)) h = 9; else { h = ground(u, v); if (h < -1) for (const [a, b] of around) h = max(h, ground(u + a * 6.5, v + b * 6.5)); } if (deep.size > 90000) { deep.clear(); wide.clear(); } deep.set(k, h); return h; }
   // Is this the sea? Walk outward until enough water has been found, or none is left.
   function open(u, v) {
     const i0 = cell(u), j0 = cell(v), k0 = key(i0, j0); if (shoal(i0, j0) > -1.9) return false; if (wide.has(k0)) return wide.get(k0); const seen = new Set([k0]), q = [[i0, j0]]; let big = false;

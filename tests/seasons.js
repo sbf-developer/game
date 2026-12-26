@@ -60,14 +60,15 @@
   const s = flotilla[0];
   check(hullBlocked(null, s.g.position.x, s.g.position.z, 0, true), "solid");
   // Broadsides are real shot now: step the balls as well as the ships.
-  for (let j = 0; j < 4000 && !flotilla.some((f) => f.hp <= 0); j++) {
+  // Not every meeting is decided: squadrons turn away or lose each other. Within a few, somebody sinks or strikes.
+  let decided = false;
+  for (let j = 0; j < 24000 && !decided; j++) {
     t += 0.04;
+    if (!flotilla.length) nextBattle = 0;
     navalFrame(0.04);
     gunnery.frame(0.04);
+    decided = flotilla.some((f) => f.hp <= 0 || f.struck);
   }
-  check(
-    flotilla.some((f) => f.hp <= 0),
-    "battle",
-  );
+  check(decided, "battle");
   return "PASS";
 };

@@ -264,7 +264,7 @@ skeldAir.wait=12;
 function skeldBerth(){
   let best=-Infinity,home=null;
   for(let u=424;u<=640;u+=6)for(let v=-84;v<=72;v+=6){
-    if(!seaway.open(u,v))continue;
+    if(!seaway.open(u,v)||railPath.near(u,v)?.d<17)continue;
     const h=linerClearance(submarine,u,v,PI/2);
     const score=-.4*max(0,-h-7)-.03*hypot(u-430,v+10);
     if(h< -2.6&&score>best){best=score;home=new Vec(u,-1.34,v);}
