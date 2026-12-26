@@ -462,9 +462,9 @@ const figures = (() => {
     const gait = body.userData.feminine ? "walk2" : c.name === "monk" ? "stroll" : "walk";
     r.walk += dt * mix(r.pace / clips[gait].speed / clips[gait].dur * 1.0, r.pace / clips.jog.speed / clips.jog.dur, run) / (body.scale.y / f[1] * r.tall);
     const down = o?.down || body.userData.defeated, peer = o?.peer && o.chatEnd > t, busy = o?.plan === "Tending crops" && r.pace < .1, close = distance < 3.2;
-    const voice = typeof dialogue !== "undefined" ? speakingFace.value : null; body.getWorldPosition(place);
+    const voice = typeof dialogue !== "undefined" ? speakingFace.value : null, gaze = manners.gaze(body); body.getWorldPosition(place);
     const speaking = voice && voice.w > 0 && hypot(voice.x - place.x, voice.z - place.z) < .4;
-    const talk = r.talk = mix(r.talk || 0, speaking ? 1 : peer ? .5 + .5 * Math.sign(sin(t * .7 + r.seed)) : 0, 1 - Math.exp(-dt * 3.2));
+    const talk = r.talk = mix(r.talk || 0, speaking ? 1 : peer && !gaze ? .5 + .5 * Math.sign(sin(t * .7 + r.seed)) : 0, 1 - Math.exp(-dt * 3.2));
     const work = r.work = mix(r.work || 0, busy ? 1 : 0, 1 - Math.exp(-dt * 3));
     const fright = r.fright = mix(r.fright || 0, o && (o.flee > t || o.afraid > t) && r.pace < .4 ? 1 : 0, 1 - Math.exp(-dt * 4)), clock = t + r.seed;
     if (body.userData.act) disasters.pose(r, body.userData.act);
@@ -498,9 +498,9 @@ const figures = (() => {
     // Attention: turn neck, head and eyes toward whoever is close.
     let lx = 0, ly = 0;
     if (!down && !busy && distance < 7) {
-      const target = peer && o.peer.body ? v2.copy(o.peer.body.position).setY(o.peer.body.position.y + 1.5) : v2.copy(camera.position);
+      const target = gaze ? v2.copy(gaze) : peer && o.peer.body ? v2.copy(o.peer.body.position).setY(o.peer.body.position.y + 1.5) : v2.copy(camera.position);
       body.worldToLocal(target); target.y -= 1.55; const a = Math.atan2(target.x, -target.z), e = Math.atan2(target.y, hypot(target.x, target.z));
-      if (abs(a) < 1.35 && (close || peer || hash(floor(t / 5 + r.seed), 3) > .55)) { lx = -max(-.95, min(.95, a)); ly = max(-.4, min(.4, e)); }
+      if (abs(a) < 1.35 && (close || peer || gaze || hash(floor(t / 5 + r.seed), 3) > .55)) { lx = -max(-.95, min(.95, a)); ly = max(-.4, min(.4, e)); }
     }
     r.look.x = mix(r.look.x, lx, 1 - Math.exp(-dt * 4)); r.look.y = mix(r.look.y, ly, 1 - Math.exp(-dt * 4));
     r.turn("neck", -r.look.y * .3, r.look.x * .35, 0); r.turn("head", -r.look.y * .4, r.look.x * .42, 0);
@@ -508,12 +508,16 @@ const figures = (() => {
     const breath = sin(clock * 1.45); r.turn("chest", -.011 * breath, 0, 0); r.turn("upchest", -.009 * breath, 0, 0);
     const G = body.userData.fighting > t ? null : motion === "Sky rider" ? AIRHOLD : body.userData.grip;
     for (const s of ["L", "R"]) r.curl(s, G?.[s] || o?.hostile > t || work > .5 ? fist : talk > .5 ? open : relaxed, dt);
-    if (G) { r.globals(); if (G.L) r.reach(ix.armL, ix.foreL, ix.handL, new Vec(...G.L), new Vec(.7, -.6, -.4), 1); if (G.R) r.reach(ix.armR, ix.foreR, ix.handR, new Vec(...G.R), new Vec(-.7, -.6, -.4), 1); }
+    manners.pose(r, body, o, dt, { go, busy, down, speaking, motion });
     // A wound is held. The body folds over it, the hand goes to it, and a hit leg is spared.
-    const cl = body.userData.clutch, cu = cl ? t - cl.at : 99; if (cl && !down && cu < cl.for) { const w = min(1, cu / .22) * min(1, (cl.for - cu) / .9), leg = /thigh|shin|foot|leg/i.test(cl.part), arm = /arm|fore|hand/i.test(cl.part), head = /head|neck/.test(cl.part), pain = .5 + .5 * sin(clock * 5.2 + r.seed); r.turn("spine", (head ? .16 : leg ? .30 : .34) * w + .03 * pain * w, .14 * cl.side * w, .10 * cl.side * w); r.turn("chest", .16 * w, 0, .07 * cl.side * w); r.turn("neck", (head ? .30 : .16) * w, 0, -.12 * cl.side * w); r.hips.y -= (leg ? .10 : .055) * w; const s_ = cl.side > 0 ? "R" : "L"; if (leg) { r.turn("thigh" + s_, -.34 * w, 0, 0); r.turn("shin" + s_, .62 * w, 0, 0); r.hips.y -= .05 * w * abs(sin(r.walk * PI)) * go; } r.globals(); const spot = leg ? [cl.side * -.10, .80, .16] : arm ? [cl.side * -.20, 1.22, .12] : head ? [.03, 1.56, .13] : cl.part === "body" || cl.part === "hips" ? [.03, 1.05, .16] : [.05, 1.27, .15]; r.reach(ix.armL, ix.foreL, ix.handL, new Vec(...spot), new Vec(.7, -.5, -.3), w * .95); }
+    const cl = body.userData.clutch, cu = cl ? t - cl.at : 99; if (cl && !down && cu < cl.for) { const w = min(1, cu / .22) * min(1, (cl.for - cu) / .9), leg = /thigh|shin|foot|leg/i.test(cl.part), arm = /arm|fore|hand/i.test(cl.part), head = /head|neck/.test(cl.part), pain = .5 + .5 * sin(clock * 5.2 + r.seed); r.turn("spine", (head ? .16 : leg ? .30 : .34) * w + .03 * pain * w, .14 * cl.side * w, .10 * cl.side * w); r.turn("chest", .16 * w, 0, .07 * cl.side * w); r.turn("neck", (head ? .30 : .16) * w, 0, -.12 * cl.side * w); r.hips.y -= (leg ? .10 : .055) * w; const s_ = cl.side > 0 ? "R" : "L"; if (leg) { r.turn("thigh" + s_, -.34 * w, 0, 0); r.turn("shin" + s_, .62 * w, 0, 0); r.hips.y -= .05 * w * abs(sin(r.walk * PI)) * go; } r.wound = [w, leg ? [cl.side * -.10, .80, .16] : arm ? [cl.side * -.20, 1.22, .12] : head ? [.03, 1.56, .13] : cl.part === "body" || cl.part === "hips" ? [.03, 1.05, .16] : [.05, 1.27, .15]]; } else r.wound = null;
     r.express(dt, speaking && !down ? .18 + .82 * abs(sin(t * 11.3 + sin(t * 5.1) * 1.7)) * (.55 + .45 * sin(t * 2.3)) : 0);
     if (down) r.mine[0] = 1;
     const fight = !down && combat.stance(r, body, go); r.settle(dt, fight ? 20 : 14);
+    // Hands are placed after the skeleton has settled, or the settling takes them away again.
+    if (G?.L) r.reach(ix.armL, ix.foreL, ix.handL, new Vec(...G.L), new Vec(.7, -.6, -.4), 1); if (G?.R) r.reach(ix.armR, ix.foreR, ix.handR, new Vec(...G.R), new Vec(-.7, -.6, -.4), 1);
+    if (r.wound) r.reach(ix.armL, ix.foreL, ix.handL, new Vec(...r.wound[1]), new Vec(.7, -.5, -.3), r.wound[0] * .95);
+    if (!fight) manners.hands(r, body);
     if (!combat.hands(r, body, dt) && r.armed) r.armed.g.visible = false;
     if (down) for (const s of ["L", "R"]) { const g = s === "L" ? 1 : -1; r.setGlobal(ix["arm" + s], q1.setFromEuler(new T.Euler(.2 * g, 0, -.35 * g)).clone()); }
     feet(r, body, p, dt, distance, go);

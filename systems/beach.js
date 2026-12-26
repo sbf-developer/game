@@ -25,13 +25,15 @@ const beach = (() => {
     const m = K.mesh(); m.castShadow = m.receiveShadow = true; g.add(m);
     const D = new craft.Kit(); for (let i = 0; i < 4; i++) D.box(.13 + i * .255, 1.05, 0, .25, 2.05, .035, PLANK, i % 2 ? 0xd8d2c2 : WHITE, { along: 1 }); for (const h of [.45, 1.65]) D.box(.51, h, .03, .98, .11, .025, PLANK, OAKL); D.box(.93, 1.05, -.03, .05, .16, .03, METAL, 0x3a3d40, { along: 1 }); const d = D.mesh(); for (const o of huts) { o.leaf = new T.Mesh(d.geometry, d.material); o.leaf.castShadow = true; o.leaf.position.set(o.u - .51, o.y + .04, o.v - HW); g.add(o.leaf); }
     const men = [0, 1, 2, 3, 4].filter(i => !(portraitTiles[i] % 2)), fem = [0, 1, 2, 3, 4].filter(i => portraitTiles[i] % 2);
-    for (let i = 0; i < 9; i++) { const w_ = i % 2, style = (w_ ? fem : men)[floor(i / 2) % (w_ ? fem : men).length], body = villager(style); body.visible = false; scene.add(body); const o = { i, body, fem: !!w_, region: 1, phase: i * .7, x: 0, y: 0, z: 0, act: "away", wear: null, legs: [], until: 0, towel: towels[i % 8], swims: i < 7, late: .35 * (i - 4), peer: null, chatEnd: 0, seed: i * 2.1, sun: hash(i, 71), water: hash(i, 72), talk: hash(i, 73) }; crew.push(o); figures.known(o); }
+    for (let i = 0; i < 9; i++) { const w_ = i % 2, style = (w_ ? fem : men)[floor(i / 2) % (w_ ? fem : men).length], body = villager(style); body.visible = false; body.material = restingCloth((i * 3) % 4); scene.add(body); const o = { i, body, fem: !!w_, region: 1, phase: i * .7, x: 0, y: 0, z: 0, act: "away", wear: null, legs: [], until: 0, towel: towels[i % 8], swims: i < 7, late: .35 * (i - 4), peer: null, chatEnd: 0, seed: i * 2.1, sun: hash(i, 71), water: hash(i, 72), talk: hash(i, 73) }; crew.push(o); figures.known(o); wear(o, null); }
   }
   // ---- Who comes, and when ----
   const fair = () => weather.rain < .12 && (weather.fog || 0) < .4 && !/storm|downpour|blizzard|flurries|dust|fog/.test(weather.kind) && !(snowfall.value > .2);
   const wanted = o => fair() && hours > 9.5 + o.late && hours < 18.4 + o.late * .5 && (!o.swims || day % 4 !== 3);
   const GATE = [X, -34.2], REAR = [166.9, -30.6], HOME = [166.9, -28.3], hutOf = o => huts[o.fem ? 1 : 0], put = (o, u, v) => { o.x = u; o.z = v; o.gait = null; };
-  function wear(o, k) { o.wear = k; o.body.userData.attire = k ? k + (o.fem ? "F" : "M") : null; }
+  function wear(o, k) { o.wear = k; o.body.userData.attire = k ? k + (o.fem ? "F" : "M") : (o.fem ? ["lady", "maid", "gown"] : ["captain", "suit", "smith"])[(o.i >> 1) % 3]; }
+  // They set off one after another and keep to their own side of the path.
+  let setOff = 0; const lane = (o, p) => [p[0] + ((o.i % 3) - 1) * .62, p[1] - (o.i % 2) * .8];
   const front = (o, k = 1.75) => [o.u, o.v - HW - k];
   // Everything a visit is made of, as a list of legs: walk there, then do this for so long.
   function pick(o) { const r = Math.random(), n = o.swims ? [["sun", 1.2 + o.sun], ["swim", .8 + o.water], ["paddle", .7 + o.water], ["chat", .5 + o.talk], ["chair", .4], ["stroll", .4]] : [["stroll", 1.6], ["chat", 1.1], ["chair", .7]]; const L = n.filter(q => q[0] !== o.last), all = L.reduce((a, q) => a + q[1], 0); let k = r * all; for (const [name, w] of L) if ((k -= w) <= 0) { o.last = name; return begin(o, name); } }
@@ -46,7 +48,7 @@ const beach = (() => {
     else if (name === "chat") { const q = crew.filter(q => q !== o && ["sun", "chair", "paddle", "stroll", "chat"].includes(q.act) && !q.peer).sort((a, b) => hypot(a.x - o.x, a.z - o.z) - hypot(b.x - o.x, b.z - o.z))[0]; if (!q) return begin(o, "stroll"); o.friend = q; o.legs = [[q.x + (o.x > q.x ? 1.1 : -1.1), q.z - .5]]; o.stay = 14 + 8 * Math.random(); }
   }
   function change(o, want, next) { const h = hutOf(o); o.act = "hut"; o.want = want; o.after = next; o.legs = [front(h, 2.6)]; o.stage = 0; }
-  function home(o) { o.act = "home"; o.peer = null; o.legs = [[X, -40.5], GATE, REAR, HOME]; }
+  function home(o) { o.act = "home"; o.peer = null; o.legs = [lane(o, [X, -40.5]), lane(o, GATE), REAR, HOME]; }
   function blocked_(u, v) { for (const o of huts) { const a = u - o.u, b = v - o.v; if (abs(a) < HW + .3 && abs(b) < HW + .3 && !(abs(a) < .5 && b < HW - .75 && o.open > .7)) return true; } for (const o of shades) if (hypot(u - o.u, v - o.v) < .26) return true; for (const c of chairs) if (abs(u - c.u) < .5 && abs(v - c.v) < .62) return true; return false; }
   const clear = (o, u, v) => o.stage === 1 || o.stage === 3 || !blocked_(u, v);
   const seen = o => { const dx = o.x - x, dz = o.z - z, d = hypot(dx, dz); return d < 60 && -(dx * sin(yaw) + dz * cos(yaw)) / (d || 1) > .3 && realm === "home" && !inside; };
@@ -55,7 +57,7 @@ const beach = (() => {
   function face(o, u, v, dt) { const e = PI + Math.atan2(u - o.x, v - o.z) - o.body.rotation.y; o.body.rotation.y += Math.atan2(sin(e), cos(e)) * (1 - Math.exp(-dt * 6)); }
   function live(o, dt) {
     const b = o.body, u = b.userData, hurry = weather.rain > .12 ? 2.1 : 1.15; u.pose = null; o.lift = 0; o.laid = false;
-    if (o.act === "away") { if (wanted(o) && t > (o.next || 0) && hours > 8.5) { put(o, ...HOME); wear(o, null); o.legs = [REAR, GATE, [X, -40.5]]; o.act = "come"; } return; }
+    if (o.act === "away") { if (wanted(o) && t > (o.next || 0) && t > setOff && hours > 8.5) { setOff = t + 6 + 9 * Math.random(); put(o, ...HOME); wear(o, null); o.legs = [REAR, lane(o, GATE), lane(o, [X, -40.5])]; o.act = "come"; } return; }
     if (!wanted(o) && !["home", "hut", "away"].includes(o.act)) { o.lane2 = 0; if (o.wear) change(o, null, "home"); else home(o); if (o.swimming) { o.swimming = false; } }
     if (o.act === "come") { if (walkTo(o, dt, 1.15)) { if (o.swims) change(o, "swim", "pick"); else pick(o); } }
     else if (o.act === "home") { if (o.legs.length) walkTo(o, dt, hurry); else if (!seen(o) || (o.linger = (o.linger || 0) + dt) > 2) { o.linger = 0; o.act = "away"; o.next = t + 20; } }

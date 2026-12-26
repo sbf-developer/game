@@ -258,6 +258,9 @@ function routine(o, c, dt) {
     o.goalZ = site
       ? site.z + (site.open ? 4.24 : site.r + 1)
       : o.oz + Math.random() * 2;
+    o.step = null;
+    manners.carry(o, o.basket && plan !== "Shopping" ? "basket" : plan === "Tending crops" && !first ? (o.phase % 1 < 0.5 ? "yoke" : "sack") : null);
+    agenda.doorstep(o);
     if (first) agenda.arrive(o);
     if (o.plan === "Tending crops") {
       const rows = c.objects.filter((p) => p.crop && !p.gone);
@@ -287,10 +290,22 @@ function routine(o, c, dt) {
       }
       o.completed = true;
       agenda.met(o);
+      if (o.plan === "Shopping" && !o.destination?.open) {
+        manners.series(o, [["look-over", 3.4], ["point", 1.5], ["look-over", 1.6], ["pay", 1.7], ["take", 1.6]]);
+        o.next = max(o.next, t + 13);
+        o.basket = true;
+        o.packAt = t + 9;
+      }
+      if (o.plan === "Tending crops") manners.carry(o, null);
     }
+    if (o.basket && o.packAt && t > o.packAt) { o.packAt = 0; manners.carry(o, "basket"); }
+    if (o.plan === "Shopping" && o.destination) faceTraveller(o, o.destination.x - o.x, o.destination.z - o.z, dt);
+    if (o.step) agenda.linger(o, dt);
     if (o.destination?.open && o.plan !== "Tending crops") {
       o.residence ??= o.home;
       o.home = o.destination;
+      o.basket = false;
+      manners.carry(o, null);
       o.visitAt = t;
       o.destination = null;
       o.next = t + 15;
